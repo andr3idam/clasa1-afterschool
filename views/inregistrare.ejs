@@ -17,7 +17,7 @@
         <select name="copil_id" id="copil" required>
           <option value="">— alege —</option>
           <% copii.filter(function (c) { return c.activ && c.ocupat < 2; }).forEach(function (c) { %>
-            <option value="<%= c.id %>" data-familie="<%= c.nume.trim().split(/\s+/).pop().toLowerCase().replace(/[^a-z0-9]/g, '') %>"><%= c.nume %></option>
+            <option value="<%= c.id %>" data-familie="<%= c.nume.trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, '') %>"><%= c.nume %></option>
           <% }) %>
         </select>
       </label>

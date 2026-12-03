@@ -9,7 +9,7 @@
     <h2>Copii</h2>
     <form id="form-copil" class="inline">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
-      <input type="text" name="nume" placeholder="Nume copil" maxlength="80" required>
+      <input type="text" name="nume" placeholder="Numele de familie (ex. Arion)" maxlength="80" required>
       <button class="btn mic" type="submit">Adaugă</button>
     </form>
     <ul class="oameni">
@@ -49,7 +49,7 @@
       <select name="copilId" id="cont-copil" required>
         <option value="">— copil —</option>
         <% copii.filter(function (c) { return c.activ; }).forEach(function (c) { %>
-          <option value="<%= c.id %>" data-familie="<%= c.nume.trim().split(/\s+/).pop().toLowerCase().replace(/[^a-z0-9]/g, '') %>"><%= c.nume %></option>
+          <option value="<%= c.id %>" data-familie="<%= c.nume.trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, '') %>"><%= c.nume %></option>
         <% }) %>
       </select>
       <input type="text" name="utilizator" id="cont-utilizator" placeholder="nume utilizator" minlength="3" maxlength="20" autocapitalize="none" required>
