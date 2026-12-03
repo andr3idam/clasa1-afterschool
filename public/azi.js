@@ -31,6 +31,7 @@
         bPrez.textContent = prezent ? 'Prezent' : 'Absent';
         bMas.dataset.activ = comanda ? '1' : '0';
         bMas.className = 'tap masa ' + (comanda && prezent ? 'are' : '');
+        bMas.textContent = comanda && prezent ? '🍽 Masă' : 'Fără masă';
         bMas.disabled = !prezent;
       }
 

@@ -1,5 +1,6 @@
 <% if (user) { %>
 <nav class="nav">
+  <a class="stup" href="<%= bp %>/" aria-label="Acasă"><img src="<%= bp %>/bee.svg" alt=""></a>
   <div class="navlinkuri">
   <% if (user.rol === 'invatatoare') { %>
     <a href="<%= bp %>/azi" class="<%= titlu === 'Azi' ? 'activ' : '' %>">Azi</a>

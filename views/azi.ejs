@@ -65,7 +65,7 @@
       <button type="submit" name="a" value="comanda"
               class="tap masa <%= r.comanda && r.prezent ? 'are' : '' %>"
               data-camp="comanda" data-activ="<%= r.comanda ? 1 : 0 %>"
-              <%= blocat || !r.prezent ? 'disabled' : '' %>>Masă</button>
+              <%= blocat || !r.prezent ? 'disabled' : '' %>><%= r.comanda && r.prezent ? '🍽 Masă' : 'Fără masă' %></button>
     </form>
   <% }) %>
   </div>

@@ -274,3 +274,23 @@ window.c1 = (function () {
 
   return { bp, csrf, post, banner, cereSuma, cereCorectie, cereConfirmare, arataRezultat, sumaDinText, lei };
 })();
+
+/* Filtrul „De încasat / Toți" de pe Plăți și Raportul clasei. Fără JS se văd toți. */
+(function () {
+  const grup = document.querySelector('.filtre');
+  if (!grup) return;
+  const butoane = grup.querySelectorAll('[data-filtru]');
+  const cheie = 'c1-filtru-' + location.pathname;
+  function aplica(f) {
+    butoane.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.filtru === f)); });
+    document.querySelectorAll('.plata[data-de-incasat]').forEach(function (el) {
+      el.classList.toggle('ascunsa', f === 'rest' && el.dataset.deIncasat !== '1');
+    });
+    try { sessionStorage.setItem(cheie, f); } catch (e) { /* mod privat */ }
+  }
+  butoane.forEach(function (b) { b.addEventListener('click', function () { aplica(b.dataset.filtru); }); });
+  let initial = 'rest';
+  try { initial = sessionStorage.getItem(cheie) || 'rest'; } catch (e) { /* mod privat */ }
+  if (!document.querySelector('.plata[data-de-incasat="1"]')) initial = 'toti';
+  aplica(initial);
+})();

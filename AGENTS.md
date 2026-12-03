@@ -49,6 +49,19 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
   și la dezactivare. Cookie-urile vechi `id.exp.sig` se citesc ca versiunea 0 (nimeni nu e scos la deploy).
 - **CSRF eșuat**: `/api/*` → JSON 403; formular fără sesiune → `/login`; formular cu pagină veche → HTML „Reîncarcă".
 
+## Interfață (tema „Albinuțe")
+
+- Culori în `public/app.css` (`:root`): miere `--miere` pe butoanele principale (text închis pe ea, nu alb),
+  chihlimbar `--accent` pentru linkuri, verde = prezent, roșu = absent, **albastru `--masa` = are masă** (ca să nu
+  se confunde cu mierea). Fundal cu faguri (`--fagure`, SVG inline). Mod întunecat prin `prefers-color-scheme`.
+- Logo-ul clasei (`public/logo.png`, fundal transparent) doar pe pagina de intrare; în bara de sus albina
+  `public/bee.svg`; iconița de pe ecranul telefonului e copacul (`icon-192/512.png`, `manifest.webmanifest`).
+- „Masă" pe Azi își schimbă și textul (`🍽 Masă` / `Fără masă`), nu doar culoarea.
+- Plăți / Raportul clasei: filtru „De încasat / Toți" (JS în `app.js`, fără JS se văd toți); buzunarul pe care
+  rolul curent nu-l încasează e afișat compact (`.buzunar.info`).
+- **Capcană**: butoanele mici au clasa `mic` (`btn mic`), la fel ca textele mici — un selector ca `.mic + .mic`
+  ascunde și butoanele („Transfer primit" a dispărut așa). Țintește `span.mic`.
+
 ## Unde rulează (producție)
 
 - URL public: `https://myflix.go.ro/clasa1/` — **sub-cale**, nu subdomeniu (domeniul nu are wildcard DNS).

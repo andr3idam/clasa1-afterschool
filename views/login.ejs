@@ -1,7 +1,10 @@
 <%- include('partial/head') %>
 <main class="ecran ingust">
-  <h1 class="marca"><%= config.numeClasa %></h1>
-  <p class="sub">Afterschool · prezență, mese, plăți</p>
+  <img class="intrare-logo" src="<%= bp %>/logo.png" alt="After School — <%= config.numeClasa %>" width="393" height="560">
+  <div class="intrare-titlu">
+    <h1 class="marca"><%= config.numeClasa %></h1>
+    <p class="sub">prezență · mese · plăți</p>
+  </div>
 
   <% if (eroare) { %><div class="banner rosu"><%= eroare %></div><% } %>
 

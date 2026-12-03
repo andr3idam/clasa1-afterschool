@@ -13,13 +13,19 @@
   <% if (!stare.inchisa) { %>
     <div class="banner galben">
       Se poate încasa și în timpul lunii. Totalurile se recalculează la fiecare notare;
-      când luna e gata, închide-o din <a href="<%= bp %>/facturi?luna=<%= stare.luna %>">Facturi</a> și rămân înghețate.
+      când luna e gata, închide-o din <a href="<%= bp %>/facturi?luna=<%= stare.luna %>">Facturi</a> și rămân înghețate. Masa se plătește prin transfer la părintele colector.
     </div>
   <% } %>
 
+  <% const nrRest = stare.randuri.filter(function (x) { return x.restInvatatoare > 0; }).length; %>
+  <div class="filtre" role="group" aria-label="Filtru">
+    <button type="button" data-filtru="rest" aria-pressed="true">De încasat (<%= nrRest %>)</button>
+    <button type="button" data-filtru="toti" aria-pressed="false">Toți (<%= stare.randuri.length %>)</button>
+  </div>
+
   <div class="lista-plati">
   <% stare.randuri.forEach(function (r) { %>
-    <div class="plata" data-factura="<%= r.id %>" data-nume="<%= r.nume %>">
+    <div class="plata" data-de-incasat="<%= r.restInvatatoare > 0 ? 1 : 0 %>" data-factura="<%= r.id %>" data-nume="<%= r.nume %>">
       <div class="plata-sus">
         <strong><%= r.nume %></strong>
         <span class="suma <%= r.rest <= 0 ? 'achitat' : '' %>"><%= h.bani(r.total) %></span>
@@ -38,7 +44,7 @@
         </div>
       </div>
 
-      <div class="buzunar" data-categorie="masa" data-rest="<%= r.restMasa %>" data-platit="<%= r.platitMasa %>">
+      <div class="buzunar info" data-categorie="masa" data-rest="<%= r.restMasa %>" data-platit="<%= r.platitMasa %>">
         <div class="buzunar-sus">
           <span class="eticheta">Masă · catering</span>
           <span class="suma <%= r.restMasa <= 0 ? 'achitat' : '' %>"><%= h.bani(r.totalMancare) %></span>

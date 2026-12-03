@@ -9,13 +9,13 @@
     <h1><%= copil.nume %></h1>
   </header>
 
-  <div class="lunanav">
-    <a href="<%= bp %>/parinte?luna=<%= vecina.trecut %>">‹ <%= h.numeLuna(vecina.trecut) %></a>
-    <strong><%= numeLuna %></strong>
+  <header class="lunahead">
+    <a class="sageata" href="<%= bp %>/parinte?luna=<%= vecina.trecut %>" aria-label="<%= h.numeLuna(vecina.trecut) %>">‹</a>
+    <div class="zititlu"><div class="data"><%= numeLuna %></div></div>
     <% if (h.vecinaLuna(luna, 1) <= h.lunaCurenta(clock())) { %>
-      <a href="<%= bp %>/parinte?luna=<%= vecina.viitor %>"><%= h.numeLuna(vecina.viitor) %> ›</a>
-    <% } else { %><span></span><% } %>
-  </div>
+      <a class="sageata" href="<%= bp %>/parinte?luna=<%= vecina.viitor %>" aria-label="<%= h.numeLuna(vecina.viitor) %>">›</a>
+    <% } else { %><span class="sageata" style="visibility:hidden"></span><% } %>
+  </header>
 
   <div class="card suma-mare">
     <span class="eticheta">Total luna <%= numeLuna %></span>

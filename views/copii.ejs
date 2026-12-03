@@ -5,6 +5,24 @@
 
   <div id="banner" class="banner ascuns"></div>
 
+  <% if (inAsteptare.length) { %>
+  <section class="sectiune card cereri-sus">
+    <h2>Cereri de cont (<%= inAsteptare.length %>)</h2>
+    <ul class="oameni">
+    <% inAsteptare.forEach(function (p) { %>
+      <li>
+        <span class="nume"><%= p.nume %></span>
+        <span class="mic"><%= p.nume_utilizator %> · pentru <%= (copii.find(function (c) { return c.id === p.copil_id; }) || {}).nume || '—' %></span>
+        <span class="butoane">
+          <button class="btn mic" data-aprobare="<%= p.id %>" data-decizie="aproba">Aprobă</button>
+          <button class="btn ghost mic" data-aprobare="<%= p.id %>" data-decizie="respinge">Respinge</button>
+        </span>
+      </li>
+    <% }) %>
+    </ul>
+  </section>
+  <% } %>
+
   <section class="sectiune">
     <h2>Copii</h2>
     <form id="form-copil" class="inline">
@@ -23,23 +41,6 @@
     </ul>
   </section>
 
-  <% if (inAsteptare.length) { %>
-  <section class="sectiune">
-    <h2>Cereri de cont (<%= inAsteptare.length %>)</h2>
-    <ul class="oameni">
-    <% inAsteptare.forEach(function (p) { %>
-      <li>
-        <span class="nume"><%= p.nume %></span>
-        <span class="mic"><%= p.nume_utilizator %> · pentru <%= (copii.find(function (c) { return c.id === p.copil_id; }) || {}).nume || '—' %></span>
-        <span class="butoane">
-          <button class="btn mic" data-aprobare="<%= p.id %>" data-decizie="aproba">Aprobă</button>
-          <button class="btn ghost mic" data-aprobare="<%= p.id %>" data-decizie="respinge">Respinge</button>
-        </span>
-      </li>
-    <% }) %>
-    </ul>
-  </section>
-  <% } %>
 
   <section class="sectiune">
     <h2>Cont nou pentru un copil</h2>
