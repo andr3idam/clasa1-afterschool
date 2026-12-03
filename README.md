@@ -24,6 +24,9 @@ Aplicație web pentru o clasă de afterschool: învățătoarea notează zilnic 
 - Totalul fiecărui copil are **două părți**, urmărite separat: **afterschool** (zile × tarif → se dă învățătoarei) și **masă** (porții × preț → se plătește cateringului, prin părintele colector).
 - Plățile se înregistrează pe buzunarul lor: învățătoarea încasează **cash doar afterschool**, iar **masa se plătește prin transfer** către părintele colector (care marchează transferul primit). Serverul refuză orice altă combinație, iar fiecare buzunar refuză sumele peste restul lui (corecțiile negative cer motiv).
 - Rapoartele (Facturi, Plăți, raportul clasei, print) afișează ambele totaluri și ambele resturi, plus totalul general.
+- **Se poate încasa și în timpul lunii**: factura lunii în curs e *provizorie* (se recalculează la fiecare notare), deci colectorul poate marca transferurile primite oricând, nu doar după închidere. La „Închide luna" factura îngheață, iar plățile deja înregistrate rămân pe ea.
+- **Corecție**: fiecare plată din istoric are un buton mic „Corectează" — scoate suma introdusă greșit (se înregistrează o linie negativă, cu motiv obligatoriu). Nu se poate scoate mai mult decât s-a încasat pe buzunarul respectiv și nici de pe buzunarul celuilalt (învățătoarea corectează doar afterschool, colectorul doar masa).
+- Sumele se cer într-un dialog al aplicației (temă proprie, tastatură numerică, eroare vizibilă dacă depășește restul) — fără `prompt()`/`confirm()`/`alert()` native.
 
 ## Rulare locală
 
