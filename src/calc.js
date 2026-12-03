@@ -14,13 +14,18 @@ function rot(x) {
  * @param {Array<{scoala:0|1|boolean, prezent:0|1|boolean, comanda:0|1|boolean}>} zile
  * @param {number} tarifZi   tarif afterschool / zi prezentă
  * @param {number} pretMasa  preț / porție
+ * @param {{pret:number, ziSaptamana:number}} [engleza]  lecția de engleză: în ziua `ziSaptamana`
+ *        (0 = duminică … 3 = miercuri), pentru fiecare copil prezent într-o zi cu program; intră la afterschool.
  */
-function calculeazaFactura(zile, tarifZi, pretMasa) {
+function calculeazaFactura(zile, tarifZi, pretMasa, engleza) {
   const tz = Number(tarifZi) || 0;
   const pm = Number(pretMasa) || 0;
+  const pe = engleza ? Number(engleza.pret) || 0 : 0;
+  const ziEng = engleza ? Number(engleza.ziSaptamana) : -1;
   let zilePrezente = 0;
   let portii = 0;
   let absenteCuComanda = 0;
+  let lectiiEngleza = 0;
 
   for (const z of zile || []) {
     if (!z) continue;
@@ -34,14 +39,18 @@ function calculeazaFactura(zile, tarifZi, pretMasa) {
     }
     zilePrezente++;
     if (comanda) portii++;
+    if (pe && z.data && new Date(z.data + 'T12:00:00Z').getUTCDay() === ziEng) lectiiEngleza++;
   }
 
-  const totalAfterschool = rot(zilePrezente * tz);
+  const totalEngleza = rot(lectiiEngleza * pe);
+  const totalAfterschool = rot(zilePrezente * tz + totalEngleza);
   const totalMancare = rot(portii * pm);
   return {
     zilePrezente,
     portii,
     absenteCuComanda,
+    lectiiEngleza,
+    totalEngleza,
     totalAfterschool,
     totalMancare,
     total: rot(totalAfterschool + totalMancare),

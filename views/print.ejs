@@ -21,15 +21,15 @@
 </head>
 <body>
   <h1><%= config.numeClasa %> — raport <%= numeLuna %></h1>
-  <div class="sub">Afterschool: <%= h.bani(config.tarifAfterschoolZi) %>/zi · Masă: <%= h.bani(config.pretMasaZi) %>/porție</div>
+  <div class="sub">Afterschool: <%= h.bani(config.tarifAfterschoolZi) %>/zi · Masă: <%= h.bani(config.pretMasaZi) %>/porție · Engleză: <%= h.bani(config.pretEnglezaLectie) %>/lecție (inclusă la învățătoare)</div>
   <table>
-    <thead><tr><th>Copil</th><th class="r">Zile</th><th class="r">Porții</th><th class="r">Învățătoare</th><th class="r">Masă</th><th class="r">Total</th><th class="r">Plătit</th><th class="r">Rest</th></tr></thead>
+    <thead><tr><th>Copil</th><th class="r">Zile</th><th class="r">Porții</th><th class="r">Engl.</th><th class="r">Învățătoare</th><th class="r">Masă</th><th class="r">Total</th><th class="r">Plătit</th><th class="r">Rest</th></tr></thead>
     <tbody>
     <% stare.randuri.forEach(function (r) { %>
-      <tr><td><%= r.nume %></td><td class="r"><%= r.zilePrezente %></td><td class="r"><%= r.portii %></td><td class="r"><%= h.bani(r.totalAfterschool) %></td><td class="r"><%= h.bani(r.totalMancare) %></td><td class="r"><%= h.bani(r.total) %></td><td class="r"><%= h.bani(r.platit) %></td><td class="r"><%= h.bani(r.rest) %></td></tr>
+      <tr><td><%= r.nume %></td><td class="r"><%= r.zilePrezente %></td><td class="r"><%= r.portii %></td><td class="r"><%= r.lectiiEngleza || 0 %></td><td class="r"><%= h.bani(r.totalAfterschool) %></td><td class="r"><%= h.bani(r.totalMancare) %></td><td class="r"><%= h.bani(r.total) %></td><td class="r"><%= h.bani(r.platit) %></td><td class="r"><%= h.bani(r.rest) %></td></tr>
     <% }) %>
     </tbody>
-    <tfoot><tr><td>Total</td><td class="r"><%= stare.totaluri.zilePrezente %></td><td class="r"><%= stare.totaluri.portii %></td><td></td><td></td><td class="r"><%= h.bani(stare.totaluri.total) %></td><td class="r"><%= h.bani(stare.totaluri.platit) %></td><td class="r"><%= h.bani(stare.totaluri.rest) %></td></tr></tfoot>
+    <tfoot><tr><td>Total</td><td class="r"><%= stare.totaluri.zilePrezente %></td><td class="r"><%= stare.totaluri.portii %></td><td class="r"><%= stare.totaluri.lectiiEngleza || 0 %></td><td></td><td></td><td class="r"><%= h.bani(stare.totaluri.total) %></td><td class="r"><%= h.bani(stare.totaluri.platit) %></td><td class="r"><%= h.bani(stare.totaluri.rest) %></td></tr></tfoot>
   </table>
   <table class="sume">
     <tbody>

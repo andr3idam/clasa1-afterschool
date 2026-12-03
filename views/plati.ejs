@@ -33,7 +33,7 @@
 
       <div class="buzunar" data-categorie="invatatoare" data-rest="<%= r.restInvatatoare %>" data-platit="<%= r.platitInvatatoare %>">
         <div class="buzunar-sus">
-          <span class="eticheta">Afterschool · învățătoare</span>
+          <span class="eticheta">Afterschool<%= r.lectiiEngleza ? ' + engleză' : '' %> · învățătoare</span>
           <span class="suma <%= r.restInvatatoare <= 0 ? 'achitat' : '' %>"><%= h.bani(r.totalAfterschool) %></span>
         </div>
         <div class="plata-jos">

@@ -32,6 +32,9 @@
         <span class="eticheta">Afterschool — învățătoarei</span>
         <strong><%= h.bani(rand ? rand.totalAfterschool : totalAfterschoolCurent) %></strong>
         <span class="mic"><%= rand ? rand.zilePrezente + ' zile × ' + h.bani(config.tarifAfterschoolZi) : '' %></span>
+        <% if (rand && rand.lectiiEngleza) { %>
+          <span class="mic">+ Engleză: <%= rand.lectiiEngleza %> <%= rand.lectiiEngleza === 1 ? 'lecție' : 'lecții' %> × <%= h.bani(config.pretEnglezaLectie) %> (miercurea)</span>
+        <% } %>
       </div>
       <% if (rand && stare && stare.inchisa) { %>
         <div class="buget-plata">
@@ -77,7 +80,7 @@
         <span class="mic">fără program</span>
       <% } else { %>
         <span class="<%= z.prezent ? 'verde-text' : 'gri-text' %>"><%= z.prezent ? 'prezent' : 'absent' %></span>
-        <% if (z.prezent) { %><span class="mic"><%= z.comanda ? 'comandă' : 'fără masă' %></span><% } %>
+        <% if (z.prezent) { %><span class="mic"><%= z.comanda ? 'comandă' : 'fără masă' %><%= z.engleza ? ' · engleză' : '' %></span><% } %>
         <span class="suma"><%= h.bani(z.cost) %></span>
       <% } %>
     </li>

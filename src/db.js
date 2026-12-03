@@ -62,6 +62,8 @@ CREATE TABLE IF NOT EXISTS facturi(
   total REAL NOT NULL,
   generata_la TEXT NOT NULL,
   provizoriu INTEGER NOT NULL DEFAULT 0,
+  lectii_engleza INTEGER NOT NULL DEFAULT 0,
+  total_engleza REAL NOT NULL DEFAULT 0,
   UNIQUE(luna, copil_id)
 );
 CREATE INDEX IF NOT EXISTS idx_facturi_luna ON facturi(luna);
@@ -85,6 +87,7 @@ CREATE INDEX IF NOT EXISTS idx_plati_factura ON plati(factura_id);
  * v2 → v3: plățile capătă `categorie` ('invatatoare' = afterschool, 'masa' = catering).
  * v3 → v4: zilele capătă `descriere` și `sursa` ('calendar' = zi din calendarul școlar, blocată).
  * v4 → v5: facturile capătă `provizoriu` (1 = se recalculează zilnic, se poate plăti pe ea).
+ * v6 → v7: facturile capătă `lectii_engleza` + `total_engleza` (incluse deja în `total_afterschool`).
  * v5 → v6: utilizatorii capătă `sesiune_ver` (crește → toate sesiunile vechi ale contului cad).
  */
 function migreaza(db) {
@@ -112,7 +115,14 @@ function migreaza(db) {
   if (!db.pragma('table_info(utilizatori)').some((c) => c.name === 'sesiune_ver')) {
     db.exec('ALTER TABLE utilizatori ADD COLUMN sesiune_ver INTEGER NOT NULL DEFAULT 0');
   }
-  db.pragma('user_version = 6');
+  const colFacturi = areTabel('facturi') ? db.pragma('table_info(facturi)').map((c) => c.name) : [];
+  if (colFacturi.length && !colFacturi.includes('lectii_engleza')) {
+    db.exec('ALTER TABLE facturi ADD COLUMN lectii_engleza INTEGER NOT NULL DEFAULT 0');
+  }
+  if (colFacturi.length && !colFacturi.includes('total_engleza')) {
+    db.exec('ALTER TABLE facturi ADD COLUMN total_engleza REAL NOT NULL DEFAULT 0');
+  }
+  db.pragma('user_version = 7');
 }
 
 function openDb(file = ':memory:') {

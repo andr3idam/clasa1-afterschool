@@ -46,7 +46,11 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
   (`sursa='calendar'`), copiii, conturile și celelalte luni. Scrie întâi `data/backups/reset-<luna>-<ts>.json`.
 - **Corecțiile** nu editează istoricul: se adaugă o linie **negativă** cu motiv obligatoriu, cel mult cât
   s-a încasat pe buzunarul respectiv, fiecare rol doar pe buzunarul lui.
-- Tarifele stau în configurație, nu în UI: `tarifAfterschoolZi`, `pretMasaZi`.
+- Tarifele stau în configurație, nu în UI: `tarifAfterschoolZi`, `pretMasaZi`, `pretEnglezaLectie` (20), `ziEngleza` (3).
+- **Engleza**: o lecție în ziua `ziEngleza` (miercuri) pentru **fiecare copil prezent într-o zi cu program**; fără
+  înscriere separată. Se adună la **afterschool** (cash la învățătoare, același buzunar). Miercuri liberă sau absent =
+  nimic. Factura păstrează `lectii_engleza` + `total_engleza` (deja incluse în `total_afterschool`). `pretEnglezaLectie: 0`
+  oprește engleza.
 - **Facturi doar între `primaLuna` (config, implicit `2026-09`) și luna curentă.** Ecranele pe alte luni doar
   afișează; nu creează facturi provizorii, nu se închid, nu primesc plăți (o lună deja închisă rămâne plătibilă).
 - **Parola temporară blochează tot** până la `/schimba-parola` (GET → redirect, API → 403 `schimba-parola`).
@@ -132,7 +136,7 @@ Node 22 + Express + better-sqlite3 + EJS, **randare pe server, fără build step
 ```
 src/app.js      fabrica Express: sesiune, CSRF, montare rute, seed învățătoare
 src/server.js   pornire, backup zilnic, aplicare calendar la start
-src/db.js       schema SQLite + migrări idempotente (user_version 6)
+src/db.js       schema SQLite + migrări idempotente (user_version 7)
 src/data.js     interogări, calculul lunii (deschis/provizoriu/închis), închidere/redeschidere
 src/calc.js     funcțiile pure de bani (testate separat)
 src/calendar.js calendarul școlar Cluj 2026-2027 (vacanțe + zile libere legale)
@@ -140,11 +144,11 @@ src/helpers.js  formatări, `adevar()` (parser boolean pentru formulare)
 src/routes/     auth, azi, luna, facturi, plati, copii, parinte
 views/          EJS (logica de ecran; butoane ≥48px, fallback fără JS prin POST normal)
 public/app.js   dialoguri proprii: cereSuma, cereCorectie, cereConfirmare, arataRezultat
-test/           node:test (111 de teste; `securitate.test.js` = reparațiile din 2026-12-03)
+test/           node:test (121 de teste; `securitate.test.js` = reparațiile din 2026-12-03)
 scripts/        operațiuni pe container: reset parolă, adaugă copii, stare, șterge plăți, verificări
 ```
 
-### Schema (v6)
+### Schema (v7)
 
 `copii(id, nume, activ, creat_la)` · `utilizatori(id, nume_utilizator, parola_hash, nume, rol, copil_id,
 colector, stare, parola_temporara, sesiune_ver, creat_la)` · `zile(data PK, scoala, meniu, descriere, sursa, notat_de,
@@ -153,7 +157,7 @@ notat_la)` · `prezenta(copil_id, data, prezent, comanda)` · `luni(luna PK, inc
 provizoriu)` · `plati(id, factura_id, suma, metoda, categorie, motiv, marcat_de, marcata_la)`
 
 Migrări (în `src/db.js`, idempotente, la fiecare deschidere): v2 `email`→`nume_utilizator`,
-v3 `plati.categorie`, v4 `zile.descriere`+`zile.sursa`, v5 `facturi.provizoriu`, v6 `utilizatori.sesiune_ver`.
+v3 `plati.categorie`, v4 `zile.descriere`+`zile.sursa`, v5 `facturi.provizoriu`, v6 `utilizatori.sesiune_ver`, v7 `facturi.lectii_engleza`+`total_engleza`.
 
 ## Rulare locală / teste / verificări
 
@@ -161,7 +165,7 @@ v3 `plati.categorie`, v4 `zile.descriere`+`zile.sursa`, v5 `facturi.provizoriu`,
 npm install
 cp config/config.example.json config/config.json     # tarife, cod de clasă, cont învățătoare
 SESSION_SECRET=dev BASE_PATH='' PORT=8099 DB_PATH=./data/clasa1.db npm start
-npm test                                             # 111 de teste, node:test
+npm test                                             # 121 de teste, node:test
 ```
 
 `config/local.json` și `config/config.json` sunt în `.gitignore` — **nu le urca în git** (conțin codul

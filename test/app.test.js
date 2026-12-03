@@ -13,6 +13,7 @@ const CONFIG = incarcaConfig(null);
 CONFIG.invatatoare = { utilizator: 'invatatoare', parolaInitiala: 'parola12345' };
 CONFIG.tarifAfterschoolZi = 30;
 CONFIG.pretMasaZi = 20;
+CONFIG.pretEnglezaLectie = 0; // testele de aici verifică plăți/buzunare; engleza are test/engleza.test.js
 const CLOCK = () => new Date('2026-12-03T12:00:00Z'); // joi, 3 decembrie 2026
 
 async function construieste({ copii = [], parinti = [], temporara = false } = {}) {
@@ -83,7 +84,7 @@ test('migrare v1 → v5: email → nume_utilizator, categorii la plăți, sursă
   migreaza(db);
   const rand = db.prepare('SELECT * FROM utilizatori').get();
   assert.strictEqual(rand.nume_utilizator, 'popescu');
-  assert.strictEqual(db.pragma('user_version')[0].user_version, 6);
+  assert.strictEqual(db.pragma('user_version')[0].user_version, 7);
   assert.ok(db.pragma('table_info(utilizatori)').some((c) => c.name === 'sesiune_ver'));
   const plata = db.prepare('SELECT * FROM plati').get();
   assert.strictEqual(plata.categorie, 'invatatoare'); // plățile vechi rămân pe afterschool

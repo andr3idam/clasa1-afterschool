@@ -10,6 +10,8 @@ test('listă goală → zero peste tot', () => {
     zilePrezente: 0,
     portii: 0,
     absenteCuComanda: 0,
+    lectiiEngleza: 0,
+    totalEngleza: 0,
     totalAfterschool: 0,
     totalMancare: 0,
     total: 0,

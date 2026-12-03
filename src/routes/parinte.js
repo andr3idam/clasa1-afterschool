@@ -20,7 +20,8 @@ function detaliiZile(db, config, copilId, luna, acum = new Date()) {
       out.push({ data, libera: true, cost: 0, costAfterschool: 0, costMasa: 0 });
       continue;
     }
-    const costAfterschool = p.prezent ? rot(Number(config.tarifAfterschoolZi)) : 0;
+    const engleza = p.prezent && h.ziSaptamana(data) === Number(config.ziEngleza) ? Number(config.pretEnglezaLectie) || 0 : 0;
+    const costAfterschool = p.prezent ? rot(Number(config.tarifAfterschoolZi) + engleza) : 0;
     const costMasa = p.prezent && p.comanda ? rot(Number(config.pretMasaZi)) : 0;
     out.push({
       data,
@@ -29,6 +30,7 @@ function detaliiZile(db, config, copilId, luna, acum = new Date()) {
       comanda: p.comanda,
       costAfterschool,
       costMasa,
+      engleza: engleza > 0,
       cost: rot(costAfterschool + costMasa),
     });
   }

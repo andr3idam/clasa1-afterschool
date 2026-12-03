@@ -221,6 +221,8 @@ function stareLuna(db, cfg, luna, acum = new Date()) {
           zilePrezente: f.zile_prezente,
           portii: f.portii,
           absenteCuComanda: 0,
+          lectiiEngleza: f.lectii_engleza || 0,
+          totalEngleza: f.total_engleza || 0,
           totalAfterschool: f.total_afterschool,
           totalMancare: f.total_mancare,
           total: f.total,
@@ -261,7 +263,10 @@ function randuriLuniiDeschise(db, cfg, luna, acum, incluse) {
       const p = pm.get(c.id + '|' + d);
       return { data: d, scoala: 1, prezent: p ? p.prezent : 1, comanda: p ? p.comanda : 0 };
     });
-    const calc = calculeazaFactura(zile, cfg.tarifAfterschoolZi, cfg.pretMasaZi);
+    const calc = calculeazaFactura(zile, cfg.tarifAfterschoolZi, cfg.pretMasaZi, {
+      pret: cfg.pretEnglezaLectie,
+      ziSaptamana: cfg.ziEngleza,
+    });
     const f = gasesteFactura.get(luna, c.id);
     const plati = f ? platiFactura(db, f.id) : [];
     const platit = platitTotal(plati);
@@ -298,6 +303,8 @@ function randuriLuniiDeschise(db, cfg, luna, acum, incluse) {
       zilePrezente: f.zile_prezente,
       portii: f.portii,
       absenteCuComanda: 0,
+      lectiiEngleza: f.lectii_engleza || 0,
+      totalEngleza: f.total_engleza || 0,
       totalAfterschool: f.total_afterschool,
       totalMancare: f.total_mancare,
       total: f.total,
@@ -321,16 +328,19 @@ function asiguraFacturiProvizorii(db, cfg, luna, acum = new Date()) {
   if (l && l.inchisa) return { ok: false, motiv: 'luna e închisă' };
   const randuri = randuriLuniiDeschise(db, cfg, luna, acum);
   const scrie = db.prepare(
-    `INSERT INTO facturi(luna, copil_id, zile_prezente, portii, total_afterschool, total_mancare, total, generata_la, provizoriu)
-     VALUES(?,?,?,?,?,?,?,?,1)
+    `INSERT INTO facturi(luna, copil_id, zile_prezente, portii, total_afterschool, total_mancare, total, generata_la, provizoriu,
+       lectii_engleza, total_engleza)
+     VALUES(?,?,?,?,?,?,?,?,1,?,?)
      ON CONFLICT(luna, copil_id) DO UPDATE SET
        zile_prezente = excluded.zile_prezente, portii = excluded.portii,
+       lectii_engleza = excluded.lectii_engleza, total_engleza = excluded.total_engleza,
        total_afterschool = excluded.total_afterschool, total_mancare = excluded.total_mancare,
        total = excluded.total, generata_la = excluded.generata_la, provizoriu = 1`
   );
   const tx = db.transaction(() => {
     for (const r of randuri) {
-      scrie.run(luna, r.copil_id, r.zilePrezente, r.portii, r.totalAfterschool, r.totalMancare, r.total, new Date().toISOString());
+      scrie.run(luna, r.copil_id, r.zilePrezente, r.portii, r.totalAfterschool, r.totalMancare, r.total, new Date().toISOString(),
+        r.lectiiEngleza || 0, r.totalEngleza || 0);
     }
   });
   tx();
@@ -340,6 +350,7 @@ function asiguraFacturiProvizorii(db, cfg, luna, acum = new Date()) {
 function totaluri(randuri) {
   const t = {
     total: 0, platit: 0, rest: 0, zilePrezente: 0, portii: 0, copii: randuri.length,
+    lectiiEngleza: 0, totalEngleza: 0,
     totalInvatatoare: 0, totalMasa: 0,
     platitInvatatoare: 0, platitMasa: 0,
     restInvatatoare: 0, restMasa: 0,
@@ -350,6 +361,8 @@ function totaluri(randuri) {
     t.rest = rot(t.rest + (r.rest || 0));
     t.zilePrezente += r.zilePrezente;
     t.portii += r.portii;
+    t.lectiiEngleza += r.lectiiEngleza || 0;
+    t.totalEngleza = rot(t.totalEngleza + (r.totalEngleza || 0));
     t.totalInvatatoare = rot(t.totalInvatatoare + (r.totalAfterschool || 0));
     t.totalMasa = rot(t.totalMasa + (r.totalMancare || 0));
     t.platitInvatatoare = rot(t.platitInvatatoare + (r.platitInvatatoare || 0));
@@ -367,10 +380,12 @@ function inchideLuna(db, cfg, luna, userId, acum = new Date()) {
   const tx = db.transaction(() => {
     for (const r of stare.randuri) {
       db.prepare(
-        `INSERT INTO facturi(luna, copil_id, zile_prezente, portii, total_afterschool, total_mancare, total, generata_la, provizoriu)
-         VALUES(?,?,?,?,?,?,?,?,0)
+        `INSERT INTO facturi(luna, copil_id, zile_prezente, portii, total_afterschool, total_mancare, total, generata_la, provizoriu,
+           lectii_engleza, total_engleza)
+         VALUES(?,?,?,?,?,?,?,?,0,?,?)
          ON CONFLICT(luna, copil_id) DO UPDATE SET
            zile_prezente = excluded.zile_prezente, portii = excluded.portii,
+           lectii_engleza = excluded.lectii_engleza, total_engleza = excluded.total_engleza,
            total_afterschool = excluded.total_afterschool, total_mancare = excluded.total_mancare,
            total = excluded.total, generata_la = excluded.generata_la, provizoriu = 0`
       ).run(
@@ -381,7 +396,9 @@ function inchideLuna(db, cfg, luna, userId, acum = new Date()) {
         r.totalAfterschool,
         r.totalMancare,
         r.total,
-        new Date().toISOString()
+        new Date().toISOString(),
+        r.lectiiEngleza || 0,
+        r.totalEngleza || 0
       );
     }
     db.prepare(

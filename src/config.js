@@ -8,6 +8,9 @@ const DEFAULTS = {
   codClasa: 'CLASA1',
   tarifAfterschoolZi: 30,
   pretMasaZi: 20,
+  // engleza: preț pe lecție, ținută în ziua `ziEngleza` (0 = duminică … 3 = miercuri); se plătește la învățătoare
+  pretEnglezaLectie: 20,
+  ziEngleza: 3,
   // prima lună în care clasa ține program; nu se fac facturi pentru luni de dinainte
   primaLuna: '2026-09',
   invatatoare: { utilizator: 'invatatoare', parolaInitiala: 'schimba-ma-acum' },
@@ -30,7 +33,15 @@ function incarcaConfig(cale) {
     },
     tarifAfterschoolZi: Number(dinFisier.tarifAfterschoolZi ?? DEFAULTS.tarifAfterschoolZi),
     pretMasaZi: Number(dinFisier.pretMasaZi ?? DEFAULTS.pretMasaZi),
+    pretEnglezaLectie: Number(dinFisier.pretEnglezaLectie ?? DEFAULTS.pretEnglezaLectie),
+    ziEngleza: Number(dinFisier.ziEngleza ?? DEFAULTS.ziEngleza),
   };
+  if (!Number.isInteger(cfg.ziEngleza) || cfg.ziEngleza < 0 || cfg.ziEngleza > 6) {
+    throw new Error('config: ziEngleza trebuie să fie 0–6 (0 = duminică, 3 = miercuri)');
+  }
+  if (!Number.isFinite(cfg.pretEnglezaLectie) || cfg.pretEnglezaLectie < 0) {
+    throw new Error('config: pretEnglezaLectie trebuie să fie un număr ≥ 0 (0 = fără engleză)');
+  }
   if (!cfg.codClasa || String(cfg.codClasa).length < 4) {
     throw new Error('config: codClasa trebuie să aibă minim 4 caractere');
   }

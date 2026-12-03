@@ -21,6 +21,7 @@
     <div><span class="eticheta">Copii</span><strong><%= stare.totaluri.copii %></strong></div>
     <div><span class="eticheta">Zile</span><strong><%= stare.totaluri.zilePrezente %></strong></div>
     <div><span class="eticheta">Porții</span><strong><%= stare.totaluri.portii %></strong></div>
+    <div><span class="eticheta">Engleză</span><strong><%= stare.totaluri.lectiiEngleza || 0 %></strong></div>
   </div>
 
   <div class="totaluri card">
@@ -48,7 +49,7 @@
     <tbody>
     <% stare.randuri.forEach(function (r) { %>
       <tr>
-        <td><%= r.nume %><span class="det-mobil"><%= r.zilePrezente %> zile · <%= r.portii %> porții<br>învățătoare <%= h.bani(r.totalAfterschool) %> · masă <%= h.bani(r.totalMancare) %></span><% if (r.activ === 0) { %> <span class="mic">(inactiv)</span><% } %></td>
+        <td><%= r.nume %><span class="det-mobil"><%= r.zilePrezente %> zile · <%= r.portii %> porții<% if (r.lectiiEngleza) { %> · <%= r.lectiiEngleza %> engleză<% } %><br>învățătoare <%= h.bani(r.totalAfterschool) %> · masă <%= h.bani(r.totalMancare) %></span><% if (r.activ === 0) { %> <span class="mic">(inactiv)</span><% } %></td>
         <td class="r"><%= r.zilePrezente %></td>
         <td class="r"><%= r.portii %></td>
         <td class="r col-det"><%= h.bani(r.totalAfterschool) %></td>
