@@ -9,7 +9,9 @@
   .sub { color:#555; margin-bottom: 6mm; }
   table { width:100%; border-collapse: collapse; }
   th, td { text-align:left; padding: 2mm 1.5mm; border-bottom: 1px solid #ddd; }
-  td.r, th.r { text-align:right; }
+  td.r, th.r { text-align:right; white-space: nowrap; }
+  table:first-of-type { font-size: 9.5pt; }
+  td small { color:#666; font-size: 8pt; }
   tfoot td { font-weight: bold; border-top: 2px solid #333; }
   table.sume { margin-top: 6mm; width: 100%; }
   table.sume td { text-align:left; }
@@ -21,19 +23,19 @@
 </head>
 <body>
   <h1><%= config.numeClasa %> — raport <%= numeLuna %></h1>
-  <div class="sub">Afterschool: <%= h.bani(config.tarifAfterschoolZi) %>/zi · Masă: <%= h.bani(config.pretMasaZi) %>/porție · Engleză: <%= h.bani(config.pretEnglezaLectie) %>/lecție (inclusă la învățătoare)</div>
+  <div class="sub">Afterschool: <%= h.bani(config.tarifAfterschoolZi) %>/zi · Masă: <%= h.bani(config.pretMasaZi) %>/porție · Engleză: <%= h.bani(config.pretEnglezaLectie) %>/lecție · De dat învățătoarei = Afterschool + Engleză</div>
   <table>
-    <thead><tr><th>Copil</th><th class="r">Zile</th><th class="r">Porții</th><th class="r">Engl.</th><th class="r">Învățătoare</th><th class="r">Masă</th><th class="r">Total</th><th class="r">Plătit</th><th class="r">Rest</th></tr></thead>
+    <thead><tr><th>Copil</th><th class="r">Zile</th><th class="r">Porții</th><th class="r">Afterschool</th><th class="r">Engleză</th><th class="r">Masă</th><th class="r">Total</th><th class="r">Plătit</th><th class="r">Rest</th></tr></thead>
     <tbody>
     <% stare.randuri.forEach(function (r) { %>
-      <tr><td><%= r.nume %></td><td class="r"><%= r.zilePrezente %></td><td class="r"><%= r.portii %></td><td class="r"><%= r.lectiiEngleza || 0 %></td><td class="r"><%= h.bani(r.totalAfterschool) %></td><td class="r"><%= h.bani(r.totalMancare) %></td><td class="r"><%= h.bani(r.total) %></td><td class="r"><%= h.bani(r.platit) %></td><td class="r"><%= h.bani(r.rest) %></td></tr>
+      <tr><td><%= r.nume %></td><td class="r"><%= r.zilePrezente %></td><td class="r"><%= r.portii %></td><td class="r"><%= h.bani(r.totalAfterschool - (r.totalEngleza || 0)) %></td><td class="r"><%= h.bani(r.totalEngleza || 0) %><% if (r.lectiiEngleza) { %> <small>(<%= r.lectiiEngleza %>)</small><% } %></td><td class="r"><%= h.bani(r.totalMancare) %></td><td class="r"><%= h.bani(r.total) %></td><td class="r"><%= h.bani(r.platit) %></td><td class="r"><%= h.bani(r.rest) %></td></tr>
     <% }) %>
     </tbody>
-    <tfoot><tr><td>Total</td><td class="r"><%= stare.totaluri.zilePrezente %></td><td class="r"><%= stare.totaluri.portii %></td><td class="r"><%= stare.totaluri.lectiiEngleza || 0 %></td><td></td><td></td><td class="r"><%= h.bani(stare.totaluri.total) %></td><td class="r"><%= h.bani(stare.totaluri.platit) %></td><td class="r"><%= h.bani(stare.totaluri.rest) %></td></tr></tfoot>
+    <tfoot><tr><td>Total</td><td class="r"><%= stare.totaluri.zilePrezente %></td><td class="r"><%= stare.totaluri.portii %></td><td class="r"><%= h.bani(stare.totaluri.totalDoarAfterschool) %></td><td class="r"><%= h.bani(stare.totaluri.totalEngleza || 0) %></td><td class="r"><%= h.bani(stare.totaluri.totalMasa) %></td><td class="r"><%= h.bani(stare.totaluri.total) %></td><td class="r"><%= h.bani(stare.totaluri.platit) %></td><td class="r"><%= h.bani(stare.totaluri.rest) %></td></tr></tfoot>
   </table>
   <table class="sume">
     <tbody>
-      <tr><td>Total de dat învățătoarei (afterschool)</td><td class="r"><%= h.bani(stare.totaluri.totalInvatatoare) %></td><td class="r">din care încasat <%= h.bani(stare.totaluri.platitInvatatoare) %></td><td class="r"><strong>rest <%= h.bani(stare.totaluri.restInvatatoare) %></strong></td></tr>
+      <tr><td>Total de dat învățătoarei (afterschool + engleză)</td><td class="r"><%= h.bani(stare.totaluri.totalInvatatoare) %></td><td class="r">din care încasat <%= h.bani(stare.totaluri.platitInvatatoare) %></td><td class="r"><strong>rest <%= h.bani(stare.totaluri.restInvatatoare) %></strong></td></tr>
       <tr><td>Total de plătit cateringului (masa, prin colector)</td><td class="r"><%= h.bani(stare.totaluri.totalMasa) %></td><td class="r">din care încasat <%= h.bani(stare.totaluri.platitMasa) %></td><td class="r"><strong>rest <%= h.bani(stare.totaluri.restMasa) %></strong></td></tr>
       <tr class="total"><td>Total general</td><td class="r"><%= h.bani(stare.totaluri.total) %></td><td class="r">încasat <%= h.bani(stare.totaluri.platit) %></td><td class="r">rest <%= h.bani(stare.totaluri.rest) %></td></tr>
     </tbody>

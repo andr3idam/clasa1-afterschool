@@ -50,7 +50,7 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
 - **Engleza**: o lecție în ziua `ziEngleza` (miercuri) pentru **fiecare copil prezent într-o zi cu program**; fără
   înscriere separată. Se adună la **afterschool** (cash la învățătoare, același buzunar). Miercuri liberă sau absent =
   nimic. Factura păstrează `lectii_engleza` + `total_engleza` (deja incluse în `total_afterschool`). `pretEnglezaLectie: 0`
-  oprește engleza.
+  oprește engleza. Facturi și raportul printat au coloana **Engleză** separată (Afterschool + Engleză + Masă = Total; „de dat învățătoarei" = Afterschool + Engleză).
 - **Facturi doar între `primaLuna` (config, implicit `2026-09`) și luna curentă.** Ecranele pe alte luni doar
   afișează; nu creează facturi provizorii, nu se închid, nu primesc plăți (o lună deja închisă rămâne plătibilă).
 - **Parola temporară blochează tot** până la `/schimba-parola` (GET → redirect, API → 403 `schimba-parola`).
@@ -144,7 +144,7 @@ src/helpers.js  formatări, `adevar()` (parser boolean pentru formulare)
 src/routes/     auth, azi, luna, facturi, plati, copii, parinte
 views/          EJS (logica de ecran; butoane ≥48px, fallback fără JS prin POST normal)
 public/app.js   dialoguri proprii: cereSuma, cereCorectie, cereConfirmare, arataRezultat
-test/           node:test (121 de teste; `securitate.test.js` = reparațiile din 2026-12-03)
+test/           node:test (128 de teste; `securitate.test.js` = reparațiile din 2026-12-03)
 scripts/        operațiuni pe container: reset parolă, adaugă copii, stare, șterge plăți, verificări
 ```
 
@@ -165,7 +165,7 @@ v3 `plati.categorie`, v4 `zile.descriere`+`zile.sursa`, v5 `facturi.provizoriu`,
 npm install
 cp config/config.example.json config/config.json     # tarife, cod de clasă, cont învățătoare
 SESSION_SECRET=dev BASE_PATH='' PORT=8099 DB_PATH=./data/clasa1.db npm start
-npm test                                             # 121 de teste, node:test
+npm test                                             # 128 de teste, node:test
 ```
 
 `config/local.json` și `config/config.json` sunt în `.gitignore` — **nu le urca în git** (conțin codul

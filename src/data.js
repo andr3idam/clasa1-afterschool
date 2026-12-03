@@ -370,6 +370,7 @@ function totaluri(randuri) {
     t.restInvatatoare = rot(t.restInvatatoare + (r.restInvatatoare || 0));
     t.restMasa = rot(t.restMasa + (r.restMasa || 0));
   }
+  t.totalDoarAfterschool = rot(t.totalInvatatoare - t.totalEngleza); // fără engleză, pentru coloana separată
   return t;
 }
 
