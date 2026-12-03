@@ -73,7 +73,11 @@ module.exports = function (r, ctx) {
       return res.status(400).render('schimba-parola', { titlu: 'Schimbă parola', eroare: 'Parolele nu coincid.' });
     }
     const hash = await auth.hashParola(parola);
-    db.prepare('UPDATE utilizatori SET parola_hash = ?, parola_temporara = 0 WHERE id = ?').run(hash, req.user.id);
+    db.prepare(
+      'UPDATE utilizatori SET parola_hash = ?, parola_temporara = 0, sesiune_ver = sesiune_ver + 1 WHERE id = ?'
+    ).run(hash, req.user.id);
+    // celelalte dispozitive ies; acesta primește un cookie nou, cu versiunea nouă
+    ctx.autentifica(res, db.prepare('SELECT * FROM utilizatori WHERE id = ?').get(req.user.id));
     res.redirect(bp + (req.user.rol === 'invatatoare' ? '/azi' : '/parinte'));
   });
 

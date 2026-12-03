@@ -70,7 +70,7 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
   };
   ctx.autentifica = (res, user) => {
     const ttl = user.rol === 'invatatoare' ? 12 * 3600 * 1000 : 30 * 24 * 3600 * 1000;
-    const token = auth.tokenSesiune(user.id, ttl, sessionSecret);
+    const token = auth.tokenSesiune(user.id, ttl, sessionSecret, user.sesiune_ver || 0);
     res.cookie('c1sid', token, {
       httpOnly: true,
       sameSite: 'lax',
@@ -92,9 +92,10 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
     const t = token ? auth.citesteToken(token, sessionSecret) : null;
     if (t) {
       const u = db.prepare('SELECT * FROM utilizatori WHERE id = ?').get(t.userId);
-      if (u && u.stare === 'activ') req.user = u;
+      // sesiune_ver crește la schimbarea/resetarea parolei și la dezactivare → sesiunile vechi cad
+      if (u && u.stare === 'activ' && t.versiune === (u.sesiune_ver || 0)) req.user = u;
     }
-    req.csrf = token ? auth.csrfPentru(sessionSecret, token) : '';
+    req.csrf = req.user ? auth.csrfPentru(sessionSecret, token) : '';
     res.locals.bp = bp;
     res.locals.user = req.user || null;
     res.locals.config = config;
@@ -110,11 +111,32 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
     if (req.method === 'GET' || req.method === 'HEAD') return next();
     if (req.path === '/login' || req.path === '/inregistrare') return next();
     const trimis = (req.body && req.body._csrf) || req.get('x-csrf-token');
-    if (!auth.csrfValid(sessionSecret, req.cookieToken, trimis)) {
+    if (req.user && auth.csrfValid(sessionSecret, req.cookieToken, trimis)) return next();
+    // API-ul (fetch din app.js) primește JSON; formularele clasice (fără JS) primesc o pagină
+    if (req.path.startsWith('/api/') || req.is('json') || req.get('x-csrf-token')) {
       return res.status(403).json({ ok: false, eroare: 'csrf' });
     }
-    next();
+    if (!req.user) return res.redirect(bp + '/login');
+    return res
+      .status(403)
+      .type('html')
+      .send(
+        '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+          '<title>Pagina e veche</title><p style="font:18px sans-serif;padding:16px">Pagina a stat deschisă prea mult ' +
+          'și acțiunea nu s-a salvat. <a href="' + bp + '/">Reîncarcă</a> și încearcă din nou.</p>'
+      );
   });
+
+  // parolă temporară: nimic altceva până nu o schimbă
+  r.use((req, res, next) => {
+    if (!req.user || !req.user.parola_temporara) return next();
+    if (req.path === '/schimba-parola' || req.path === '/logout' || req.path === '/healthz') return next();
+    if (req.method === 'GET' || req.method === 'HEAD') return res.redirect(bp + '/schimba-parola');
+    return res.status(403).json({ ok: false, eroare: 'schimba-parola' });
+  });
+
+  /** Luna poate avea facturi (provizorii, închidere, plăți): între primaLuna din config și luna curentă. */
+  ctx.lunaFacturabila = (luna) => h.eLuna(luna) && luna >= config.primaLuna && luna <= h.lunaCurenta(clock());
 
   require('./routes/auth')(r, ctx);
   require('./routes/azi')(r, ctx);

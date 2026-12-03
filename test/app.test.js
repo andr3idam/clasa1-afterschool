@@ -15,9 +15,11 @@ CONFIG.tarifAfterschoolZi = 30;
 CONFIG.pretMasaZi = 20;
 const CLOCK = () => new Date('2026-12-03T12:00:00Z'); // joi, 3 decembrie 2026
 
-async function construieste({ copii = [], parinti = [] } = {}) {
+async function construieste({ copii = [], parinti = [], temporara = false } = {}) {
   const db = openDb(':memory:');
   await seedInvatatoare(db, CONFIG);
+  // învățătoarea și-a schimbat deja parola temporară (fluxul primei intrări e testat separat)
+  if (!temporara) db.prepare("UPDATE utilizatori SET parola_temporara = 0 WHERE rol = 'invatatoare'").run();
   for (const nume of copii) {
     db.prepare('INSERT INTO copii(nume, activ, creat_la) VALUES(?,1,?)').run(nume, new Date().toISOString());
   }
@@ -40,7 +42,7 @@ async function loginInvatatoare(agent) {
 }
 
 test('învățătoarea e creată la primul start și se poate autentifica pe nume de utilizator', async () => {
-  const { db, app } = await construieste();
+  const { db, app } = await construieste({ temporara: true });
   const agent = request.agent(app);
   const pagina = await agent.get('/login');
   assert.strictEqual(pagina.status, 200);
@@ -81,7 +83,8 @@ test('migrare v1 → v5: email → nume_utilizator, categorii la plăți, sursă
   migreaza(db);
   const rand = db.prepare('SELECT * FROM utilizatori').get();
   assert.strictEqual(rand.nume_utilizator, 'popescu');
-  assert.strictEqual(db.pragma('user_version')[0].user_version, 5);
+  assert.strictEqual(db.pragma('user_version')[0].user_version, 6);
+  assert.ok(db.pragma('table_info(utilizatori)').some((c) => c.name === 'sesiune_ver'));
   const plata = db.prepare('SELECT * FROM plati').get();
   assert.strictEqual(plata.categorie, 'invatatoare'); // plățile vechi rămân pe afterschool
 

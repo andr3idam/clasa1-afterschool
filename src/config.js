@@ -8,6 +8,8 @@ const DEFAULTS = {
   codClasa: 'CLASA1',
   tarifAfterschoolZi: 30,
   pretMasaZi: 20,
+  // prima lună în care clasa ține program; nu se fac facturi pentru luni de dinainte
+  primaLuna: '2026-09',
   invatatoare: { utilizator: 'invatatoare', parolaInitiala: 'schimba-ma-acum' },
 };
 
@@ -31,6 +33,9 @@ function incarcaConfig(cale) {
   };
   if (!cfg.codClasa || String(cfg.codClasa).length < 4) {
     throw new Error('config: codClasa trebuie să aibă minim 4 caractere');
+  }
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(cfg.primaLuna))) {
+    throw new Error('config: primaLuna trebuie să fie de forma AAAA-LL (de exemplu 2026-09)');
   }
   if (!/^[a-zA-Z0-9._-]{3,}$/.test(cfg.invatatoare.utilizator)) {
     throw new Error('config: invatatoare.utilizator are nevoie de minim 3 caractere (litere, cifre, . _ -)');

@@ -21,18 +21,23 @@ function semneaza(secret, payload) {
   return crypto.createHmac('sha256', secret).update(payload).digest('base64url');
 }
 
-function tokenSesiune(userId, ttlMs, secret) {
+/**
+ * Token de sesiune: `id.versiune.expirare.semnătură`. Versiunea vine din `utilizatori.sesiune_ver`
+ * și crește la schimbarea/resetarea parolei și la dezactivare — toate sesiunile vechi cad.
+ * Token-urile vechi `id.expirare.semnătură` (dinainte de versiuni) se citesc ca versiunea 0.
+ */
+function tokenSesiune(userId, ttlMs, secret, versiune = 0) {
   const exp = Date.now() + ttlMs;
-  const base = `${userId}.${exp}`;
+  const base = `${userId}.${Number(versiune) || 0}.${exp}`;
   return `${base}.${semneaza(secret, base)}`;
 }
 
 function citesteToken(token, secret) {
   if (typeof token !== 'string') return null;
   const parts = token.split('.');
-  if (parts.length !== 3) return null;
-  const [id, exp, sig] = parts;
-  const base = `${id}.${exp}`;
+  if (parts.length !== 3 && parts.length !== 4) return null;
+  const [id, ver, exp, sig] = parts.length === 4 ? parts : [parts[0], '0', parts[1], parts[2]];
+  const base = parts.length === 4 ? `${id}.${ver}.${exp}` : `${id}.${exp}`;
   const expected = semneaza(secret, base);
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);
@@ -41,7 +46,9 @@ function citesteToken(token, secret) {
   if (!Number.isFinite(expN) || expN < Date.now()) return null;
   const userId = Number(id);
   if (!Number.isInteger(userId) || userId <= 0) return null;
-  return { userId, exp: expN };
+  const versiune = Number(ver);
+  if (!Number.isInteger(versiune) || versiune < 0) return null;
+  return { userId, versiune, exp: expN };
 }
 
 function csrfPentru(secret, token) {

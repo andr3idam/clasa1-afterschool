@@ -27,8 +27,11 @@ module.exports = function (r, ctx) {
   r.post('/api/inchide-luna', ctx.cereInvatatoare, (req, res) => {
     const luna = req.body && req.body.luna;
     if (!h.eLuna(luna)) return res.status(400).json({ ok: false, eroare: 'lună invalidă' });
-    if (h.vecinaLuna(h.lunaCurenta(ctx.clock()), 1) < luna) {
-      return res.status(400).json({ ok: false, eroare: 'nu poți închide o lună viitoare' });
+    if (!ctx.lunaFacturabila(luna)) {
+      return res.status(400).json({
+        ok: false,
+        eroare: `se pot închide doar lunile de la ${h.numeLuna(config.primaLuna)} până la luna curentă`,
+      });
     }
     const rez = d.inchideLuna(db, config, luna, req.user.id, ctx.clock());
     res.json({ ok: true, deja: rez.deja, totaluri: rez.stare.totaluri, zileNenotate: rez.stare.zileNenotate });

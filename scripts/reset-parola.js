@@ -29,7 +29,8 @@ const parola = String(process.env.PAROLA || auth.parolaTemporara());
 
 module.exports = (async () => {
   const hash = await auth.hashParola(parola);
-  db.prepare('UPDATE utilizatori SET parola_hash = ?, parola_temporara = 1 WHERE id = ?').run(hash, u.id);
+  // sesiune_ver + 1: telefoanele care aveau sesiunea veche ies
+  db.prepare('UPDATE utilizatori SET parola_hash = ?, parola_temporara = 1, sesiune_ver = sesiune_ver + 1 WHERE id = ?').run(hash, u.id);
   const verificare = await auth.verificaParola(parola, db.prepare('SELECT parola_hash FROM utilizatori WHERE id = ?').get(u.id).parola_hash);
   console.log(JSON.stringify({ ok: verificare, utilizator: u.nume_utilizator, rol: u.rol, parola, parola_temporara: 1 }, null, 1));
 })();

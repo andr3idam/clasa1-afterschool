@@ -68,7 +68,9 @@ module.exports = function (r, ctx) {
     if (!u) return res.status(404).json({ ok: false, eroare: 'cont inexistent' });
     const parola = auth.parolaTemporara();
     const hash = await auth.hashParola(parola);
-    db.prepare('UPDATE utilizatori SET parola_hash = ?, parola_temporara = 1 WHERE id = ?').run(hash, u.id);
+    db.prepare(
+      'UPDATE utilizatori SET parola_hash = ?, parola_temporara = 1, sesiune_ver = sesiune_ver + 1 WHERE id = ?'
+    ).run(hash, u.id);
     res.json({ ok: true, parola, utilizator: u.nume_utilizator });
   });
 
@@ -113,7 +115,10 @@ module.exports = function (r, ctx) {
     if (!['activ', 'dezactivat'].includes(stare)) return res.status(400).json({ ok: false, eroare: 'stare invalidă' });
     const u = db.prepare('SELECT * FROM utilizatori WHERE id = ?').get(Number(id));
     if (!u) return res.status(404).json({ ok: false, eroare: 'cont inexistent' });
-    db.prepare('UPDATE utilizatori SET stare = ? WHERE id = ?').run(stare, u.id);
+    // dezactivarea scoate și sesiunile: o reactivare ulterioară cere o autentificare nouă
+    db.prepare(
+      'UPDATE utilizatori SET stare = ?, sesiune_ver = sesiune_ver + (CASE WHEN ? = \'dezactivat\' THEN 1 ELSE 0 END) WHERE id = ?'
+    ).run(stare, stare, u.id);
     res.json({ ok: true });
   });
 
