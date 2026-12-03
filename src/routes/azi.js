@@ -106,14 +106,6 @@ module.exports = function (r, ctx) {
     res.json({ ok: true, contor: contor(db, data) });
   });
 
-  r.post('/api/meniu', ctx.cereInvatatoare, (req, res) => {
-    const { data, meniu } = req.body || {};
-    if (!h.eData(data)) return res.status(400).json({ ok: false, eroare: 'dată invalidă' });
-    if (lunaInchisa(db, data)) return res.status(409).json({ ok: false, eroare: 'luna e închisă' });
-    d.seteazaMeniu(db, data, String(meniu || '').slice(0, 300), req.user.id);
-    res.json({ ok: true });
-  });
-
   r.post('/api/zi', ctx.cereInvatatoare, (req, res) => {
     const { data, scoala } = req.body || {};
     if (!h.eData(data)) return res.status(400).json({ ok: false, eroare: 'dată invalidă' });
@@ -188,14 +180,6 @@ module.exports = function (r, ctx) {
       }
     });
     tx();
-    res.redirect(bp + '/azi?data=' + encodeURIComponent(data));
-  });
-
-  r.post('/azi/meniu', ctx.cereInvatatoare, (req, res) => {
-    const { data, meniu } = req.body || {};
-    if (!h.eData(data)) return res.status(400).send('dată invalidă');
-    if (lunaInchisa(db, data)) return res.status(409).send('Luna e închisă.');
-    d.seteazaMeniu(db, data, String(meniu || '').slice(0, 300), req.user.id);
     res.redirect(bp + '/azi?data=' + encodeURIComponent(data));
   });
 

@@ -46,7 +46,7 @@ function versiuneStatice({ proaspat = false } = {}) {
   const crypto = require('crypto');
   const pub = path.join(__dirname, '..', 'public');
   const hash = crypto.createHash('sha256');
-  for (const f of ['app.css', 'app.js', 'azi.js']) {
+  for (const f of ['app.css', 'app.js', 'azi.js', 'coada.js']) {
     try { hash.update(fs.readFileSync(path.join(pub, f))); } catch { /* lipsește */ }
   }
   _versiune = hash.digest('hex').slice(0, 10);

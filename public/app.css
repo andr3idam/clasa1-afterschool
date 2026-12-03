@@ -148,9 +148,11 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .banner.galben { background: var(--galben-bg); color: var(--portocaliu); border-color: transparent; }
 .banner.ascuns { display: none; }
 
-/* ---------- meniul zilei ---------- */
-form.meniu { display: flex; gap: .4rem; margin: .3rem 0 .7rem; }
-form.meniu input { margin: 0; background: var(--card); }
+/* ---------- starea salvării pe „Azi" ---------- */
+.stare-salvare { font-weight: 700; white-space: nowrap; }
+.stare-salvare[data-stare="salvat"] { color: var(--verde); }
+.stare-salvare[data-stare="se-salveaza"] { color: var(--muted); }
+.stare-salvare[data-stare="nesalvat"] { color: var(--rosu); background: var(--rosu-bg); padding: .1rem .4rem; border-radius: 6px; }
 
 /* ---------- lista copiilor ---------- */
 .lista { display: flex; flex-direction: column; gap: .4rem; }

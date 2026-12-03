@@ -34,7 +34,7 @@ async function construieste(dbFile = ':memory:') {
 /** Noiembrie cu de toate: absență, meniu, lună închisă, o plată. Plus o absență în decembrie. */
 async function populeaza({ a, csrf, db }) {
   await a.post('/api/azi').set('x-csrf-token', csrf).send({ data: '2026-11-03', copilId: 1, camp: 'prezent', valoare: 0 });
-  await a.post('/api/meniu').set('x-csrf-token', csrf).send({ data: '2026-11-04', meniu: 'supă' });
+  await a.post('/api/zi').set('x-csrf-token', csrf).send({ data: '2026-11-04', scoala: 0 }); // zi notată manual
   await a.post('/api/azi').set('x-csrf-token', csrf).send({ data: '2026-12-02', copilId: 1, camp: 'prezent', valoare: 0 });
   await a.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-11' });
   const f = db.prepare("SELECT id FROM facturi WHERE luna = '2026-11'").get();
@@ -66,7 +66,7 @@ test('resetarea lunii șterge plățile, facturile, închiderea, prezența și n
   assert.strictEqual(numar(db, "SELECT COUNT(*) AS n FROM facturi WHERE luna = '2026-11'"), 0);
   assert.strictEqual(numar(db, "SELECT COUNT(*) AS n FROM luni WHERE luna = '2026-11'"), 0);
   assert.strictEqual(numar(db, "SELECT COUNT(*) AS n FROM prezenta WHERE data LIKE '2026-11-%'"), 0);
-  assert.strictEqual(numar(db, "SELECT COUNT(*) AS n FROM zile WHERE data = '2026-11-04'"), 0, 'meniul notat dispare');
+  assert.strictEqual(numar(db, "SELECT COUNT(*) AS n FROM zile WHERE data = '2026-11-04'"), 0, 'ziua notată manual dispare');
 });
 
 test('resetarea păstrează calendarul școlar, alte luni, copiii și conturile', async () => {

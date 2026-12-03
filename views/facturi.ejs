@@ -74,7 +74,7 @@
 
   <details class="zona-pericol">
     <summary>Resetează luna</summary>
-    <p class="mic">Șterge tot din <%= numeLuna %>: prezența, mesele, meniurile, facturile și plățile. Calendarul școlar,
+    <p class="mic">Șterge tot din <%= numeLuna %>: prezența, mesele, zilele notate, facturile și plățile. Calendarul școlar,
       copiii și conturile rămân. Se păstrează o copie a datelor șterse pe server.</p>
     <button class="btn rosu" data-actiune="reseteaza" data-luna="<%= stare.luna %>">Șterge toate datele lunii</button>
   </details>
@@ -126,7 +126,7 @@
       } else if (actiune === 'reseteaza') {
         const scris = await c1.cereConfirmare({
           titlu: 'Ștergi toate datele din ' + luna + '?',
-          detaliu: 'Prezența, mesele, meniurile, facturile și plățile lunii dispar din aplicație. Nu se poate anula din aplicație.',
+          detaliu: 'Prezența, mesele, zilele notate, facturile și plățile lunii dispar din aplicație. Nu se poate anula din aplicație.',
           etichetaButon: 'Șterge luna',
           periculos: true,
           scrie: luna,

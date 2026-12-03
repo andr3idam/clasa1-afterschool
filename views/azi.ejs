@@ -41,12 +41,6 @@
   <% } %>
 
   <% if (!faraProgram) { %>
-  <form class="meniu" method="post" action="<%= bp %>/azi/meniu">
-    <input type="hidden" name="_csrf" value="<%= csrf %>">
-    <input type="hidden" name="data" value="<%= data %>">
-    <input id="meniu" name="meniu" value="<%= zi.meniu %>" placeholder="Meniul zilei (opțional)" maxlength="300" <%= blocat ? 'disabled' : '' %>>
-    <button class="btn mic" <%= blocat ? 'disabled' : '' %>>Salvează</button>
-  </form>
 
   <div class="lista" id="lista">
   <% if (!randuri.length) { %>
@@ -91,8 +85,9 @@
         <button class="btn ghost" <%= blocat ? 'disabled' : '' %>>Zi liberă</button>
       </form>
     </div>
-    <div class="contor"><span id="c-prezenti"><%= contorZi.prezenti %></span> prezenți · <span id="c-portii"><%= contorZi.portii %></span> porții</div>
+    <div class="contor"><span id="c-prezenti"><%= contorZi.prezenti %></span> prezenți · <span id="c-portii"><%= contorZi.portii %></span> porții
+      · <span id="stare-salvare" class="stare-salvare" data-stare="salvat" aria-live="polite">Salvat ✓</span></div>
   </div>
   <% } %>
 </main>
-<%- include('partial/foot', { scripturi: ['azi.js'] }) %>
+<%- include('partial/foot', { scripturi: ['coada.js', 'azi.js'] }) %>
