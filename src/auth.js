@@ -1,0 +1,97 @@
+'use strict';
+
+const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
+
+const COST = 12;
+
+async function hashParola(p) {
+  return bcrypt.hash(String(p), COST);
+}
+
+async function verificaParola(p, hash) {
+  try {
+    return await bcrypt.compare(String(p), String(hash));
+  } catch {
+    return false;
+  }
+}
+
+function semneaza(secret, payload) {
+  return crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+}
+
+function tokenSesiune(userId, ttlMs, secret) {
+  const exp = Date.now() + ttlMs;
+  const base = `${userId}.${exp}`;
+  return `${base}.${semneaza(secret, base)}`;
+}
+
+function citesteToken(token, secret) {
+  if (typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const [id, exp, sig] = parts;
+  const base = `${id}.${exp}`;
+  const expected = semneaza(secret, base);
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  const expN = Number(exp);
+  if (!Number.isFinite(expN) || expN < Date.now()) return null;
+  const userId = Number(id);
+  if (!Number.isInteger(userId) || userId <= 0) return null;
+  return { userId, exp: expN };
+}
+
+function csrfPentru(secret, token) {
+  return semneaza(secret, 'csrf:' + String(token));
+}
+
+function csrfValid(secret, token, primit) {
+  if (!token || !primit) return false;
+  const expected = Buffer.from(csrfPentru(secret, token));
+  const got = Buffer.from(String(primit));
+  if (expected.length !== got.length) return false;
+  return crypto.timingSafeEqual(expected, got);
+}
+
+function limiter({ max = 10, fereastraMs = 15 * 60 * 1000 } = {}) {
+  const map = new Map();
+  return {
+    verifica(key) {
+      const t = Date.now();
+      let e = map.get(key);
+      if (!e || e.reset < t) {
+        e = { count: 0, reset: t + fereastraMs };
+        map.set(key, e);
+      }
+      e.count += 1;
+      if (e.count > max) return { ok: false, retryAfter: Math.max(1, Math.ceil((e.reset - t) / 1000)) };
+      return { ok: true };
+    },
+    reset(key) {
+      map.delete(key);
+    },
+    _map: map,
+  };
+}
+
+function parolaTemporara() {
+  const alfabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let out = '';
+  const bytes = crypto.randomBytes(8);
+  for (const b of bytes) out += alfabet[b % alfabet.length];
+  return out;
+}
+
+module.exports = {
+  hashParola,
+  verificaParola,
+  tokenSesiune,
+  citesteToken,
+  csrfPentru,
+  csrfValid,
+  limiter,
+  parolaTemporara,
+};

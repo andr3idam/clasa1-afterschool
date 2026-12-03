@@ -1,0 +1,22 @@
+<% if (user) { %>
+<nav class="nav">
+  <div class="navlinkuri">
+  <% if (user.rol === 'invatatoare') { %>
+    <a href="<%= bp %>/azi" class="<%= titlu === 'Azi' ? 'activ' : '' %>">Azi</a>
+    <a href="<%= bp %>/luna" class="<%= titlu === 'Luna' ? 'activ' : '' %>">Luna</a>
+    <a href="<%= bp %>/facturi" class="<%= titlu === 'Facturi' ? 'activ' : '' %>">Facturi</a>
+    <a href="<%= bp %>/plati" class="<%= titlu === 'Plăți' ? 'activ' : '' %>">Plăți</a>
+    <a href="<%= bp %>/copii" class="<%= titlu === 'Copii & conturi' ? 'activ' : '' %>">Copii</a>
+  <% } else { %>
+    <a href="<%= bp %>/parinte" class="<%= titlu === 'Copilul meu' ? 'activ' : '' %>">Copilul meu</a>
+    <% if (user.colector) { %>
+      <a href="<%= bp %>/clasa" class="<%= titlu === 'Raportul clasei' ? 'activ' : '' %>">Clasa</a>
+    <% } %>
+  <% } %>
+  </div>
+  <form method="post" action="<%= bp %>/logout" class="iesire">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button type="submit">Ieși</button>
+  </form>
+</nav>
+<% } %>

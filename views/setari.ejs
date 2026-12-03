@@ -1,0 +1,14 @@
+<%- include('partial/head') %>
+<%- include('partial/nav') %>
+<main class="ecran ingust">
+  <h1 class="marca">Setări</h1>
+  <div class="card">
+    <p><span class="eticheta">Clasă</span> <strong><%= config.numeClasa %></strong></p>
+    <p><span class="eticheta">Cod de înregistrare</span> <strong><%= config.codClasa %></strong></p>
+    <p><span class="eticheta">Afterschool</span> <strong><%= h.bani(config.tarifAfterschoolZi) %> / zi</strong></p>
+    <p><span class="eticheta">Masă</span> <strong><%= h.bani(config.pretMasaZi) %> / porție</strong></p>
+  </div>
+  <p class="mic">Tarifele și codul clasei se schimbă din fișierul de configurare al aplicației; după modificare aplicația se repornește.</p>
+  <p class="mic">Parola ta: <a href="<%= bp %>/schimba-parola">schimb-o aici</a>.</p>
+</main>
+<%- include('partial/foot') %>

@@ -1,0 +1,246 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert');
+const request = require('supertest');
+const { createApp, seedInvatatoare } = require('../src/app');
+const { openDb } = require('../src/db');
+const { incarcaConfig } = require('../src/config');
+const auth = require('../src/auth');
+
+const CONFIG = incarcaConfig(null);
+CONFIG.invatatoare = { email: 'inv@test.ro', parolaInitiala: 'parola12345' };
+const CLOCK = () => new Date('2026-12-03T12:00:00Z'); // joi, 3 decembrie 2026
+
+async function construieste({ copii = [], parinti = [] } = {}) {
+  const db = openDb(':memory:');
+  await seedInvatatoare(db, CONFIG);
+  for (const nume of copii) {
+    db.prepare('INSERT INTO copii(nume, activ, creat_la) VALUES(?,1,?)').run(nume, new Date().toISOString());
+  }
+  for (const p of parinti) {
+    const hash = await auth.hashParola(p.parola);
+    db.prepare(
+      `INSERT INTO utilizatori(email, parola_hash, nume, rol, copil_id, colector, stare, creat_la)
+       VALUES(?,?,?,?,?,?,?,?)`
+    ).run(p.email, hash, p.nume || p.email, 'parinte', p.copilId, p.colector ? 1 : 0, p.stare || 'activ', new Date().toISOString());
+  }
+  const app = createApp({ db, config: CONFIG, basePath: '', sessionSecret: 'test-secret', clock: CLOCK, secureCookie: false });
+  return { db, app };
+}
+
+async function loginInvatatoare(agent) {
+  await agent.post('/login').type('form').send({ email: 'inv@test.ro', parola: 'parola12345' });
+  const pagina = await agent.get('/azi');
+  const m = pagina.text.match(/data-csrf="([^"]+)"/);
+  return { csrf: m ? m[1] : '', pagina };
+}
+
+test('învățătoarea e creată la primul start și se poate autentifica', async () => {
+  const { app } = await construieste();
+  const agent = request.agent(app);
+  const pagina = await agent.get('/login');
+  assert.strictEqual(pagina.status, 200);
+
+  const bad = await agent.post('/login').type('form').send({ email: 'inv@test.ro', parola: 'gresit' });
+  assert.strictEqual(bad.status, 401);
+
+  const ok = await agent.post('/login').type('form').send({ email: 'inv@test.ro', parola: 'parola12345' });
+  assert.strictEqual(ok.status, 302);
+  assert.ok(ok.headers.location.endsWith('/schimba-parola')); // parolă temporară la prima intrare
+});
+
+test('fără sesiune, /azi redirect la login; părintele primește 403', async () => {
+  const { app } = await construieste({ copii: ['Ana'], parinti: [{ email: 'p@test.ro', parola: 'parola12345', copilId: 1 }] });
+  const anon = await request(app).get('/azi');
+  assert.strictEqual(anon.status, 302);
+
+  const p = request.agent(app);
+  await p.post('/login').type('form').send({ email: 'p@test.ro', parola: 'parola12345' });
+  const r = await p.get('/azi');
+  assert.strictEqual(r.status, 403);
+});
+
+test('prezență: toggle absent și comandă, calcul corect', async () => {
+  const { db, app } = await construieste({ copii: ['Ana'] });
+  const agent = request.agent(app);
+  const { csrf } = await loginInvatatoare(agent);
+
+  // fără csrf → 403
+  const faraCsrf = await agent.post('/api/azi').send({ data: '2026-12-02', copilId: 1, camp: 'prezent', valoare: 0 });
+  assert.strictEqual(faraCsrf.status, 403);
+
+  const abs = await agent.post('/api/azi').set('x-csrf-token', csrf).send({ data: '2026-12-02', copilId: 1, camp: 'prezent', valoare: 0 });
+  assert.strictEqual(abs.status, 200);
+  assert.strictEqual(abs.body.prezent, 0);
+
+  const masa = await agent.post('/api/azi').set('x-csrf-token', csrf).send({ data: '2026-12-03', copilId: 1, camp: 'comanda', valoare: 1 });
+  assert.strictEqual(masa.status, 200);
+  assert.strictEqual(masa.body.contor.portii, 1);
+
+  // decembrie până pe 3: zile 1,2,3 → 2 prezente (2 absent) × 30 + 1 porție × 20
+  const luna = db.prepare("SELECT * FROM prezenta WHERE data LIKE '2026-12-%'").all();
+  assert.ok(luna.length >= 2);
+});
+
+test('închidere lună: total corect, idempotentă, blocare editare', async () => {
+  const { db, app } = await construieste({ copii: ['Ana'], });
+  const agent = request.agent(app);
+  const { csrf } = await loginInvatatoare(agent);
+
+  await agent.post('/api/azi').set('x-csrf-token', csrf).send({ data: '2026-12-02', copilId: 1, camp: 'prezent', valoare: 0 });
+  await agent.post('/api/azi').set('x-csrf-token', csrf).send({ data: '2026-12-03', copilId: 1, camp: 'comanda', valoare: 1 });
+
+  const inchide = await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  assert.strictEqual(inchide.status, 200);
+  assert.strictEqual(inchide.body.totaluri.total, 80); // (3-1)*30 + 1*20
+
+  const dinou = await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  assert.strictEqual(dinou.body.deja, true);
+
+  // facturile închise se citesc corect în UI (mapare snake_case → camelCase)
+  const pagina = await agent.get('/facturi?luna=2026-12');
+  assert.strictEqual(pagina.status, 200);
+  assert.ok(!/undefined|NaN/.test(pagina.text));
+  assert.ok(pagina.text.includes('80,00'));
+  const print = await agent.get('/facturi/print?luna=2026-12');
+  assert.ok(!/undefined|NaN/.test(print.text));
+
+  // editarea după închidere e refuzată și nu schimbă factura
+  const edit = await agent.post('/api/azi').set('x-csrf-token', csrf).send({ data: '2026-12-03', copilId: 1, camp: 'prezent', valoare: 0 });
+  assert.strictEqual(edit.status, 409);
+  const f = db.prepare("SELECT * FROM facturi WHERE luna = '2026-12'").get();
+  assert.strictEqual(f.total, 80);
+});
+
+test('plăți: cash parțial, depășire respinsă, părinte nu poate marca cash', async () => {
+  const { db, app } = await construieste({
+    copii: ['Ana'],
+    parinti: [{ email: 'p@test.ro', parola: 'parola12345', copilId: 1 }],
+  });
+  const agent = request.agent(app);
+  const { csrf } = await loginInvatatoare(agent);
+  await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  const factura = db.prepare("SELECT * FROM facturi WHERE luna = '2026-12'").get();
+  assert.strictEqual(factura.total, 90); // 3 zile × 30
+
+  const p1 = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ facturaId: factura.id, suma: 50, metoda: 'cash' });
+  assert.strictEqual(p1.status, 200);
+  assert.strictEqual(p1.body.rest, 40);
+
+  const prea = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ facturaId: factura.id, suma: 45, metoda: 'cash' });
+  assert.strictEqual(prea.status, 400);
+
+  const p2 = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ facturaId: factura.id, suma: 40, metoda: 'cash' });
+  assert.strictEqual(p2.body.rest, 0);
+
+  const negativ = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ facturaId: factura.id, suma: -10, metoda: 'cash' });
+  assert.strictEqual(negativ.status, 400); // corecție fără motiv
+
+  const negativOk = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ facturaId: factura.id, suma: -10, metoda: 'cash', motiv: 'greșeală' });
+  assert.strictEqual(negativOk.status, 200);
+  assert.strictEqual(negativOk.body.rest, 10);
+
+  // părintele nu are voie la cash
+  const parinte = request.agent(app);
+  await parinte.post('/login').type('form').send({ email: 'p@test.ro', parola: 'parola12345' });
+  const pagina = await parinte.get('/parinte');
+  const m = pagina.text.match(/data-csrf="([^"]+)"/);
+  const csrfP = m ? m[1] : '';
+  const cashParinte = await parinte.post('/api/plata').set('x-csrf-token', csrfP).send({ facturaId: factura.id, suma: 5, metoda: 'cash' });
+  assert.strictEqual(cashParinte.status, 403);
+});
+
+test('redeschiderea lunii e refuzată când există plăți', async () => {
+  const { db, app } = await construieste({ copii: ['Ana'] });
+  const agent = request.agent(app);
+  const { csrf } = await loginInvatatoare(agent);
+  await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  const f = db.prepare("SELECT * FROM facturi WHERE luna = '2026-12'").get();
+  await agent.post('/api/plata').set('x-csrf-token', csrf).send({ facturaId: f.id, suma: 10, metoda: 'cash' });
+  const r = await agent.post('/api/redeschide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  assert.strictEqual(r.status, 409);
+});
+
+test('părintele vede doar copilul lui; colectorul vede clasa', async () => {
+  const { app } = await construieste({
+    copii: ['Ana', 'Bogdan'],
+    parinti: [
+      { email: 'a@test.ro', parola: 'parola12345', copilId: 1 },
+      { email: 'b@test.ro', parola: 'parola12345', copilId: 2, colector: true },
+    ],
+  });
+  const a = request.agent(app);
+  await a.post('/login').type('form').send({ email: 'a@test.ro', parola: 'parola12345' });
+  const pa = await a.get('/parinte');
+  assert.strictEqual(pa.status, 200);
+  assert.ok(pa.text.includes('Ana'));
+  assert.ok(!pa.text.includes('Bogdan'));
+  assert.strictEqual((await a.get('/clasa')).status, 403);
+
+  const b = request.agent(app);
+  await b.post('/login').type('form').send({ email: 'b@test.ro', parola: 'parola12345' });
+  const pb = await b.get('/clasa');
+  assert.strictEqual(pb.status, 200);
+  assert.ok(pb.text.includes('Ana') && pb.text.includes('Bogdan'));
+});
+
+test('înregistrare părinte: cod greșit, cod bun → în așteptare → aprobare → login', async () => {
+  const { db, app } = await construieste({ copii: ['Ana'] });
+
+  const gresit = await request(app).post('/inregistrare').type('form').send({
+    codClasa: 'NU', email: 'm@test.ro', nume: 'Mama', copil_id: 1, parola: 'parola12345',
+  });
+  assert.strictEqual(gresit.status, 400);
+
+  const bun = await request(app).post('/inregistrare').type('form').send({
+    codClasa: CONFIG.codClasa, email: 'm@test.ro', nume: 'Mama', copil_id: 1, parola: 'parola12345',
+  });
+  assert.strictEqual(bun.status, 200);
+  assert.ok(bun.text.includes('Cererea a fost trimisă'));
+
+  const blocat = await request(app).post('/login').type('form').send({ email: 'm@test.ro', parola: 'parola12345' });
+  assert.strictEqual(blocat.status, 403);
+
+  const agent = request.agent(app);
+  const { csrf } = await loginInvatatoare(agent);
+  const id = db.prepare("SELECT id FROM utilizatori WHERE email = 'm@test.ro'").get().id;
+  const ap = await agent.post('/api/utilizator/aprobare').set('x-csrf-token', csrf).send({ id, decizie: 'aproba' });
+  assert.strictEqual(ap.status, 200);
+
+  const ok = await request(app).post('/login').type('form').send({ email: 'm@test.ro', parola: 'parola12345' });
+  assert.strictEqual(ok.status, 302);
+});
+
+test('al treilea părinte al aceluiași copil e refuzat', async () => {
+  const { app } = await construieste({
+    copii: ['Ana'],
+    parinti: [
+      { email: 'a1@test.ro', parola: 'parola12345', copilId: 1 },
+      { email: 'a2@test.ro', parola: 'parola12345', copilId: 1 },
+    ],
+  });
+  const r = await request(app).post('/inregistrare').type('form').send({
+    codClasa: CONFIG.codClasa, email: 'a3@test.ro', nume: 'Tata', copil_id: 1, parola: 'parola12345',
+  });
+  assert.strictEqual(r.status, 400);
+  assert.ok(r.text.includes('maxim 2'));
+});
+
+test('zi liberă: nu se taxează', async () => {
+  const { db, app } = await construieste({ copii: ['Ana'] });
+  const agent = request.agent(app);
+  const { csrf } = await loginInvatatoare(agent);
+  // marchează 2 și 3 decembrie ca libere
+  for (const d of ['2026-12-02', '2026-12-03']) {
+    await agent.post('/api/zi').set('x-csrf-token', csrf).send({ data: d, scoala: 0 });
+  }
+  const stare = await agent.get('/facturi?luna=2026-12');
+  assert.ok(!stare.text.includes('120,00')); // nu se taxează toate cele 3 zile
+  const f = db.prepare("SELECT COUNT(*) AS n FROM facturi").get();
+  assert.strictEqual(f.n, 0);
+  await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  const factura = db.prepare("SELECT * FROM facturi WHERE luna = '2026-12'").get();
+  assert.strictEqual(factura.zile_prezente, 1); // doar 1 decembrie
+  assert.strictEqual(factura.total, 30);
+});

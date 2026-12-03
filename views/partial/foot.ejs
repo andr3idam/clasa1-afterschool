@@ -1,0 +1,7 @@
+<script src="<%= bp %>/app.js"></script>
+<% if (typeof scripturi !== 'undefined') { %>
+  <% scripturi.forEach(function (s) { %><script src="<%= bp %>/<%= s %>"></script>
+  <% }) %>
+<% } %>
+</body>
+</html>

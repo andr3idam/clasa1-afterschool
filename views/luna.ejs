@@ -1,0 +1,35 @@
+<%- include('partial/head') %>
+<%- include('partial/nav') %>
+<main class="ecran">
+  <header class="lunahead">
+    <a class="sageata" href="<%= bp %>/luna?luna=<%= vecina.trecut %>">‹</a>
+    <div class="zititlu">
+      <div class="data"><%= numeLuna %></div>
+      <div class="sub"><%= inchisa ? 'lună închisă' : 'deschisă' %></div>
+    </div>
+    <a class="sageata" href="<%= bp %>/luna?luna=<%= vecina.viitor %>">›</a>
+  </header>
+
+  <div class="calendar">
+    <% ['L', 'M', 'M', 'J', 'V', 'S', 'D'].forEach(function (z) { %><div class="capzi"><%= z %></div><% }) %>
+    <% var goluri = (zile[0].zi + 6) % 7; %>
+    <% for (var g = 0; g < goluri; g++) { %><div class="zi goala"></div><% } %>
+    <% zile.forEach(function (z) { %>
+      <a href="<%= bp %>/azi?data=<%= z.data %>"
+         class="zi <%= z.scoala ? '' : 'libera' %> <%= z.azi ? 'azi' : '' %> <%= z.notata ? 'notata' : (z.viitoare ? 'viitoare' : '') %>">
+        <span class="numar"><%= z.numar %></span>
+        <% if (z.scoala && z.portii) { %><span class="por"><%= z.portii %></span><% } %>
+      </a>
+    <% }) %>
+  </div>
+
+  <p class="legend">
+    <span class="ch notata"></span> notată · <span class="ch libera"></span> liberă · <span class="ch viitoare"></span> viitoare · numărul = porții
+  </p>
+
+  <div class="actiuni">
+    <a class="btn" href="<%= bp %>/azi?data=<%= luna === lunaCurenta ? '' : zile[0].data %>">Deschide o zi</a>
+    <a class="btn sec" href="<%= bp %>/facturi?luna=<%= luna %>">Facturile lunii</a>
+  </div>
+</main>
+<%- include('partial/foot') %>

@@ -1,0 +1,53 @@
+'use strict';
+
+const { createApp, seedInvatatoare } = require('./app');
+const { openDb } = require('./db');
+const { incarcaConfig, caleImplicita } = require('./config');
+const path = require('path');
+const fs = require('fs');
+
+const PORT = Number(process.env.PORT || 8099);
+const BASE_PATH = process.env.BASE_PATH || '/clasa1';
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'clasa1.db');
+const CONFIG_PATH = caleImplicita();
+
+/** Copie zilnică a bazei, păstrată 14 zile. */
+function programeazaBackup(db, dbPath) {
+  if (!dbPath || dbPath === ':memory:') return;
+  const dir = path.join(path.dirname(dbPath), 'backups');
+  fs.mkdirSync(dir, { recursive: true });
+  const fa = () => {
+    const nume = `clasa1-${new Date().toISOString().slice(0, 10)}.db`;
+    db.backup(path.join(dir, nume))
+      .then(() => {
+        const vechi = fs.readdirSync(dir).filter((f) => f.endsWith('.db')).sort();
+        while (vechi.length > 14) fs.unlinkSync(path.join(dir, vechi.shift()));
+      })
+      .catch((e) => console.error('[clasa1] backup eșuat:', e.message));
+  };
+  fa();
+  setInterval(fa, 24 * 3600 * 1000).unref();
+}
+
+async function main() {
+  const config = incarcaConfig(CONFIG_PATH);
+  fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+  const db = openDb(DB_PATH);
+  programeazaBackup(db, DB_PATH);
+
+  const seedat = await seedInvatatoare(db, config);
+  if (seedat) {
+    console.log(`[clasa1] cont învățătoare creat: ${config.invatatoare.email} (schimbă parola la prima intrare)`);
+  }
+
+  const secret = process.env.SESSION_SECRET || 'dev-secret-schimba-ma';
+  if (secret === 'dev-secret-schimba-ma') console.warn('[clasa1] ATENȚIE: SESSION_SECRET nu e setat.');
+
+  const app = createApp({ db, config, basePath: BASE_PATH, sessionSecret: secret, secureCookie: true });
+  app.listen(PORT, () => console.log(`[clasa1] http://127.0.0.1:${PORT}${BASE_PATH}/`));
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

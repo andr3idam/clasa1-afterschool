@@ -1,0 +1,38 @@
+<%- include('partial/head') %>
+<main class="ecran ingust">
+  <h1 class="marca">Cont nou de părinte</h1>
+
+  <% if (ok) { %>
+    <div class="banner verde">
+      Cererea a fost trimisă. Învățătoarea trebuie să o confirme, apoi te poți conecta cu emailul și parola alese.
+    </div>
+    <p class="jos"><a href="<%= bp %>/login">Mergi la intrare</a></p>
+  <% } else { %>
+    <% if (eroare) { %><div class="banner rosu"><%= eroare %></div><% } %>
+    <form method="post" action="<%= bp %>/inregistrare" class="card">
+      <label>Codul clasei
+        <input type="text" name="codClasa" required autocapitalize="characters" autocomplete="off" placeholder="de la învățătoare">
+      </label>
+      <label>Copilul meu
+        <select name="copil_id" required>
+          <option value="">— alege —</option>
+          <% copii.filter(function (c) { return c.activ && c.ocupat < 2; }).forEach(function (c) { %>
+            <option value="<%= c.id %>"><%= c.nume %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label>Numele meu
+        <input type="text" name="nume" required maxlength="80" placeholder="ex. Maria Popescu">
+      </label>
+      <label>Email
+        <input type="email" name="email" required autocomplete="username">
+      </label>
+      <label>Parolă (minim 8 caractere)
+        <input type="password" name="parola" required minlength="8" autocomplete="new-password">
+      </label>
+      <button class="btn mare" type="submit">Trimite cererea</button>
+    </form>
+    <p class="jos"><a href="<%= bp %>/login">Am deja cont</a></p>
+  <% } %>
+</main>
+<%- include('partial/foot') %>

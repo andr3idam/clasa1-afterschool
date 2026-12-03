@@ -1,0 +1,100 @@
+<%- include('partial/head') %>
+<%- include('partial/nav') %>
+<main class="ecran">
+  <header class="lunahead">
+    <a class="sageata" href="<%= bp %>/facturi?luna=<%= vecina.trecut %>">‹</a>
+    <div class="zititlu">
+      <div class="data"><%= numeLuna %></div>
+      <div class="sub"><%= stare.inchisa ? 'închisă — sume finale' : 'deschisă — sume provizorii' %></div>
+    </div>
+    <a class="sageata" href="<%= bp %>/facturi?luna=<%= vecina.viitor %>">›</a>
+  </header>
+
+  <% if (!stare.inchisa && stare.zileNenotate.length) { %>
+    <div class="banner galben">
+      <%= stare.zileNenotate.length %> zile cu program nu au nicio notare (se consideră toți prezenți).
+      <a href="<%= bp %>/azi?data=<%= stare.zileNenotate[0] %>">Deschide prima</a>
+    </div>
+  <% } %>
+
+  <div class="totaluri card">
+    <div><span class="eticheta">Copii</span><strong><%= stare.totaluri.copii %></strong></div>
+    <div><span class="eticheta">Zile</span><strong><%= stare.totaluri.zilePrezente %></strong></div>
+    <div><span class="eticheta">Porții</span><strong><%= stare.totaluri.portii %></strong></div>
+    <div><span class="eticheta">Total lună</span><strong><%= h.bani(stare.totaluri.total) %></strong></div>
+  </div>
+
+  <table class="tabel">
+    <thead>
+      <tr><th>Copil</th><th class="r">Zile</th><th class="r">Porții</th><th class="r col-det">Afterschool</th><th class="r col-det">Masă</th><th class="r">Total</th></tr>
+    </thead>
+    <tbody>
+    <% stare.randuri.forEach(function (r) { %>
+      <tr>
+        <td><%= r.nume %><span class="det-mobil"><%= r.zilePrezente %> zile · <%= r.portii %> porții</span><% if (r.activ === 0) { %> <span class="mic">(inactiv)</span><% } %></td>
+        <td class="r"><%= r.zilePrezente %></td>
+        <td class="r"><%= r.portii %></td>
+        <td class="r col-det"><%= h.bani(r.totalAfterschool) %></td>
+        <td class="r col-det"><%= h.bani(r.totalMancare) %></td>
+        <td class="r"><strong><%= h.bani(r.total) %></strong></td>
+      </tr>
+    <% }) %>
+    </tbody>
+    <tfoot>
+      <tr><td>Total</td><td class="r"><%= stare.totaluri.zilePrezente %></td><td class="r"><%= stare.totaluri.portii %></td><td class="col-det"></td><td class="col-det"></td><td class="r"><strong><%= h.bani(stare.totaluri.total) %></strong></td></tr>
+    </tfoot>
+  </table>
+
+  <div class="actiuni">
+    <% if (stare.inchisa) { %>
+      <a class="btn sec" href="<%= bp %>/facturi/print?luna=<%= stare.luna %>">Printează raportul</a>
+      <button class="btn ghost" data-actiune="redeschide" data-luna="<%= stare.luna %>">Redeschide luna</button>
+    <% } else { %>
+      <button class="btn mare" data-actiune="inchide" data-luna="<%= stare.luna %>">Închide luna</button>
+      <a class="btn sec" href="<%= bp %>/facturi/print?luna=<%= stare.luna %>">Vezi raportul</a>
+    <% } %>
+  </div>
+
+  <div id="banner" class="banner ascuns"></div>
+</main>
+<script>
+(function () {
+  const bp = document.body.dataset.bp || '';
+  const csrf = document.body.dataset.csrf || '';
+  const banner = document.getElementById('banner');
+  function spune(txt, tip) {
+    banner.textContent = txt;
+    banner.className = 'banner ' + (tip || '');
+  }
+  async function post(cale, date) {
+    const r = await fetch(bp + cale, { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify(date) });
+    const j = await r.json().catch(() => ({ ok: false, eroare: 'răspuns invalid' }));
+    if (!r.ok || !j.ok) throw new Error(j.eroare || 'eroare ' + r.status);
+    return j;
+  }
+  document.querySelectorAll('[data-actiune]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      const actiune = b.dataset.actiune;
+      const luna = b.dataset.luna;
+      if (actiune === 'inchide') {
+        if (!confirm('Închizi luna ' + luna + '? Sumele devin finale și ziua nu mai poate fi editată.')) return;
+        b.disabled = true;
+        try {
+          const j = await post('/api/inchide-luna', { luna });
+          spune('Luna e închisă. Total: ' + j.totaluri.total.toFixed(2) + ' lei.' + (j.zileNenotate && j.zileNenotate.length ? ' Atenție: ' + j.zileNenotate.length + ' zile fără notare.' : ''), 'verde');
+          setTimeout(function () { location.reload(); }, 1200);
+        } catch (e) { b.disabled = false; spune('Nu s-a putut închide: ' + e.message, 'rosu'); }
+      } else {
+        if (!confirm('Redeschizi luna ' + luna + '? Facturile neplătite se regenerează.')) return;
+        b.disabled = true;
+        try {
+          await post('/api/redeschide-luna', { luna });
+          spune('Luna a fost redeschisă.', 'verde');
+          setTimeout(function () { location.reload(); }, 900);
+        } catch (e) { b.disabled = false; spune('Nu s-a putut redeschide: ' + e.message, 'rosu'); }
+      }
+    });
+  });
+})();
+</script>
+<%- include('partial/foot') %>

@@ -1,0 +1,20 @@
+<%- include('partial/head') %>
+<main class="ecran ingust">
+  <h1 class="marca"><%= config.numeClasa %></h1>
+  <p class="sub">Afterschool · prezență, mese, plăți</p>
+
+  <% if (eroare) { %><div class="banner rosu"><%= eroare %></div><% } %>
+
+  <form method="post" action="<%= bp %>/login" class="card">
+    <label>Email
+      <input type="email" name="email" autocomplete="username" required autofocus>
+    </label>
+    <label>Parolă
+      <input type="password" name="parola" autocomplete="current-password" required>
+    </label>
+    <button class="btn mare" type="submit">Intră</button>
+  </form>
+
+  <p class="jos"><a href="<%= bp %>/inregistrare">Sunt părinte — creez cont</a></p>
+</main>
+<%- include('partial/foot') %>

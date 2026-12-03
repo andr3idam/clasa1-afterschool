@@ -1,0 +1,75 @@
+<%- include('partial/head') %>
+<%- include('partial/nav') %>
+
+<main class="ecran azi">
+  <header class="zihead">
+    <a class="sageata" href="<%= bp %>/azi?data=<%= anterior %>" aria-label="Ziua anterioară">‹</a>
+    <div class="zititlu">
+      <div class="data"><%= afiseazaData %></div>
+      <div class="sub"><%= numeZi %><% if (esteAzi) { %> · azi<% } %><% if (zi.scoala === 0) { %> · zi liberă<% } %></div>
+    </div>
+    <a class="sageata" href="<%= bp %>/azi?data=<%= urmator %>" aria-label="Ziua următoare">›</a>
+  </header>
+
+  <div id="banner" class="banner ascuns"></div>
+
+  <% if (lunaInchisa) { %>
+    <div class="banner rosu">Luna e închisă — ziua nu poate fi modificată. <a href="<%= bp %>/facturi?luna=<%= data.slice(0, 7) %>">Vezi facturile</a></div>
+  <% } else if (zi.scoala === 0) { %>
+    <div class="banner">Zi fără program — nu se taxează nimic.</div>
+  <% } %>
+
+  <form class="meniu" method="post" action="<%= bp %>/azi/meniu">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="data" value="<%= data %>">
+    <input id="meniu" name="meniu" value="<%= zi.meniu %>" placeholder="Meniul zilei (opțional)" maxlength="300" <%= lunaInchisa ? 'disabled' : '' %>>
+    <button class="btn mic" <%= lunaInchisa ? 'disabled' : '' %>>Salvează</button>
+  </form>
+
+  <div class="lista" id="lista">
+  <% if (!randuri.length) { %>
+    <p class="gol">Nu ai încă niciun copil. Adaugă copii din <a href="<%= bp %>/copii">Copii</a>.</p>
+  <% } %>
+  <% randuri.forEach(function (r) { %>
+    <form class="rind" method="post" action="<%= bp %>/azi/toggle" data-copil="<%= r.copil.id %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="data" value="<%= data %>">
+      <input type="hidden" name="copilId" value="<%= r.copil.id %>">
+      <span class="nume"><%= r.copil.nume %></span>
+      <button type="submit" name="a" value="prezent"
+              class="tap stare <%= r.prezent ? 'prezent' : 'absent' %>"
+              data-camp="prezent" data-activ="<%= r.prezent ? 1 : 0 %>"
+              <%= lunaInchisa ? 'disabled' : '' %>><%= r.prezent ? 'Prezent' : 'Absent' %></button>
+      <button type="submit" name="a" value="comanda"
+              class="tap masa <%= r.comanda && r.prezent ? 'are' : '' %>"
+              data-camp="comanda" data-activ="<%= r.comanda ? 1 : 0 %>"
+              <%= lunaInchisa || !r.prezent ? 'disabled' : '' %>>Masă</button>
+    </form>
+  <% }) %>
+  </div>
+
+  <div class="baralipita">
+    <div class="rand-butoane">
+      <form method="post" action="<%= bp %>/azi/bulk">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="data" value="<%= data %>">
+        <input type="hidden" name="prezent" value="1">
+        <button class="btn sec" <%= lunaInchisa ? 'disabled' : '' %>>Toți prezenți</button>
+      </form>
+      <form method="post" action="<%= bp %>/azi/bulk">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="data" value="<%= data %>">
+        <input type="hidden" name="prezent" value="0">
+        <button class="btn sec" <%= lunaInchisa ? 'disabled' : '' %>>Toți absenți</button>
+      </form>
+      <form method="post" action="<%= bp %>/azi/zi">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="data" value="<%= data %>">
+        <input type="hidden" name="scoala" value="<%= zi.scoala ? 0 : 1 %>">
+        <button class="btn ghost" <%= lunaInchisa ? 'disabled' : '' %>><%= zi.scoala ? 'Zi liberă' : 'E zi cu program' %></button>
+      </form>
+    </div>
+    <div class="contor"><span id="c-prezenti"><%= contorZi.prezenti %></span> prezenți · <span id="c-portii"><%= contorZi.portii %></span> porții</div>
+  </div>
+</main>
+<%- include('partial/foot', { scripturi: ['azi.js'] }) %>

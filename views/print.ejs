@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Raport <%= numeLuna %> · <%= config.numeClasa %></title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; color:#111; margin: 14mm; font-size: 11pt; }
+  h1 { font-size: 16pt; margin: 0 0 2mm; }
+  .sub { color:#555; margin-bottom: 6mm; }
+  table { width:100%; border-collapse: collapse; }
+  th, td { text-align:left; padding: 2mm 1.5mm; border-bottom: 1px solid #ddd; }
+  td.r, th.r { text-align:right; }
+  tfoot td { font-weight: bold; border-top: 2px solid #333; }
+  .nota { margin-top: 8mm; font-size: 9pt; color:#555; }
+  .semn { margin-top: 14mm; display:flex; justify-content:space-between; }
+  @media print { .noprint { display:none; } }
+</style>
+</head>
+<body>
+  <h1><%= config.numeClasa %> — raport <%= numeLuna %></h1>
+  <div class="sub">Afterschool: <%= h.bani(config.tarifAfterschoolZi) %>/zi · Masă: <%= h.bani(config.pretMasaZi) %>/porție</div>
+  <table>
+    <thead><tr><th>Copil</th><th class="r">Zile</th><th class="r">Porții</th><th class="r">Afterschool</th><th class="r">Masă</th><th class="r">Total</th><th class="r">Plătit</th><th class="r">Rest</th></tr></thead>
+    <tbody>
+    <% stare.randuri.forEach(function (r) { %>
+      <tr><td><%= r.nume %></td><td class="r"><%= r.zilePrezente %></td><td class="r"><%= r.portii %></td><td class="r"><%= h.bani(r.totalAfterschool) %></td><td class="r"><%= h.bani(r.totalMancare) %></td><td class="r"><%= h.bani(r.total) %></td><td class="r"><%= h.bani(r.platit) %></td><td class="r"><%= h.bani(r.rest) %></td></tr>
+    <% }) %>
+    </tbody>
+    <tfoot><tr><td>Total</td><td class="r"><%= stare.totaluri.zilePrezente %></td><td class="r"><%= stare.totaluri.portii %></td><td></td><td></td><td class="r"><%= h.bani(stare.totaluri.total) %></td><td class="r"><%= h.bani(stare.totaluri.platit) %></td><td class="r"><%= h.bani(stare.totaluri.rest) %></td></tr></tfoot>
+  </table>
+  <div class="nota">
+    <%= stare.inchisa ? 'Luna este închisă; sumele sunt finale.' : 'Lună deschisă; sumele sunt provizorii.' %>
+    <% if (stare.zileIncluse && stare.zileIncluse.length) { %>Zile calculate: <%= stare.zileIncluse.length %>.<% } %>
+  </div>
+  <div class="semn"><span>Învățătoare: ____________________</span><span>Colector: ____________________</span></div>
+  <p class="noprint" style="margin-top:12mm"><button onclick="window.print()">Printează</button></p>
+</body>
+</html>

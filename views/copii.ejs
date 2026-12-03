@@ -1,0 +1,131 @@
+<%- include('partial/head') %>
+<%- include('partial/nav') %>
+<main class="ecran">
+  <h1 class="marca">Copii & conturi</h1>
+
+  <div id="banner" class="banner ascuns"></div>
+
+  <section class="sectiune">
+    <h2>Copii</h2>
+    <form id="form-copil" class="inline">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="text" name="nume" placeholder="Nume copil" maxlength="80" required>
+      <button class="btn mic" type="submit">Adaugă</button>
+    </form>
+    <ul class="oameni">
+    <% copii.forEach(function (c) { %>
+      <li class="<%= c.activ ? '' : 'inactiv' %>">
+        <span class="nume"><%= c.nume %></span>
+        <span class="mic"><%= c.parinti %> cont(uri)<%= c.cereri ? ', ' + c.cereri + ' în așteptare' : '' %></span>
+        <button class="btn ghost mic" data-activ-copil="<%= c.id %>" data-activ="<%= c.activ ? 0 : 1 %>"><%= c.activ ? 'Dezactivează' : 'Reactivează' %></button>
+      </li>
+    <% }) %>
+    </ul>
+  </section>
+
+  <% if (inAsteptare.length) { %>
+  <section class="sectiune">
+    <h2>Cereri de cont (<%= inAsteptare.length %>)</h2>
+    <ul class="oameni">
+    <% inAsteptare.forEach(function (p) { %>
+      <li>
+        <span class="nume"><%= p.nume %></span>
+        <span class="mic"><%= p.email %> · pentru <%= (copii.find(function (c) { return c.id === p.copil_id; }) || {}).nume || '—' %></span>
+        <span class="butoane">
+          <button class="btn mic" data-aprobare="<%= p.id %>" data-decizie="aproba">Aprobă</button>
+          <button class="btn ghost mic" data-aprobare="<%= p.id %>" data-decizie="respinge">Respinge</button>
+        </span>
+      </li>
+    <% }) %>
+    </ul>
+  </section>
+  <% } %>
+
+  <section class="sectiune">
+    <h2>Conturi părinți</h2>
+    <ul class="oameni">
+    <% activi.forEach(function (p) { %>
+      <li>
+        <span class="nume"><%= p.nume %><% if (p.colector) { %> <span class="eticheta-verde">colector</span><% } %><% if (p.parola_temporara) { %> <span class="eticheta-gri">parolă temporară</span><% } %></span>
+        <span class="mic"><%= p.email %> · <%= (copii.find(function (c) { return c.id === p.copil_id; }) || {}).nume || '—' %></span>
+        <span class="butoane">
+          <button class="btn ghost mic" data-reset="<%= p.id %>">Resetează parola</button>
+          <button class="btn ghost mic" data-colector="<%= p.id %>" data-valoare="<%= p.colector ? 0 : 1 %>"><%= p.colector ? 'Scoate colector' : 'Fă colector' %></button>
+          <button class="btn ghost mic" data-stare="<%= p.id %>" data-valoare="dezactivat">Dezactivează</button>
+        </span>
+      </li>
+    <% }) %>
+    </ul>
+    <% if (!activi.length) { %><p class="gol">Niciun cont de părinte încă. Părinții se înregistrează cu codul clasei.</p><% } %>
+  </section>
+</main>
+<script>
+(function () {
+  const bp = document.body.dataset.bp || '';
+  const csrf = document.body.dataset.csrf || '';
+  const banner = document.getElementById('banner');
+  function spune(txt, tip) { banner.textContent = txt; banner.className = 'banner ' + (tip || ''); }
+  async function post(cale, date) {
+    const r = await fetch(bp + cale, { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify(date) });
+    const j = await r.json().catch(() => ({ ok: false, eroare: 'răspuns invalid' }));
+    if (!r.ok || !j.ok) throw new Error(j.eroare || 'eroare ' + r.status);
+    return j;
+  }
+  function leaga(sel, cale, extra) {
+    document.querySelectorAll(sel).forEach(function (b) {
+      b.addEventListener('click', async function () {
+        b.disabled = true;
+        try { await post(cale, Object.assign({ id: Number(b.dataset[Object.keys(b.dataset)[0]]) }, extra(b))); location.reload(); }
+        catch (e) { b.disabled = false; spune('Nu s-a salvat: ' + e.message, 'rosu'); }
+      });
+    });
+  }
+  const f = document.getElementById('form-copil');
+  if (f) f.addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    try { await post('/api/copil', { nume: f.nume.value }); location.reload(); }
+    catch (e) { spune('Nu s-a adăugat: ' + e.message, 'rosu'); }
+  });
+  document.querySelectorAll('[data-activ-copil]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      b.disabled = true;
+      try { await post('/api/copil/activ', { copilId: Number(b.dataset.activCopil), activ: Number(b.dataset.activ) }); location.reload(); }
+      catch (e) { b.disabled = false; spune('Nu s-a salvat: ' + e.message, 'rosu'); }
+    });
+  });
+  document.querySelectorAll('[data-aprobare]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      b.disabled = true;
+      try { await post('/api/utilizator/aprobare', { id: Number(b.dataset.aprobare), decizie: b.dataset.decizie }); location.reload(); }
+      catch (e) { b.disabled = false; spune('Nu s-a putut: ' + e.message, 'rosu'); }
+    });
+  });
+  document.querySelectorAll('[data-reset]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      b.disabled = true;
+      try {
+        const j = await post('/api/utilizator/reset-parola', { id: Number(b.dataset.reset) });
+        alert('Parolă temporară pentru ' + j.email + ': ' + j.parola + '\n\nDă-o părintelui; o va schimba la prima intrare.');
+        spune('Parolă resetată.', 'verde');
+      } catch (e) { spune('Nu s-a putut: ' + e.message, 'rosu'); }
+      b.disabled = false;
+    });
+  });
+  document.querySelectorAll('[data-colector]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      b.disabled = true;
+      try { await post('/api/utilizator/colector', { id: Number(b.dataset.colector), colector: Number(b.dataset.valoare) }); location.reload(); }
+      catch (e) { b.disabled = false; spune('Nu s-a putut: ' + e.message, 'rosu'); }
+    });
+  });
+  document.querySelectorAll('[data-stare]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      if (!confirm('Dezactivezi acest cont?')) return;
+      b.disabled = true;
+      try { await post('/api/utilizator/stare', { id: Number(b.dataset.stare), stare: b.dataset.valoare }); location.reload(); }
+      catch (e) { b.disabled = false; spune('Nu s-a putut: ' + e.message, 'rosu'); }
+    });
+  });
+})();
+</script>
+<%- include('partial/foot') %>

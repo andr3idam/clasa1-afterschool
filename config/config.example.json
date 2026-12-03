@@ -1,0 +1,10 @@
+{
+  "numeClasa": "Clasa 1",
+  "codClasa": "SCHIMBA-COD",
+  "tarifAfterschoolZi": 30,
+  "pretMasaZi": 20,
+  "invatatoare": {
+    "email": "invatatoare@exemplu.ro",
+    "parolaInitiala": "schimba-ma-acum"
+  }
+}

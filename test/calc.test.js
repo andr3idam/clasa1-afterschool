@@ -1,0 +1,77 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert');
+const { calculeazaFactura, rest, platitTotal, rot } = require('../src/calc');
+
+test('listă goală → zero peste tot', () => {
+  const r = calculeazaFactura([], 30, 20);
+  assert.deepStrictEqual(r, {
+    zilePrezente: 0,
+    portii: 0,
+    absenteCuComanda: 0,
+    totalAfterschool: 0,
+    totalMancare: 0,
+    total: 0,
+  });
+});
+
+test('zi liberă nu se taxează, indiferent de bife', () => {
+  const r = calculeazaFactura([{ scoala: 0, prezent: 1, comanda: 1 }], 30, 20);
+  assert.strictEqual(r.total, 0);
+  assert.strictEqual(r.portii, 0);
+});
+
+test('absent cu comandă → zero porții și avertisment', () => {
+  const r = calculeazaFactura([{ scoala: 1, prezent: 0, comanda: 1 }], 30, 20);
+  assert.strictEqual(r.zilePrezente, 0);
+  assert.strictEqual(r.portii, 0);
+  assert.strictEqual(r.absenteCuComanda, 1);
+  assert.strictEqual(r.total, 0);
+});
+
+test('prezent cu masă = tarif + preț porție', () => {
+  const r = calculeazaFactura(
+    [
+      { scoala: 1, prezent: 1, comanda: 1 },
+      { scoala: 1, prezent: 1, comanda: 0 },
+      { scoala: 1, prezent: 1, comanda: 1 },
+    ],
+    30,
+    20
+  );
+  assert.strictEqual(r.zilePrezente, 3);
+  assert.strictEqual(r.portii, 2);
+  assert.strictEqual(r.totalAfterschool, 90);
+  assert.strictEqual(r.totalMancare, 40);
+  assert.strictEqual(r.total, 130);
+});
+
+test('rotunjire la 2 zecimale', () => {
+  const r = calculeazaFactura([{ scoala: 1, prezent: 1, comanda: 1 }], 33.333, 12.345);
+  assert.strictEqual(r.totalAfterschool, 33.33);
+  assert.strictEqual(r.totalMancare, 12.35);
+  assert.strictEqual(r.total, 45.68);
+});
+
+test('valorile lipsă (undefined) se citesc ca prezent fără masă', () => {
+  const r = calculeazaFactura([{ scoala: 1 }], 30, 20);
+  assert.strictEqual(r.zilePrezente, 1);
+  assert.strictEqual(r.portii, 0);
+});
+
+test('rest = total − plăți, plăți parțiale', () => {
+  assert.strictEqual(rest(100, [{ suma: 40 }, { suma: 10.5 }]), 49.5);
+  assert.strictEqual(rest(100, []), 100);
+  assert.strictEqual(platitTotal([{ suma: 40 }, 10]), 50);
+});
+
+test('corecție negativă scade din încasat', () => {
+  assert.strictEqual(rest(100, [{ suma: 100 }, { suma: -20 }]), 20);
+});
+
+test('rot', () => {
+  assert.strictEqual(rot(1.005), 1.01);
+  assert.strictEqual(rot(2.675), 2.68);
+  assert.strictEqual(rot(-0.004), 0);
+});

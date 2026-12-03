@@ -1,0 +1,23 @@
+{
+  "name": "clasa1",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "Clasa 1 — prezență, mese și facturare lunară (afterschool)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js",
+    "dev": "node --watch src/server.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.10.0",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "supertest": "^7.0.0"
+  }
+}

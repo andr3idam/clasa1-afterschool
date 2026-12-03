@@ -1,0 +1,61 @@
+'use strict';
+
+/**
+ * Funcții pure de bani. Nicio dependință, niciun side effect.
+ * Toate sumele sunt în RON, rotunjite la 2 zecimale.
+ */
+
+function rot(x) {
+  const v = Math.round((Number(x) + Number.EPSILON) * 100) / 100;
+  return v === 0 ? 0 : v;
+}
+
+/**
+ * @param {Array<{scoala:0|1|boolean, prezent:0|1|boolean, comanda:0|1|boolean}>} zile
+ * @param {number} tarifZi   tarif afterschool / zi prezentă
+ * @param {number} pretMasa  preț / porție
+ */
+function calculeazaFactura(zile, tarifZi, pretMasa) {
+  const tz = Number(tarifZi) || 0;
+  const pm = Number(pretMasa) || 0;
+  let zilePrezente = 0;
+  let portii = 0;
+  let absenteCuComanda = 0;
+
+  for (const z of zile || []) {
+    if (!z) continue;
+    const scoala = z.scoala === 1 || z.scoala === true;
+    if (!scoala) continue;
+    const prezent = !(z.prezent === 0 || z.prezent === false);
+    const comanda = z.comanda === 1 || z.comanda === true;
+    if (!prezent) {
+      if (comanda) absenteCuComanda++;
+      continue;
+    }
+    zilePrezente++;
+    if (comanda) portii++;
+  }
+
+  const totalAfterschool = rot(zilePrezente * tz);
+  const totalMancare = rot(portii * pm);
+  return {
+    zilePrezente,
+    portii,
+    absenteCuComanda,
+    totalAfterschool,
+    totalMancare,
+    total: rot(totalAfterschool + totalMancare),
+  };
+}
+
+/** @param {number} total @param {Array<{suma:number}|number>} plati */
+function rest(total, plati) {
+  const suma = (plati || []).reduce((acc, p) => acc + Number((p && p.suma !== undefined ? p.suma : p) || 0), 0);
+  return rot(Number(total || 0) - suma);
+}
+
+function platitTotal(plati) {
+  return rot((plati || []).reduce((acc, p) => acc + Number((p && p.suma !== undefined ? p.suma : p) || 0), 0));
+}
+
+module.exports = { calculeazaFactura, rest, platitTotal, rot };

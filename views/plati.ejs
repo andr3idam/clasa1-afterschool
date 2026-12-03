@@ -1,0 +1,79 @@
+<%- include('partial/head') %>
+<%- include('partial/nav') %>
+<main class="ecran">
+  <header class="lunahead">
+    <a class="sageata" href="<%= bp %>/plati?luna=<%= vecina.trecut %>">‹</a>
+    <div class="zititlu">
+      <div class="data">Plăți · <%= numeLuna %></div>
+      <div class="sub"><%= stare.inchisa ? 'lună închisă' : 'închide luna din Facturi ca să înregistrezi plăți' %></div>
+    </div>
+    <a class="sageata" href="<%= bp %>/plati?luna=<%= vecina.viitor %>">›</a>
+  </header>
+
+  <% if (!stare.inchisa) { %>
+    <div class="banner galben">Plățile se înregistrează după închiderea lunii. <a href="<%= bp %>/facturi?luna=<%= stare.luna %>">Mergi la Facturi</a></div>
+  <% } %>
+
+  <div class="lista-plati">
+  <% stare.randuri.forEach(function (r) { %>
+    <div class="plata" data-factura="<%= r.id %>" data-rest="<%= r.rest %>" data-nume="<%= r.nume %>">
+      <div class="plata-sus">
+        <strong><%= r.nume %></strong>
+        <span class="suma <%= r.rest <= 0 ? 'achitat' : '' %>"><%= h.bani(r.total) %></span>
+      </div>
+      <div class="plata-jos">
+        <span class="mic">plătit <%= h.bani(r.platit) %> · rest <strong><%= h.bani(r.rest) %></strong></span>
+        <% if (stare.inchisa && r.rest > 0) { %>
+          <button class="btn mic" data-plata="cash">Cash primit</button>
+        <% } %>
+      </div>
+      <% if (r.plati.length) { %>
+        <ul class="istoric">
+        <% r.plati.forEach(function (p) { %>
+          <li><%= h.bani(p.suma) %> · <%= p.metoda === 'cash' ? 'cash' : 'transfer' %> · <%= p.autor || '—' %><%= p.motiv ? ' · ' + p.motiv : '' %></li>
+        <% }) %>
+        </ul>
+      <% } %>
+    </div>
+  <% }) %>
+  </div>
+
+  <div class="totaluri card">
+    <div><span class="eticheta">Total</span><strong><%= h.bani(stare.totaluri.total) %></strong></div>
+    <div><span class="eticheta">Încasat</span><strong><%= h.bani(stare.totaluri.platit) %></strong></div>
+    <div><span class="eticheta">De încasat</span><strong><%= h.bani(stare.totaluri.rest) %></strong></div>
+  </div>
+
+  <div id="banner" class="banner ascuns"></div>
+</main>
+<script>
+(function () {
+  const bp = document.body.dataset.bp || '';
+  const csrf = document.body.dataset.csrf || '';
+  const banner = document.getElementById('banner');
+  function spune(txt, tip) { banner.textContent = txt; banner.className = 'banner ' + (tip || ''); }
+  async function plata(facturaId, suma, metoda, motiv) {
+    const r = await fetch(bp + '/api/plata', { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify({ facturaId: facturaId, suma: suma, metoda: metoda, motiv: motiv }) });
+    const j = await r.json().catch(() => ({ ok: false, eroare: 'răspuns invalid' }));
+    if (!r.ok || !j.ok) throw new Error(j.eroare || 'eroare ' + r.status);
+    return j;
+  }
+  document.querySelectorAll('[data-plata]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      const card = b.closest('.plata');
+      const rest = Number(card.dataset.rest);
+      const intrare = prompt('Sumă primită cash de la ' + card.dataset.nume + ' (rest ' + rest.toFixed(2) + ' lei):', rest.toFixed(2));
+      if (intrare === null) return;
+      const suma = Number(String(intrare).replace(',', '.'));
+      if (!isFinite(suma) || suma === 0) { spune('Sumă invalidă.', 'rosu'); return; }
+      b.disabled = true;
+      try {
+        await plata(Number(card.dataset.factura), suma, 'cash');
+        spune('Plată înregistrată.', 'verde');
+        setTimeout(function () { location.reload(); }, 700);
+      } catch (e) { b.disabled = false; spune('Nu s-a salvat: ' + e.message, 'rosu'); }
+    });
+  });
+})();
+</script>
+<%- include('partial/foot') %>

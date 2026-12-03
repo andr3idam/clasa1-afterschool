@@ -1,0 +1,18 @@
+<%- include('partial/head') %>
+<%- include('partial/nav') %>
+<main class="ecran ingust">
+  <h1 class="marca">Schimbă parola</h1>
+  <% if (eroare) { %><div class="banner rosu"><%= eroare %></div><% } %>
+  <% if (user && user.parola_temporara) { %><div class="banner galben">Ai o parolă temporară. Alege-ți una nouă.</div><% } %>
+  <form method="post" action="<%= bp %>/schimba-parola" class="card">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label>Parolă nouă
+      <input type="password" name="parola" minlength="8" required autocomplete="new-password">
+    </label>
+    <label>Repetă parola
+      <input type="password" name="parola2" minlength="8" required autocomplete="new-password">
+    </label>
+    <button class="btn mare" type="submit">Salvează</button>
+  </form>
+</main>
+<%- include('partial/foot') %>

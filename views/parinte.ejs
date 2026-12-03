@@ -1,0 +1,55 @@
+<%- include('partial/head') %>
+<%- include('partial/nav') %>
+<main class="ecran">
+  <% if (!copil) { %>
+    <div class="banner rosu">Contul nu e legat de un copil. Cere ajutor învățătoarei.</div>
+  <% } else { %>
+  <header class="copilhead">
+    <div class="mic">Copilul meu</div>
+    <h1><%= copil.nume %></h1>
+  </header>
+
+  <div class="lunanav">
+    <a href="<%= bp %>/parinte?luna=<%= vecina.trecut %>">‹ <%= h.numeLuna(vecina.trecut) %></a>
+    <strong><%= numeLuna %></strong>
+    <% if (h.vecinaLuna(luna, 1) <= h.lunaCurenta(clock())) { %>
+      <a href="<%= bp %>/parinte?luna=<%= vecina.viitor %>"><%= h.numeLuna(vecina.viitor) %> ›</a>
+    <% } else { %><span></span><% } %>
+  </div>
+
+  <div class="card suma-mare">
+    <span class="eticheta">De plată luna asta</span>
+    <strong><%= h.bani(rand ? rand.total : totalCurent) %></strong>
+    <span class="mic"><%= rand ? rand.zilePrezente + ' zile · ' + rand.portii + ' porții' : '' %></span>
+    <% if (rand && stare && stare.inchisa) { %>
+      <div class="plata-info">
+        Plătit: <strong><%= h.bani(rand.platit) %></strong> · Rest: <strong class="<%= rand.rest > 0 ? 'rosu-text' : 'verde-text' %>"><%= h.bani(rand.rest) %></strong>
+      </div>
+      <% if (rand.plati.length) { %>
+        <ul class="istoric">
+        <% rand.plati.forEach(function (p) { %><li><%= h.bani(p.suma) %> · <%= p.metoda === 'cash' ? 'cash la învățătoare' : 'transfer la colector' %><%= p.motiv ? ' · ' + p.motiv : '' %></li><% }) %>
+        </ul>
+      <% } %>
+    <% } else if (esteLunaCurenta) { %>
+      <span class="mic">Sumă provizorie, până la închiderea lunii.</span>
+    <% } %>
+  </div>
+
+  <h2 class="subtitlu">Zilele lunii</h2>
+  <ul class="zilele">
+  <% zile.forEach(function (z) { %>
+    <li class="<%= z.libera ? 'libera' : '' %>">
+      <span class="zi-d"><%= h.formateazaData(z.data) %></span>
+      <% if (z.libera) { %>
+        <span class="mic">fără program</span>
+      <% } else { %>
+        <span class="<%= z.prezent ? 'verde-text' : 'gri-text' %>"><%= z.prezent ? 'prezent' : 'absent' %></span>
+        <% if (z.prezent) { %><span class="mic"><%= z.comanda ? 'comandă' : 'fără masă' %></span><% } %>
+        <span class="suma"><%= h.bani(z.cost) %></span>
+      <% } %>
+    </li>
+  <% }) %>
+  </ul>
+  <% } %>
+</main>
+<%- include('partial/foot') %>
