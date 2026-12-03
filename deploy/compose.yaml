@@ -1,0 +1,20 @@
+services:
+  clasa1:
+    image: clasa1:1
+    container_name: clasa1
+    restart: unless-stopped
+    ports:
+      - "8099:8099"
+    environment:
+      PORT: "8099"
+      BASE_PATH: "/clasa1"
+      DB_PATH: "/app/data/clasa1.db"
+      CONFIG_PATH: "/app/config/config.json"
+      SESSION_SECRET: "${SESSION_SECRET}"
+      TZ: "Europe/Bucharest"
+    volumes:
+      - clasa1_data:/app/data
+      - /opt/clasa1/config:/app/config:ro
+
+volumes:
+  clasa1_data:
