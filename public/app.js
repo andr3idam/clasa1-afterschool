@@ -176,5 +176,101 @@ window.c1 = (function () {
     return dialogSuma(Object.assign({}, opts, { id: 'dlg-corectie', motiv: true }));
   }
 
-  return { bp, csrf, post, banner, cereSuma, cereCorectie, sumaDinText, lei };
+  /**
+   * Confirmare în stilul aplicației (nu `confirm()` alb al browserului).
+   * Întoarce true/false.
+   */
+  function cereConfirmare(opts) {
+    const o = opts || {};
+    return new Promise(function (resolve) {
+      let dlg = document.getElementById('dlg-confirm');
+      if (!dlg) {
+        dlg = document.createElement('dialog');
+        dlg.id = 'dlg-confirm';
+        dlg.className = 'dialog-suma';
+        dlg.innerHTML =
+          '<form method="dialog">' +
+          '  <h2 class="dlg-titlu"></h2>' +
+          '  <p class="mic dlg-detaliu"></p>' +
+          '  <div class="dialog-butoane">' +
+          '    <button type="button" class="btn ghost dlg-nu">Renunță</button>' +
+          '    <button type="button" class="btn dlg-da"></button>' +
+          '  </div>' +
+          '</form>';
+        document.body.appendChild(dlg);
+      }
+      let gata = false;
+      dlg.querySelector('.dlg-titlu').textContent = o.titlu || 'Sigur?';
+      dlg.querySelector('.dlg-detaliu').textContent = o.detaliu || '';
+      dlg.querySelector('.dlg-da').textContent = o.etichetaButon || 'Da';
+      dlg.querySelector('.dlg-da').className = 'btn dlg-da' + (o.periculos ? ' rosu' : '');
+      function termina(v) {
+        if (gata) return;
+        gata = true;
+        try { dlg.close(); } catch (e) { /* deja închis */ }
+        resolve(v);
+      }
+      dlg.querySelector('.dlg-da').onclick = function () { termina(true); };
+      dlg.querySelector('.dlg-nu').onclick = function () { termina(false); };
+      dlg.oncancel = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); termina(false); };
+      if (typeof dlg.showModal === 'function') dlg.showModal();
+      else dlg.setAttribute('open', '');
+    });
+  }
+
+  /**
+   * Arată ceva ce trebuie notat (ex. utilizator + parolă temporară) în câmpuri selectabile —
+   * un `alert()` nu se poate copia pe telefon.
+   */
+  function arataRezultat(opts) {
+    const o = opts || {};
+    return new Promise(function (resolve) {
+      let dlg = document.getElementById('dlg-rezultat');
+      if (!dlg) {
+        dlg = document.createElement('dialog');
+        dlg.id = 'dlg-rezultat';
+        dlg.className = 'dialog-suma';
+        dlg.innerHTML =
+          '<form method="dialog">' +
+          '  <h2 class="dlg-titlu"></h2>' +
+          '  <p class="mic dlg-detaliu"></p>' +
+          '  <div class="dlg-campuri"></div>' +
+          '  <div class="dialog-butoane"><button type="button" class="btn dlg-ok">Am notat</button></div>' +
+          '</form>';
+        document.body.appendChild(dlg);
+      }
+      let gata = false;
+      dlg.querySelector('.dlg-titlu').textContent = o.titlu || 'De dat mai departe';
+      dlg.querySelector('.dlg-detaliu').textContent = o.detaliu || '';
+      const zona = dlg.querySelector('.dlg-campuri');
+      zona.innerHTML = '';
+      for (const linie of o.linii || []) {
+        const et = document.createElement('label');
+        et.textContent = linie.eticheta;
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.readOnly = true;
+        inp.value = linie.valoare;
+        inp.addEventListener('focus', function () { inp.select(); });
+        et.appendChild(inp);
+        zona.appendChild(et);
+      }
+      function termina() {
+        if (gata) return;
+        gata = true;
+        try { dlg.close(); } catch (e) { /* deja închis */ }
+        resolve(true);
+      }
+      dlg.querySelector('.dlg-ok').onclick = termina;
+      dlg.oncancel = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); termina(); };
+      if (typeof dlg.showModal === 'function') dlg.showModal();
+      else dlg.setAttribute('open', '');
+      setTimeout(function () {
+        const primul = zona.querySelector('input');
+        if (primul) { primul.focus(); primul.select(); }
+      }, 30);
+    });
+  }
+
+  return { bp, csrf, post, banner, cereSuma, cereCorectie, cereConfirmare, arataRezultat, sumaDinText, lei };
 })();

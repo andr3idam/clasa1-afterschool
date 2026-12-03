@@ -112,7 +112,14 @@
         copilId: Number(contCopil.value),
         utilizator: contUser.value,
       });
-      alert('Cont creat.\nUtilizator: ' + j.utilizator + '\nParolă temporară: ' + j.parola + '\n\nDă-le părintelui.');
+      await c1.arataRezultat({
+        titlu: 'Cont creat',
+        detaliu: 'Dă-le părintelui datele de mai jos (parola se schimbă la prima intrare).',
+        linii: [
+          { eticheta: 'Nume de utilizator', valoare: j.utilizator },
+          { eticheta: 'Parolă temporară', valoare: j.parola },
+        ],
+      });
       location.reload();
     } catch (e) { spune('Nu s-a creat: ' + e.message, 'rosu'); }
   });
@@ -135,7 +142,14 @@
       b.disabled = true;
       try {
         const j = await post('/api/utilizator/reset-parola', { id: Number(b.dataset.reset) });
-        alert('Cont: ' + j.utilizator + '\nParolă temporară: ' + j.parola + '\n\nDă-le părintelui; parola se schimbă la prima intrare.');
+        await c1.arataRezultat({
+          titlu: 'Parolă nouă',
+          detaliu: 'Dă-le părintelui datele de mai jos; parola se schimbă la prima intrare.',
+          linii: [
+            { eticheta: 'Nume de utilizator', valoare: j.utilizator },
+            { eticheta: 'Parolă temporară', valoare: j.parola },
+          ],
+        });
         spune('Parolă resetată.', 'verde');
       } catch (e) { spune('Nu s-a putut: ' + e.message, 'rosu'); }
       b.disabled = false;
@@ -150,7 +164,15 @@
   });
   document.querySelectorAll('[data-stare]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      if (!confirm('Dezactivezi acest cont?')) return;
+      const da = await c1.cereConfirmare({
+        titlu: b.dataset.valoare === 'activ' ? 'Reactivezi contul?' : 'Dezactivezi contul?',
+        detaliu: b.dataset.valoare === 'activ'
+          ? 'Părintele se va putea autentifica din nou.'
+          : 'Părintele nu se mai poate autentifica până îl reactivezi.',
+        etichetaButon: b.dataset.valoare === 'activ' ? 'Reactivează' : 'Dezactivează',
+        periculos: b.dataset.valoare !== 'activ',
+      });
+      if (!da) return;
       b.disabled = true;
       try { await post('/api/utilizator/stare', { id: Number(b.dataset.stare), stare: b.dataset.valoare }); location.reload(); }
       catch (e) { b.disabled = false; spune('Nu s-a putut: ' + e.message, 'rosu'); }

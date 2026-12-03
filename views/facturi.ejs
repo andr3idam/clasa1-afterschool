@@ -67,7 +67,7 @@
       <a class="btn sec" href="<%= bp %>/facturi/print?luna=<%= stare.luna %>">Printează raportul</a>
       <button class="btn ghost" data-actiune="redeschide" data-luna="<%= stare.luna %>">Redeschide luna</button>
     <% } else { %>
-      <button class="btn mare" data-actiune="inchide" data-luna="<%= stare.luna %>">Închide luna</button>
+      <button class="btn mare" data-actiune="inchide" data-luna="<%= stare.luna %>" data-nenotate="<%= stare.zileNenotate ? stare.zileNenotate.length : 0 %>">Închide luna</button>
       <a class="btn sec" href="<%= bp %>/facturi/print?luna=<%= stare.luna %>">Vezi raportul</a>
     <% } %>
   </div>
@@ -93,8 +93,17 @@
     b.addEventListener('click', async function () {
       const actiune = b.dataset.actiune;
       const luna = b.dataset.luna;
+      const zileNenotate = Number(b.dataset.nenotate || 0);
       if (actiune === 'inchide') {
-        if (!confirm('Închizi luna ' + luna + '? Sumele devin finale și ziua nu mai poate fi editată.')) return;
+        const da = await c1.cereConfirmare({
+          titlu: 'Închizi luna ' + luna + '?',
+          detaliu: zileNenotate
+            ? 'Sumele devin finale. Atenție: ' + zileNenotate + ' zile cu program nu au nicio notare — se consideră toți prezenți.'
+            : 'Sumele devin finale și zilele lunii nu se mai pot edita.',
+          etichetaButon: 'Închide luna',
+          periculos: true,
+        });
+        if (!da) return;
         b.disabled = true;
         try {
           const j = await post('/api/inchide-luna', { luna });
@@ -102,7 +111,12 @@
           setTimeout(function () { location.reload(); }, 1200);
         } catch (e) { b.disabled = false; spune('Nu s-a putut închide: ' + e.message, 'rosu'); }
       } else {
-        if (!confirm('Redeschizi luna ' + luna + '? Facturile neplătite se regenerează.')) return;
+        const da = await c1.cereConfirmare({
+          titlu: 'Redeschizi luna ' + luna + '?',
+          detaliu: 'Facturile neplătite se regenerează din datele actuale.',
+          etichetaButon: 'Redeschide',
+        });
+        if (!da) return;
         b.disabled = true;
         try {
           await post('/api/redeschide-luna', { luna });

@@ -225,6 +225,8 @@ dialog.dialog-suma input {
 dialog.dialog-suma input.suma-mare { font-size: 1.5rem; text-align: right; font-weight: 700; padding: .7rem .8rem; }
 .dialog-butoane { display: flex; gap: .5rem; margin-top: .9rem; }
 .dialog-butoane .btn { flex: 1; }
+.btn.rosu { background: var(--rosu); border-color: var(--rosu); color: #fff; }
+.dlg-campuri { margin-top: .6rem; }
 .dialog-eroare { color: var(--rosu); font-size: .85rem; margin: .35rem 0 0; }
 .dialog-eroare[hidden] { display: none; }
 .legend { font-size: .78rem; color: var(--muted); }

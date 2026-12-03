@@ -576,6 +576,32 @@ test('importul calendarului nu calcă peste zilele notate de învățătoare', a
   assert.strictEqual(d.scoalaImplicita(db, '2026-10-27'), 1);
 });
 
+test('niciun ecran nu folosește dialoguri native (confirm/prompt/alert)', async () => {
+  const { app } = await construieste({
+    copii: ['Ana Popescu'],
+    parinti: [{ utilizator: 'popescu', parola: 'parola12345', copilId: 1, colector: true }],
+  });
+  const inv = request.agent(app);
+  await loginInvatatoare(inv);
+  for (const cale of ['/azi', '/luna', '/copii', '/plati', '/facturi', '/setari', '/azi?data=2026-12-03']) {
+    const r = await inv.get(cale);
+    assert.strictEqual(r.status, 200, cale);
+    assert.ok(!/\bconfirm\(|\bprompt\(|\balert\(/.test(r.text), cale + ' folosește un dialog nativ');
+  }
+  const par = request.agent(app);
+  await par.post('/login').type('form').send({ utilizator: 'popescu', parola: 'parola12345' });
+  for (const cale of ['/parinte', '/clasa']) {
+    const r = await par.get(cale);
+    assert.strictEqual(r.status, 200, cale);
+    assert.ok(!/\bconfirm\(|\bprompt\(|\balert\(/.test(r.text), cale + ' folosește un dialog nativ');
+  }
+  // dialogurile aplicației se rezolvă din propriii handleri, nu din evenimentul `close`
+  const js = await inv.get('/app.js');
+  assert.strictEqual(js.status, 200);
+  assert.ok(/function termina\(/.test(js.text));
+  assert.ok(!/addEventListener\(\s*'close'/.test(js.text), 'nu te baza pe evenimentul close al <dialog>');
+});
+
 test('colectorul poate marca banii primiți pe masă și înainte de închiderea lunii', async () => {
   const { db, app } = await construieste({
     copii: ['Ana Popescu'],
