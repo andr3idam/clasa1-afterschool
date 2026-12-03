@@ -1,6 +1,6 @@
-<script src="<%= bp %>/app.js"></script>
+<script src="<%= bp %>/app.js?v=<%= v %>"></script>
 <% if (typeof scripturi !== 'undefined') { %>
-  <% scripturi.forEach(function (s) { %><script src="<%= bp %>/<%= s %>"></script>
+  <% scripturi.forEach(function (s) { %><script src="<%= bp %>/<%= s %>?v=<%= v %>"></script>
   <% }) %>
 <% } %>
 </body>

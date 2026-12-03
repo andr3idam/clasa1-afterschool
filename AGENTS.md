@@ -57,8 +57,11 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
 - Culori în `public/app.css` (`:root`): miere `--miere` pe butoanele principale (text închis pe ea, nu alb),
   chihlimbar `--accent` pentru linkuri, verde = prezent, roșu = absent, **albastru `--masa` = are masă** (ca să nu
   se confunde cu mierea). Fundal cu faguri (`--fagure`, SVG inline). Mod întunecat prin `prefers-color-scheme`.
-- Logo-ul clasei (`public/logo.png`, fundal transparent) doar pe pagina de intrare; în bara de sus albina
-  `public/bee.svg`; iconița de pe ecranul telefonului e copacul (`icon-192/512.png`, `manifest.webmanifest`).
+- Marca e **text**, nu imagine: „After School" + hexagon „1C" + „Albinuțe" (`views/partial/marca.ejs`,
+  `MARCA` în `src/app.js`) cu albina `public/bee.svg`. Iconițele (`icon-*.png`, `favicon.png`) sunt albina pe miere.
+  Logo-ul-imagine al clasei a fost scos: arăta pixelat și cu halou alb pe fundal întunecat.
+- **CSS/JS au versiune în URL** (`app.css?v=<hash>`, `versiuneStatice()`): fără ea, un telefon a arătat HTML nou cu
+  stilul vechi din cache (butoane albastre). Orice fișier static nou inclus în pagini trebuie să primească `?v=`.
 - „Masă" pe Azi își schimbă și textul (`🍽 Masă` / `Fără masă`), nu doar culoarea.
 - Plăți / Raportul clasei: filtru „De încasat / Toți" (JS în `app.js`, fără JS se văd toți); buzunarul pe care
   rolul curent nu-l încasează e afișat compact (`.buzunar.info`).
@@ -123,7 +126,7 @@ src/helpers.js  formatări, `adevar()` (parser boolean pentru formulare)
 src/routes/     auth, azi, luna, facturi, plati, copii, parinte
 views/          EJS (logica de ecran; butoane ≥48px, fallback fără JS prin POST normal)
 public/app.js   dialoguri proprii: cereSuma, cereCorectie, cereConfirmare, arataRezultat
-test/           node:test (80 de teste; `securitate.test.js` = reparațiile din 2026-12-03)
+test/           node:test (84 de teste; `securitate.test.js` = reparațiile din 2026-12-03)
 scripts/        operațiuni pe container: reset parolă, adaugă copii, stare, șterge plăți, verificări
 ```
 
@@ -144,7 +147,7 @@ v3 `plati.categorie`, v4 `zile.descriere`+`zile.sursa`, v5 `facturi.provizoriu`,
 npm install
 cp config/config.example.json config/config.json     # tarife, cod de clasă, cont învățătoare
 SESSION_SECRET=dev BASE_PATH='' PORT=8099 DB_PATH=./data/clasa1.db npm start
-npm test                                             # 80 de teste, node:test
+npm test                                             # 84 de teste, node:test
 ```
 
 `config/local.json` și `config/config.json` sunt în `.gitignore` — **nu le urca în git** (conțin codul

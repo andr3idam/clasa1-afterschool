@@ -1,6 +1,6 @@
 <%- include('partial/head') %>
 <main class="ecran ingust">
-  <img class="logo-mic" src="<%= bp %>/logo-copac.png" alt="" width="92" height="91">
+  <%- include('partial/marca', { mic: true }) %>
   <h1 class="marca intrare-titlu">Cont nou de părinte</h1>
 
   <% if (ok) { %>

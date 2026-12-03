@@ -35,6 +35,26 @@ async function seedInvatatoare(db, config) {
   return true;
 }
 
+/**
+ * Versiunea fișierelor statice = hash din CSS + JS. Intră în URL (`app.css?v=...`), ca telefoanele
+ * să ia stilul nou imediat după un deploy (altfel țin app.css vechi în cache până la o oră).
+ */
+let _versiune = null;
+function versiuneStatice({ proaspat = false } = {}) {
+  if (_versiune && !proaspat) return _versiune;
+  const fs = require('fs');
+  const crypto = require('crypto');
+  const pub = path.join(__dirname, '..', 'public');
+  const hash = crypto.createHash('sha256');
+  for (const f of ['app.css', 'app.js', 'azi.js']) {
+    try { hash.update(fs.readFileSync(path.join(pub, f))); } catch { /* lipsește */ }
+  }
+  _versiune = hash.digest('hex').slice(0, 10);
+  return _versiune;
+}
+
+const MARCA = { titlu: 'After School', clasa: '1C', nume: 'Albinuțe' };
+
 function createApp({ db, config, basePath = '', sessionSecret, clock = () => new Date(), secureCookie = false }) {
   if (!sessionSecret) throw new Error('sessionSecret lipsă');
 
@@ -103,6 +123,8 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
     res.locals.h = h;
     res.locals.titlu = '';
     res.locals.clock = clock;
+    res.locals.v = versiuneStatice();
+    res.locals.marca = MARCA;
     next();
   });
 
@@ -158,4 +180,4 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
   return app;
 }
 
-module.exports = { createApp, seedInvatatoare, parseCookies };
+module.exports = { createApp, seedInvatatoare, parseCookies, versiuneStatice, MARCA };
