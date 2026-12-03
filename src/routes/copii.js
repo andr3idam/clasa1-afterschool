@@ -39,7 +39,7 @@ module.exports = function (r, ctx) {
     const { copilId, activ } = req.body || {};
     const c = db.prepare('SELECT * FROM copii WHERE id = ?').get(Number(copilId));
     if (!c) return res.status(404).json({ ok: false, eroare: 'copil inexistent' });
-    db.prepare('UPDATE copii SET activ = ? WHERE id = ?').run(activ ? 1 : 0, c.id);
+    db.prepare('UPDATE copii SET activ = ? WHERE id = ?').run(h.adevar(activ) ? 1 : 0, c.id);
     res.json({ ok: true });
   });
 
@@ -103,7 +103,7 @@ module.exports = function (r, ctx) {
     const u = db.prepare('SELECT * FROM utilizatori WHERE id = ?').get(Number(id));
     if (!u) return res.status(404).json({ ok: false, eroare: 'cont inexistent' });
     if (u.rol !== 'parinte') return res.status(400).json({ ok: false, eroare: 'doar un părinte poate fi colector' });
-    db.prepare('UPDATE utilizatori SET colector = ? WHERE id = ?').run(colector ? 1 : 0, u.id);
+    db.prepare('UPDATE utilizatori SET colector = ? WHERE id = ?').run(h.adevar(colector) ? 1 : 0, u.id);
     res.json({ ok: true });
   });
 

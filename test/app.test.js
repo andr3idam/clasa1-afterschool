@@ -308,6 +308,34 @@ test('nume de utilizator duplicat la înregistrare e refuzat', async () => {
   assert.ok(r.text.includes('luat'));
 });
 
+test('„Toți absenți" din bara de jos (formular, valoare text "0") chiar îi face absenți', async () => {
+  const { db, app } = await construieste({ copii: ['Ana Popescu', 'Bogdan Ionescu'] });
+  const agent = request.agent(app);
+  const { csrf } = await loginInvatatoare(agent);
+  const data = '2026-12-03';
+
+  // un copil notat prezent explicit, ca să se vadă diferența
+  await agent.post('/api/azi').set('x-csrf-token', csrf).send({ data, copilId: 1, camp: 'prezent', valoare: 1 });
+
+  const r = await agent
+    .post('/azi/bulk')
+    .type('form')
+    .send({ _csrf: csrf, data, prezent: '0' });
+  assert.strictEqual(r.status, 302);
+
+  const randuri = db.prepare('SELECT * FROM prezenta WHERE data = ?').all(data);
+  assert.strictEqual(randuri.length, 2);
+  assert.ok(randuri.every((x) => x.prezent === 0), 'toți trebuie să fie absenți');
+
+  const pagina = await agent.get('/azi?data=' + data);
+  assert.ok(pagina.text.includes('0 prezenți') || /<span id="c-prezenti">0<\/span>/.test(pagina.text));
+
+  // și invers: "Toți prezenți"
+  await agent.post('/azi/bulk').type('form').send({ _csrf: csrf, data, prezent: '1' });
+  const dupa = db.prepare('SELECT * FROM prezenta WHERE data = ?').all(data);
+  assert.ok(dupa.every((x) => x.prezent === 1), 'toți trebuie să fie prezenți');
+});
+
 test('zi liberă: nu se taxează', async () => {
   const { db, app } = await construieste({ copii: ['Ana'] });
   const agent = request.agent(app);

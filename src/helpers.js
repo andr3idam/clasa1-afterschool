@@ -65,6 +65,15 @@ function bani(n) {
   return v.toFixed(2).replace('.', ',') + ' lei';
 }
 
+/**
+ * Citește un boolean din orice intrare: JSON (0/1, true/false) sau formular
+ * (`application/x-www-form-urlencoded` trimite mereu text — „0" e adevărat ca string!).
+ */
+function adevar(v) {
+  if (typeof v === 'string') return v === '1' || v.toLowerCase() === 'true' || v === 'on';
+  return v === 1 || v === true;
+}
+
 function vecinaLuna(luna, delta) {
   const [an, l] = luna.split('-').map(Number);
   const d = new Date(Date.UTC(an, l - 1 + delta, 1));
@@ -73,5 +82,5 @@ function vecinaLuna(luna, delta) {
 
 module.exports = {
   TZ, aziISO, eData, eLuna, lunaCurenta, zileleLunii, ziSaptamana, scoalaImplicit,
-  formateazaData, numeZi, numeLuna, bani, vecinaLuna,
+  formateazaData, numeZi, numeLuna, bani, vecinaLuna, adevar,
 };

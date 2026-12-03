@@ -75,3 +75,16 @@ test('rot', () => {
   assert.strictEqual(rot(2.675), 2.68);
   assert.strictEqual(rot(-0.004), 0);
 });
+
+test('adevar: formularul trimite text, „0" nu e adevărat', () => {
+  const { adevar } = require('../src/helpers');
+  assert.strictEqual(adevar('0'), false);
+  assert.strictEqual(adevar('1'), true);
+  assert.strictEqual(adevar('on'), true);
+  assert.strictEqual(adevar('true'), true);
+  assert.strictEqual(adevar(0), false);
+  assert.strictEqual(adevar(1), true);
+  assert.strictEqual(adevar(false), false);
+  assert.strictEqual(adevar(true), true);
+  assert.strictEqual(adevar(undefined), false);
+});

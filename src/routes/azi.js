@@ -70,7 +70,7 @@ module.exports = function (r, ctx) {
     if (!copil) return res.status(404).json({ ok: false, eroare: 'copil inexistent' });
 
     const cur = d.citesteZi(db, copil.id, data);
-    cur[camp] = valoare ? 1 : 0;
+    cur[camp] = h.adevar(valoare) ? 1 : 0;
     d.scrieZi(db, copil.id, data, cur);
 
     let avertisment = null;
@@ -106,8 +106,8 @@ module.exports = function (r, ctx) {
     const { data, scoala } = req.body || {};
     if (!h.eData(data)) return res.status(400).json({ ok: false, eroare: 'dată invalidă' });
     if (lunaInchisa(db, data)) return res.status(409).json({ ok: false, eroare: 'luna e închisă' });
-    d.seteazaZi(db, data, 'scoala', scoala ? 1 : 0, req.user.id);
-    res.json({ ok: true, scoala: scoala ? 1 : 0, contor: contor(db, data) });
+    d.seteazaZi(db, data, 'scoala', h.adevar(scoala) ? 1 : 0, req.user.id);
+    res.json({ ok: true, scoala: h.adevar(scoala) ? 1 : 0, contor: contor(db, data) });
   });
 
   r.get('/luna', ctx.cereInvatatoare, (req, res) => {
@@ -164,7 +164,7 @@ module.exports = function (r, ctx) {
     const tx = db.transaction(() => {
       for (const c of d.listaCopii(db)) {
         const cur = d.citesteZi(db, c.id, data);
-        cur.prezent = prezent ? 1 : 0;
+        cur.prezent = h.adevar(prezent) ? 1 : 0;
         d.scrieZi(db, c.id, data, cur);
       }
     });
@@ -184,7 +184,7 @@ module.exports = function (r, ctx) {
     const { data, scoala } = req.body || {};
     if (!h.eData(data)) return res.status(400).send('dată invalidă');
     if (lunaInchisa(db, data)) return res.status(409).send('Luna e închisă.');
-    d.seteazaZi(db, data, 'scoala', Number(scoala) ? 1 : 0, req.user.id);
+    d.seteazaZi(db, data, 'scoala', h.adevar(scoala) ? 1 : 0, req.user.id);
     res.redirect(bp + '/azi?data=' + encodeURIComponent(data));
   });
 };
