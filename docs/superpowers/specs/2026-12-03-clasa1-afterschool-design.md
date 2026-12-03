@@ -43,11 +43,11 @@ Nu există rol de „catering" sau „afterschool". Nu există vizibilitate înt
 ```
 impostari (config.json)
   tarifAfterschoolZi, pretMasaZi, numeClasa, codClasa,
-  invatatoare: {email, parolaInitiala}   # seed la primul start, doar dacă tabela users e goală
+  invatatoare: {utilizator, parolaInitiala}   # seed la primul start, doar dacă tabela users e goală
 
 copii(id, nume, activ, creat_la)
 
-utilizatori(id, email UNIQUE, parola_hash, nume, rol, copil_id NULL, colector 0/1,
+utilizatori(id, nume_utilizator UNIQUE, parola_hash, nume, rol, copil_id NULL, colector 0/1,
             stare, creat_la)            # rol: 'invatatoare' | 'parinte'; stare: 'activ' | 'in_asteptare'
 
 zile(data PRIMARY KEY 'YYYY-MM-DD', scoala 0/1, meniu TEXT NULL, notat_de, notat_la)
@@ -105,7 +105,7 @@ Aceeași listă de facturi pentru luna selectată, cu buton **„Cash primit"** 
 
 - Adaugă copil (un câmp, un buton).
 - Listă copii cu numărul de părinți înregistrați.
-- Înregistrări **în așteptare**: `email · nume · copil cerut` → **Aprobă** / **Respinge**.
+- Înregistrări **în așteptare**: `nume_utilizator · nume · copil cerut` → **Aprobă** / **Respinge**.
 - Per părinte: resetează parola (afișează o parolă temporară o singură dată), marchează/debifează **colector**, dezactivează cont.
 - Copil dezactivat: dispare din „Azi", rămâne în lunile deja închise.
 
@@ -122,10 +122,10 @@ Tabel pe lună: copil · total · cash primit de învățătoare · transfer pri
 
 ## 6. Autentificare & înregistrare
 
-- Login: email + parolă, sesiune în cookie `httpOnly`, `Secure`, `SameSite=Lax`; expirare 30 zile pentru părinți, 12 h pentru învățătoare.
+- Login: **nume de utilizator** + parolă (fără email — decizie 2026-12-03: conturile se fac pe numele de familie al copilului), sesiune în cookie `httpOnly`, `Secure`, `SameSite=Lax`; expirare 30 zile pentru părinți, 12 h pentru învățătoare.
 - Parole: bcrypt (cost 12). Rate limit: 10 încercări / 15 min / IP, apoi 429.
 - CSRF: token per sesiune pe toate formularele POST.
-- **Înregistrare părinte**: cod de clasă (din config) → email + parolă + nume → alege copilul dintr-o listă de copii **neconfirmați** → cont `in_asteptare` (nu poate vedea nimic) → învățătoarea aprobă. Un copil poate avea maximum 2 conturi aprobate (mama/tata).
+- **Înregistrare părinte**: cod de clasă (din config) → nume de utilizator (precompletat cu numele de familie al copilului) + parolă + numele părintelui → alege copilul → cont `in_asteptare` (nu poate vedea nimic) → învățătoarea aprobă. Un copil poate avea maximum 2 conturi aprobate (mama/tata). Învățătoarea poate crea ea contul direct, din „Copii & conturi" → „Cont nou pentru un copil", și primește o parolă temporară de dat părintelui.
 - Recuperare parolă: fără email. „Nu pot intra" → învățătoarea resetează din „Copii & conturi" și dă parola temporară.
 - Contul învățătoarei se creează la primul start din `config.json`; parola se cere schimbată la prima autentificare.
 

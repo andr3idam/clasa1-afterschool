@@ -6,8 +6,8 @@
   <% if (eroare) { %><div class="banner rosu"><%= eroare %></div><% } %>
 
   <form method="post" action="<%= bp %>/login" class="card">
-    <label>Email
-      <input type="email" name="email" autocomplete="username" required autofocus>
+    <label>Nume de utilizator
+      <input type="text" name="utilizator" autocapitalize="none" autocomplete="username" required autofocus>
     </label>
     <label>Parolă
       <input type="password" name="parola" autocomplete="current-password" required>

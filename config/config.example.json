@@ -4,7 +4,7 @@
   "tarifAfterschoolZi": 30,
   "pretMasaZi": 20,
   "invatatoare": {
-    "email": "invatatoare@exemplu.ro",
+    "utilizator": "invatatoare",
     "parolaInitiala": "schimba-ma-acum"
   }
 }

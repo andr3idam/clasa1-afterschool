@@ -21,10 +21,10 @@ async function seedInvatatoare(db, config) {
   if (n > 0) return false;
   const hash = await auth.hashParola(config.invatatoare.parolaInitiala);
   db.prepare(
-    `INSERT INTO utilizatori(email, parola_hash, nume, rol, stare, parola_temporara, creat_la)
+    `INSERT INTO utilizatori(nume_utilizator, parola_hash, nume, rol, stare, parola_temporara, creat_la)
      VALUES(?,?,?,?,?,?,?)`
   ).run(
-    config.invatatoare.email,
+    config.invatatoare.utilizator,
     hash,
     'Învățătoarea',
     'invatatoare',

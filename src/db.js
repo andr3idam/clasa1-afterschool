@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS copii(
 
 CREATE TABLE IF NOT EXISTS utilizatori(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  nume_utilizator TEXT NOT NULL UNIQUE COLLATE NOCASE,
   parola_hash TEXT NOT NULL,
   nume TEXT NOT NULL,
   rol TEXT NOT NULL DEFAULT 'parinte',
@@ -74,13 +74,31 @@ CREATE TABLE IF NOT EXISTS plati(
 CREATE INDEX IF NOT EXISTS idx_plati_factura ON plati(factura_id);
 `;
 
+/**
+ * Migrări peste schema existentă, idempotente, la fiecare deschidere.
+ * v1 → v2: `email` devine `nume_utilizator` (fără email; login pe nume de familie).
+ */
+function migreaza(db) {
+  const coloane = db.pragma('table_info(utilizatori)').map((c) => c.name);
+  if (coloane.includes('email') && !coloane.includes('nume_utilizator')) {
+    db.exec('ALTER TABLE utilizatori RENAME COLUMN email TO nume_utilizator');
+  }
+  if (db.pragma('table_info(utilizatori)').some((c) => c.name === 'nume_utilizator')) {
+    // utilizatorii de tip "nume@domeniu" rămân doar cu partea dinaintea @
+    db.prepare(
+      "UPDATE utilizatori SET nume_utilizator = substr(nume_utilizator, 1, instr(nume_utilizator, '@') - 1) WHERE instr(nume_utilizator, '@') > 1"
+    ).run();
+  }
+  db.pragma('user_version = 2');
+}
+
 function openDb(file = ':memory:') {
   const db = new Database(file);
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
   db.exec(SCHEMA);
-  db.pragma('user_version = 1');
+  migreaza(db);
   return db;
 }
 
-module.exports = { openDb, SCHEMA };
+module.exports = { openDb, migreaza, SCHEMA };

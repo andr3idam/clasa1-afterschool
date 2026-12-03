@@ -4,7 +4,7 @@
 
   <% if (ok) { %>
     <div class="banner verde">
-      Cererea a fost trimisă. Învățătoarea trebuie să o confirme, apoi te poți conecta cu emailul și parola alese.
+      Cererea a fost trimisă. Învățătoarea trebuie să o confirme, apoi te poți conecta cu numele de utilizator și parola alese.
     </div>
     <p class="jos"><a href="<%= bp %>/login">Mergi la intrare</a></p>
   <% } else { %>
@@ -14,25 +14,40 @@
         <input type="text" name="codClasa" required autocapitalize="characters" autocomplete="off" placeholder="de la învățătoare">
       </label>
       <label>Copilul meu
-        <select name="copil_id" required>
+        <select name="copil_id" id="copil" required>
           <option value="">— alege —</option>
           <% copii.filter(function (c) { return c.activ && c.ocupat < 2; }).forEach(function (c) { %>
-            <option value="<%= c.id %>"><%= c.nume %></option>
+            <option value="<%= c.id %>" data-familie="<%= c.nume.trim().split(/\s+/).pop().toLowerCase().replace(/[^a-z0-9]/g, '') %>"><%= c.nume %></option>
           <% }) %>
         </select>
       </label>
+      <label>Nume de utilizator (numele de familie al copilului)
+        <input type="text" name="utilizator" id="utilizator" required minlength="3" maxlength="20"
+               autocapitalize="none" autocomplete="off" placeholder="ex. popescu">
+      </label>
       <label>Numele meu
         <input type="text" name="nume" required maxlength="80" placeholder="ex. Maria Popescu">
-      </label>
-      <label>Email
-        <input type="email" name="email" required autocomplete="username">
       </label>
       <label>Parolă (minim 8 caractere)
         <input type="password" name="parola" required minlength="8" autocomplete="new-password">
       </label>
       <button class="btn mare" type="submit">Trimite cererea</button>
     </form>
+    <p class="mic">Îți propunem numele de familie al copilului; dacă e deja luat (doi copii cu același nume),
+      adaugă o literă, de exemplu <em>popescu.m</em>.</p>
     <p class="jos"><a href="<%= bp %>/login">Am deja cont</a></p>
   <% } %>
 </main>
+<script>
+(function () {
+  const copil = document.getElementById('copil');
+  const user = document.getElementById('utilizator');
+  if (!copil || !user) return;
+  copil.addEventListener('change', function () {
+    const opt = copil.options[copil.selectedIndex];
+    const familie = opt && opt.dataset ? opt.dataset.familie : '';
+    if (familie && familie.length >= 3 && !user.value) user.value = familie;
+  });
+})();
+</script>
 <%- include('partial/foot') %>

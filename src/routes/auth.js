@@ -30,13 +30,13 @@ module.exports = function (r, ctx) {
         eroare: `Prea multe încercări. Reîncearcă peste ${Math.ceil(chk.retryAfter / 60)} minute.`,
       });
     }
-    const email = String(req.body.email || '').trim();
+    const utilizator = String(req.body.utilizator || '').trim();
     const parola = String(req.body.parola || '');
-    const u = db.prepare('SELECT * FROM utilizatori WHERE email = ?').get(email);
+    const u = db.prepare('SELECT * FROM utilizatori WHERE nume_utilizator = ?').get(utilizator);
     const buna = u ? await auth.verificaParola(parola, u.parola_hash) : false;
 
     if (!u || !buna) {
-      return res.status(401).render('login', { titlu: 'Intrare', eroare: 'Email sau parolă greșită.' });
+      return res.status(401).render('login', { titlu: 'Intrare', eroare: 'Nume de utilizator sau parolă greșită.' });
     }
     if (u.stare === 'in_asteptare') {
       return res.status(403).render('login', {
@@ -98,26 +98,28 @@ module.exports = function (r, ctx) {
       res.status(cod || 400).render('inregistrare', { titlu: 'Înregistrare părinte', copii, eroare: msg, ok: false });
 
     const cod = String(req.body.codClasa || '').trim();
-    const email = String(req.body.email || '').trim();
+    const utilizator = String(req.body.utilizator || '').trim();
     const nume = String(req.body.nume || '').trim();
     const copilId = Number(req.body.copil_id);
     const parola = String(req.body.parola || '');
 
     if (cod.toUpperCase() !== String(config.codClasa).toUpperCase()) return eroare('Codul clasei nu e corect.');
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return eroare('Email invalid.');
+    if (!/^[a-zA-Z0-9._-]{3,20}$/.test(utilizator)) {
+      return eroare('Numele de utilizator: 3–20 caractere, litere/cifre fără diacritice (. _ - sunt permise).');
+    }
     if (parola.length < 8) return eroare('Parola trebuie să aibă minim 8 caractere.');
     if (!nume) return eroare('Scrie numele tău.');
     const copil = copii.find((c) => c.id === copilId && c.activ);
     if (!copil) return eroare('Alege copilul.');
     if (copil.ocupat >= 2) return eroare('Acest copil are deja conturile complete (maxim 2). Cere ajutor învățătoarei.');
-    const exista = db.prepare('SELECT id FROM utilizatori WHERE email = ?').get(email);
-    if (exista) return eroare('Există deja un cont cu acest email. Încearcă să intri.');
+    const exista = db.prepare('SELECT id FROM utilizatori WHERE nume_utilizator = ?').get(utilizator);
+    if (exista) return eroare('Numele de utilizator e luat. Alege altul (de exemplu cu iniţiala ta).');
 
     const hash = await auth.hashParola(parola);
     db.prepare(
-      `INSERT INTO utilizatori(email, parola_hash, nume, rol, copil_id, stare, creat_la)
+      `INSERT INTO utilizatori(nume_utilizator, parola_hash, nume, rol, copil_id, stare, creat_la)
        VALUES(?,?,?,?,?,?,?)`
-    ).run(email, hash, nume, 'parinte', copilId, 'in_asteptare', new Date().toISOString());
+    ).run(utilizator, hash, nume, 'parinte', copilId, 'in_asteptare', new Date().toISOString());
 
     res.render('inregistrare', { titlu: 'Înregistrare părinte', copii, eroare: null, ok: true });
   });

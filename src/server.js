@@ -37,7 +37,7 @@ async function main() {
 
   const seedat = await seedInvatatoare(db, config);
   if (seedat) {
-    console.log(`[clasa1] cont învățătoare creat: ${config.invatatoare.email} (schimbă parola la prima intrare)`);
+    console.log(`[clasa1] cont învățătoare creat: ${config.invatatoare.utilizator} (schimbă parola la prima intrare)`);
   }
 
   const secret = process.env.SESSION_SECRET || 'dev-secret-schimba-ma';

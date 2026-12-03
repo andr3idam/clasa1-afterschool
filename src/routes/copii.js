@@ -68,7 +68,34 @@ module.exports = function (r, ctx) {
     const parola = auth.parolaTemporara();
     const hash = await auth.hashParola(parola);
     db.prepare('UPDATE utilizatori SET parola_hash = ?, parola_temporara = 1 WHERE id = ?').run(hash, u.id);
-    res.json({ ok: true, parola, email: u.email });
+    res.json({ ok: true, parola, utilizator: u.nume_utilizator });
+  });
+
+  // Învățătoarea poate crea direct un cont de părinte, pe numele de familie al copilului.
+  r.post('/api/utilizator/creaza', ctx.cereInvatatoare, async (req, res) => {
+    const { copilId } = req.body || {};
+    const utilizator = String((req.body && req.body.utilizator) || '').trim();
+    const nume = String((req.body && req.body.nume) || '').trim();
+    const copil = db.prepare('SELECT * FROM copii WHERE id = ? AND activ = 1').get(Number(copilId));
+    if (!copil) return res.status(404).json({ ok: false, eroare: 'copil inexistent' });
+    if (!/^[a-zA-Z0-9._-]{3,20}$/.test(utilizator)) {
+      return res.status(400).json({ ok: false, eroare: 'nume de utilizator: 3–20 caractere (litere, cifre, . _ -)' });
+    }
+    if (db.prepare('SELECT id FROM utilizatori WHERE nume_utilizator = ?').get(utilizator)) {
+      return res.status(409).json({ ok: false, eroare: 'numele de utilizator e luat' });
+    }
+    const n = db
+      .prepare("SELECT COUNT(*) AS n FROM utilizatori WHERE copil_id = ? AND stare = 'activ'")
+      .get(copil.id).n;
+    if (n >= 2) return res.status(409).json({ ok: false, eroare: 'copilul are deja 2 conturi active' });
+
+    const parola = auth.parolaTemporara();
+    const hash = await auth.hashParola(parola);
+    db.prepare(
+      `INSERT INTO utilizatori(nume_utilizator, parola_hash, nume, rol, copil_id, stare, parola_temporara, creat_la)
+       VALUES(?,?,?,?,?,?,?,?)`
+    ).run(utilizator, hash, nume || copil.nume, 'parinte', copil.id, 'activ', 1, new Date().toISOString());
+    res.json({ ok: true, utilizator, parola });
   });
 
   r.post('/api/utilizator/colector', ctx.cereInvatatoare, (req, res) => {

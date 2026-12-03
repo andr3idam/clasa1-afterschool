@@ -40,7 +40,7 @@ Acoperă calculul sumelor (zile libere, absențe cu comandă, rotunjire), autent
 | `codClasa` | codul dat părinților la înregistrare |
 | `tarifAfterschoolZi` | RON pe zi prezentă |
 | `pretMasaZi` | RON pe porție |
-| `invatatoare.email` / `parolaInitiala` | contul de admin, creat la primul start |
+| `invatatoare.utilizator` / `parolaInitiala` | contul de admin (login fără email), creat la primul start |
 
 Variabile de mediu: `PORT`, `BASE_PATH` (ex. `/clasa1`), `DB_PATH`, `CONFIG_PATH`, `SESSION_SECRET` (obligatoriu în producție).
 
