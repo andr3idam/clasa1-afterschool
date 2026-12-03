@@ -26,69 +26,58 @@
   <div class="lista-plati">
   <% stare.randuri.forEach(function (r) { %>
     <div class="plata" data-de-incasat="<%= r.restInvatatoare > 0 ? 1 : 0 %>" data-factura="<%= r.id %>" data-nume="<%= r.nume %>">
-      <div class="plata-sus">
-        <strong><%= r.nume %></strong>
-        <span class="suma <%= r.rest <= 0 ? 'achitat' : '' %>"><%= h.bani(r.total) %></span>
-      </div>
+      <div class="plata-cap"><strong class="plata-nume"><%= r.nume %></strong></div>
 
-      <div class="buzunar" data-categorie="invatatoare" data-rest="<%= r.restInvatatoare %>" data-platit="<%= r.platitInvatatoare %>">
-        <div class="buzunar-sus">
-          <span class="eticheta">Afterschool<%= r.lectiiEngleza ? ' + engleză' : '' %> · învățătoare</span>
-          <span class="suma <%= r.restInvatatoare <= 0 ? 'achitat' : '' %>"><%= h.bani(r.totalAfterschool) %></span>
-        </div>
-        <div class="plata-jos">
-          <span class="mic">plătit <%= h.bani(r.platitInvatatoare) %> · rest <strong><%= h.bani(r.restInvatatoare) %></strong></span>
-          <% if (r.restInvatatoare > 0) { %>
-            <button class="btn mic" data-plata="cash" data-categorie="invatatoare">Cash primit</button>
+      <%
+        var doarAfter = r.totalAfterschool - (r.totalEngleza || 0);
+        var achitat = r.restInvatatoare <= 0 && r.totalAfterschool > 0;
+      %>
+      <div class="buzunar principal" data-categorie="invatatoare" data-rest="<%= r.restInvatatoare %>" data-platit="<%= r.platitInvatatoare %>">
+        <div class="incasare">
+          <% if (achitat) { %>
+            <div class="incasare-suma ok"><span>✓ Achitat</span><strong><%= h.bani(r.totalAfterschool) %></strong></div>
+          <% } else if (r.totalAfterschool <= 0) { %>
+            <div class="incasare-suma gol"><span>Nimic de încasat</span><strong><%= h.bani(0) %></strong></div>
+          <% } else { %>
+            <div class="incasare-suma"><span>De încasat</span><strong><%= h.bani(r.restInvatatoare) %></strong></div>
+            <button class="btn" data-plata="cash" data-categorie="invatatoare">Cash primit</button>
           <% } %>
         </div>
+        <% if (r.totalAfterschool > 0) { %>
+          <div class="mic detaliu-suma">afterschool <%= h.bani(doarAfter) %><% if (r.totalEngleza) { %> + engleză <%= h.bani(r.totalEngleza) %><% } %><% if (!achitat && r.platitInvatatoare > 0) { %> · a dat deja <%= h.bani(r.platitInvatatoare) %><% } %></div>
+        <% } %>
       </div>
 
-      <div class="buzunar info" data-categorie="masa" data-rest="<%= r.restMasa %>" data-platit="<%= r.platitMasa %>">
-        <div class="buzunar-sus">
-          <span class="eticheta">Masă · catering</span>
-          <span class="suma <%= r.restMasa <= 0 ? 'achitat' : '' %>"><%= h.bani(r.totalMancare) %></span>
-        </div>
-        <div class="plata-jos">
-          <span class="mic">primit <%= h.bani(r.platitMasa) %> · rest <strong><%= h.bani(r.restMasa) %></strong></span>
-          <% if (r.restMasa > 0) { %>
-            <span class="mic">se plătește prin transfer la părintele colector</span>
-          <% } %>
-        </div>
-      </div>
+      <% if (r.totalMancare > 0) { %>
+        <div class="linie-masa mic">Masă <%= h.bani(r.totalMancare) %>: <%= r.restMasa <= 0 ? '✓ plătită la colector' : (r.platitMasa > 0 ? 'mai are ' + h.bani(r.restMasa) + ' de dat la colector' : 'de plătit la colector') %></div>
+      <% } %>
 
       <% if (r.plati.length) { %>
-        <ul class="istoric">
-        <% r.plati.forEach(function (p) { %>
-          <li>
-            <span><%= h.bani(p.suma) %> · <%= p.categorie === 'masa' ? 'masă' : 'afterschool' %> · <%= p.metoda === 'cash' ? 'cash' : 'transfer' %> · <%= p.autor || '—' %><%= p.motiv ? ' · ' + p.motiv : '' %></span>
-            <% if (p.categorie === 'invatatoare' && p.suma > 0 && r.platitInvatatoare > 0) { %>
-              <button class="btn mic ghost" data-corectie="1" data-suma="<%= p.suma %>" data-categorie="invatatoare" data-platit="<%= r.platitInvatatoare %>" title="Am greșit suma — scoate-o">Corectează</button>
-            <% } %>
-          </li>
-        <% }) %>
-        </ul>
+        <details class="istoric">
+          <summary>Încasări (<%= r.plati.length %>)</summary>
+          <ul>
+          <% r.plati.forEach(function (p) { %>
+            <li>
+              <span><%= h.formateazaData(String(p.marcata_la).slice(0, 10)) %> · <%= h.bani(p.suma) %> <%= p.metoda === 'cash' ? 'cash' : 'transfer' %><%= p.categorie === 'masa' ? ' (masă)' : '' %><%= p.autor ? ' · ' + p.autor : '' %><%= p.motiv ? ' · ' + p.motiv : '' %></span>
+              <% if (p.categorie === 'invatatoare' && p.suma > 0 && r.platitInvatatoare > 0) { %>
+                <button class="btn mic ghost" data-corectie="1" data-suma="<%= p.suma %>" data-categorie="invatatoare" data-platit="<%= r.platitInvatatoare %>" title="Am greșit suma — scoate-o">Corectează</button>
+              <% } %>
+            </li>
+          <% }) %>
+          </ul>
+        </details>
       <% } %>
-    </div>
+    </div><!-- /plata -->
   <% }) %>
   </div>
 
-  <div class="totaluri card">
-    <div>
-      <span class="eticheta">Învățătoare</span>
-      <strong><%= h.bani(stare.totaluri.totalInvatatoare) %></strong>
-      <span class="mic">de încasat <%= h.bani(stare.totaluri.restInvatatoare) %></span>
+  <div class="card rezumat-plati">
+    <div class="incasare-suma<%= stare.totaluri.restInvatatoare <= 0 && stare.totaluri.totalInvatatoare > 0 ? ' ok' : '' %>">
+      <span><%= stare.totaluri.restInvatatoare <= 0 && stare.totaluri.totalInvatatoare > 0 ? '✓ Ai încasat tot' : 'Mai ai de încasat (toată clasa)' %></span>
+      <strong><%= h.bani(stare.totaluri.restInvatatoare > 0 ? stare.totaluri.restInvatatoare : stare.totaluri.totalInvatatoare) %></strong>
     </div>
-    <div>
-      <span class="eticheta">Masă</span>
-      <strong><%= h.bani(stare.totaluri.totalMasa) %></strong>
-      <span class="mic">de primit <%= h.bani(stare.totaluri.restMasa) %></span>
-    </div>
-    <div>
-      <span class="eticheta">Total lună</span>
-      <strong><%= h.bani(stare.totaluri.total) %></strong>
-      <span class="mic">de încasat <%= h.bani(stare.totaluri.rest) %></span>
-    </div>
+    <div class="mic">încasat <%= h.bani(stare.totaluri.platitInvatatoare) %> din <%= h.bani(stare.totaluri.totalInvatatoare) %> (afterschool + engleză)</div>
+    <div class="linie-masa mic">Masă, la colector: <%= h.bani(stare.totaluri.platitMasa) %> din <%= h.bani(stare.totaluri.totalMasa) %> · total lună pentru părinți <%= h.bani(stare.totaluri.total) %></div>
   </div>
 
   <div id="banner" class="banner ascuns"></div>
