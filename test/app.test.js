@@ -146,7 +146,8 @@ test('închidere lună: total corect, idempotentă, blocare editare', async () =
   const pagina = await agent.get('/facturi?luna=2026-12');
   assert.strictEqual(pagina.status, 200);
   assert.ok(!/undefined|NaN/.test(pagina.text));
-  assert.ok(pagina.text.includes('50,00'));
+  // la învățătoare nu apare totalul general (doar la părinte): învățătoare 30 + masă 20
+  assert.ok(pagina.text.includes('30,00') && pagina.text.includes('20,00'));
   const print = await agent.get('/facturi/print?luna=2026-12');
   assert.ok(!/undefined|NaN/.test(print.text));
 

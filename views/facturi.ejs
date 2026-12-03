@@ -35,16 +35,11 @@
       <strong><%= h.bani(stare.totaluri.totalMasa) %></strong>
       <span class="mic">catering</span>
     </div>
-    <div>
-      <span class="eticheta">Total lună</span>
-      <strong><%= h.bani(stare.totaluri.total) %></strong>
-      <span class="mic">ambele</span>
-    </div>
   </div>
 
   <table class="tabel">
     <thead>
-      <tr><th>Copil</th><th class="r">Zile</th><th class="r">Porții</th><th class="r col-det">Afterschool</th><th class="r col-det">Engleză</th><th class="r col-det">Masă</th><th class="r">Total</th></tr>
+      <tr><th>Copil</th><th class="r">Zile</th><th class="r">Porții</th><th class="r col-det">Afterschool</th><th class="r col-det">Engleză</th><th class="r col-inv">Învățătoare</th><th class="r col-det">Masă</th></tr>
     </thead>
     <tbody>
     <% stare.randuri.forEach(function (r) { %>
@@ -54,13 +49,13 @@
         <td class="r"><%= r.portii %></td>
         <td class="r col-det"><%= h.bani(r.totalAfterschool - (r.totalEngleza || 0)) %></td>
         <td class="r col-det"><%= h.bani(r.totalEngleza || 0) %></td>
+        <td class="r col-inv"><strong><%= h.bani(r.totalAfterschool) %></strong></td>
         <td class="r col-det"><%= h.bani(r.totalMancare) %></td>
-        <td class="r"><strong><%= h.bani(r.total) %></strong></td>
       </tr>
     <% }) %>
     </tbody>
     <tfoot>
-      <tr><td>Total</td><td class="r"><%= stare.totaluri.zilePrezente %></td><td class="r"><%= stare.totaluri.portii %></td><td class="r col-det"><strong><%= h.bani(stare.totaluri.totalDoarAfterschool) %></strong></td><td class="r col-det"><strong><%= h.bani(stare.totaluri.totalEngleza || 0) %></strong></td><td class="r col-det"><strong><%= h.bani(stare.totaluri.totalMasa) %></strong></td><td class="r"><strong><%= h.bani(stare.totaluri.total) %></strong></td></tr>
+      <tr><td>Total</td><td class="r"><%= stare.totaluri.zilePrezente %></td><td class="r"><%= stare.totaluri.portii %></td><td class="r col-det"><strong><%= h.bani(stare.totaluri.totalDoarAfterschool) %></strong></td><td class="r col-det"><strong><%= h.bani(stare.totaluri.totalEngleza || 0) %></strong></td><td class="r col-inv"><strong><%= h.bani(stare.totaluri.totalInvatatoare) %></strong></td><td class="r col-det"><strong><%= h.bani(stare.totaluri.totalMasa) %></strong></td></tr>
     </tfoot>
   </table>
 
@@ -122,7 +117,7 @@
         b.disabled = true;
         try {
           const j = await post('/api/inchide-luna', { luna, confirmaZileRamase: zileRamase ? 1 : 0 });
-          spune('Luna e închisă. Total: ' + j.totaluri.total.toFixed(2) + ' lei.' + (j.zileNenotate && j.zileNenotate.length ? ' Atenție: ' + j.zileNenotate.length + ' zile fără notare.' : ''), 'verde');
+          spune('Luna e închisă. Învățătoare: ' + j.totaluri.totalInvatatoare.toFixed(2) + ' lei, masă: ' + j.totaluri.totalMasa.toFixed(2) + ' lei.' + (j.zileNenotate && j.zileNenotate.length ? ' Atenție: ' + j.zileNenotate.length + ' zile fără notare.' : ''), 'verde');
           setTimeout(function () { location.reload(); }, 1200);
         } catch (e) { b.disabled = false; spune('Nu s-a putut închide: ' + e.message, 'rosu'); }
       } else if (actiune === 'reseteaza') {

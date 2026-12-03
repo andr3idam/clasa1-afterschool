@@ -65,38 +65,36 @@
   </div>
 
   <div class="baralipita">
-    <div class="rand-butoane">
+    <div class="rand-butoane bara-5">
       <form method="post" action="<%= bp %>/azi/bulk">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <input type="hidden" name="data" value="<%= data %>">
         <input type="hidden" name="prezent" value="1">
-        <button class="btn sec" <%= blocat ? 'disabled' : '' %>>Toți prezenți</button>
+        <button class="btn sec compact" aria-label="Toți prezenți" <%= blocat ? 'disabled' : '' %>><span>Toți</span><span>prezenți</span></button>
       </form>
       <form method="post" action="<%= bp %>/azi/bulk">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <input type="hidden" name="data" value="<%= data %>">
         <input type="hidden" name="prezent" value="0">
-        <button class="btn sec" <%= blocat ? 'disabled' : '' %>>Toți absenți</button>
+        <button class="btn sec compact" aria-label="Toți absenți" <%= blocat ? 'disabled' : '' %>><span>Toți</span><span>absenți</span></button>
       </form>
-      <form method="post" action="<%= bp %>/azi/zi">
-        <input type="hidden" name="_csrf" value="<%= csrf %>">
-        <input type="hidden" name="data" value="<%= data %>">
-        <input type="hidden" name="scoala" value="0">
-        <button class="btn ghost" <%= blocat ? 'disabled' : '' %>>Zi liberă</button>
-      </form>
-    </div>
-    <div class="rand-butoane rand-masa">
       <form method="post" action="<%= bp %>/azi/bulk">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <input type="hidden" name="data" value="<%= data %>">
         <input type="hidden" name="comanda" value="1">
-        <button class="btn sec masa-toti" <%= blocat ? 'disabled' : '' %>>🍽 Masă pentru toți</button>
+        <button class="btn sec masa-toti compact" aria-label="Masă pentru toți" <%= blocat ? 'disabled' : '' %>><span>🍽 Masă</span><span>toți</span></button>
       </form>
       <form method="post" action="<%= bp %>/azi/bulk">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <input type="hidden" name="data" value="<%= data %>">
         <input type="hidden" name="comanda" value="0">
-        <button class="btn sec" <%= blocat ? 'disabled' : '' %>>Fără masă pentru toți</button>
+        <button class="btn sec compact" aria-label="Fără masă pentru toți" <%= blocat ? 'disabled' : '' %>><span>Fără</span><span>masă</span></button>
+      </form>
+      <form method="post" action="<%= bp %>/azi/zi">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="data" value="<%= data %>">
+        <input type="hidden" name="scoala" value="0">
+        <button class="btn ghost compact" aria-label="Zi liberă" <%= blocat ? 'disabled' : '' %>><span>Zi</span><span>liberă</span></button>
       </form>
     </div>
     <div class="contor"><span id="c-prezenti"><%= contorZi.prezenti %></span> prezenți · <span id="c-portii"><%= contorZi.portii %></span> porții
