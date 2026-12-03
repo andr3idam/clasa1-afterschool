@@ -10,10 +10,17 @@
     <p class="jos"><a href="<%= bp %>/login">Mergi la intrare</a></p>
   <% } else { %>
     <% if (eroare) { %><div class="banner rosu"><%= eroare %></div><% } %>
+    <% if (pas === 'cod') { %>
     <form method="post" action="<%= bp %>/inregistrare" class="card">
       <label>Codul clasei
-        <input type="text" name="codClasa" required autocapitalize="characters" autocomplete="off" placeholder="de la învățătoare">
+        <input type="text" name="codClasa" required autocapitalize="characters" autocomplete="off" placeholder="de la învățătoare" autofocus>
       </label>
+      <button class="btn mare" type="submit">Continuă</button>
+    </form>
+    <p class="mic">Codul îl primești de la învățătoare. După cod alegi copilul și îți faci contul.</p>
+    <% } else { %>
+    <form method="post" action="<%= bp %>/inregistrare" class="card">
+      <input type="hidden" name="codClasa" value="<%= cod %>">
       <label>Copilul meu
         <select name="copil_id" id="copil" required>
           <option value="">— alege —</option>
@@ -36,6 +43,7 @@
     </form>
     <p class="mic">Îți propunem numele de familie al copilului; dacă e deja luat (doi copii cu același nume),
       adaugă o literă, de exemplu <em>popescu.m</em>.</p>
+    <% } %>
     <p class="jos"><a href="<%= bp %>/login">Am deja cont</a></p>
   <% } %>
 </main>

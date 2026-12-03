@@ -81,33 +81,46 @@ module.exports = function (r, ctx) {
     res.redirect(bp + (req.user.rol === 'invatatoare' ? '/azi' : '/parinte'));
   });
 
-  r.get('/inregistrare', (req, res) => {
-    const copii = d.listaCopii(db).map((c) => {
+  // Înregistrarea are doi pași: întâi codul clasei, abia apoi lista copiilor.
+  // Numele copiilor nu ajung niciodată într-un răspuns fără cod corect.
+  const limCod = limiter({ max: 10, fereastraMs: 15 * 60 * 1000 });
+  const copiiCuLocuri = () =>
+    d.listaCopii(db).map((c) => {
       const n = db
         .prepare("SELECT COUNT(*) AS n FROM utilizatori WHERE copil_id = ? AND rol = 'parinte' AND stare IN ('activ','in_asteptare')")
         .get(c.id).n;
       return { ...c, ocupat: n };
     });
-    res.render('inregistrare', { titlu: 'Înregistrare părinte', copii, eroare: null, ok: false });
-  });
+  const pasCod = (res, eroare, status = 200) =>
+    res.status(status).render('inregistrare', { titlu: 'Înregistrare părinte', pas: 'cod', cod: '', copii: [], eroare, ok: false });
+
+  r.get('/inregistrare', (req, res) => pasCod(res, null));
 
   r.post('/inregistrare', async (req, res) => {
-    const copii = d.listaCopii(db).map((c) => {
-      const n = db
-        .prepare("SELECT COUNT(*) AS n FROM utilizatori WHERE copil_id = ? AND rol = 'parinte' AND stare IN ('activ','in_asteptare')")
-        .get(c.id).n;
-      return { ...c, ocupat: n };
-    });
-    const eroare = (msg, cod) =>
-      res.status(cod || 400).render('inregistrare', { titlu: 'Înregistrare părinte', copii, eroare: msg, ok: false });
-
+    const ip = req.ip || 'x';
+    const asteapta = limCod.blocat(ip);
+    if (asteapta) {
+      res.setHeader('Retry-After', String(asteapta));
+      return pasCod(res, `Prea multe coduri greșite. Reîncearcă peste ${Math.ceil(asteapta / 60)} minute.`, 429);
+    }
     const cod = String(req.body.codClasa || '').trim();
+    if (cod.toUpperCase() !== String(config.codClasa).toUpperCase()) {
+      limCod.verifica(ip);
+      return pasCod(res, 'Codul clasei nu e corect.', 400);
+    }
+    const copii = copiiCuLocuri();
+    // pasul 1 trimis doar cu codul: arată formularul complet
+    if (req.body.utilizator === undefined && req.body.copil_id === undefined) {
+      return res.render('inregistrare', { titlu: 'Înregistrare părinte', pas: 'date', cod, copii, eroare: null, ok: false });
+    }
+    const eroare = (msg, status) =>
+      res.status(status || 400).render('inregistrare', { titlu: 'Înregistrare părinte', pas: 'date', cod, copii, eroare: msg, ok: false });
+
     const utilizator = String(req.body.utilizator || '').trim();
     const nume = String(req.body.nume || '').trim();
     const copilId = Number(req.body.copil_id);
     const parola = String(req.body.parola || '');
 
-    if (cod.toUpperCase() !== String(config.codClasa).toUpperCase()) return eroare('Codul clasei nu e corect.');
     if (!/^[a-zA-Z0-9._-]{3,20}$/.test(utilizator)) {
       return eroare('Numele de utilizator: 3–20 caractere, litere/cifre fără diacritice (. _ - sunt permise).');
     }
@@ -125,6 +138,6 @@ module.exports = function (r, ctx) {
        VALUES(?,?,?,?,?,?,?)`
     ).run(utilizator, hash, nume, 'parinte', copilId, 'in_asteptare', new Date().toISOString());
 
-    res.render('inregistrare', { titlu: 'Înregistrare părinte', copii, eroare: null, ok: true });
+    res.render('inregistrare', { titlu: 'Înregistrare părinte', pas: 'gata', cod: '', copii: [], eroare: null, ok: true });
   });
 };

@@ -80,6 +80,12 @@ function limiter({ max = 10, fereastraMs = 15 * 60 * 1000 } = {}) {
     reset(key) {
       map.delete(key);
     },
+    /** Blocat acum, fără să numere o încercare nouă. */
+    blocat(key) {
+      const e = map.get(key);
+      if (!e || e.reset < Date.now() || e.count < max) return null;
+      return Math.max(1, Math.ceil((e.reset - Date.now()) / 1000));
+    },
     _map: map,
   };
 }
