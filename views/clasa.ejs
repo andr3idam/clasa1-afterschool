@@ -10,6 +10,13 @@
     <a class="sageata" href="<%= bp %>/clasa?luna=<%= vecina.viitor %>">›</a>
   </header>
 
+  <% if (!stare.inchisa) { %>
+    <div class="banner galben">
+      Totalurile sunt provizorii (se recalculează la fiecare notare). Poți marca banii primiți
+      pentru masă oricând — învățătoarea închide luna la sfârșit.
+    </div>
+  <% } %>
+
   <div class="lista-plati">
   <% stare.randuri.forEach(function (r) { %>
     <div class="plata" data-factura="<%= r.id %>" data-nume="<%= r.nume %>">
@@ -18,14 +25,14 @@
         <span class="suma"><%= h.bani(r.total) %></span>
       </div>
 
-      <div class="buzunar" data-categorie="masa" data-rest="<%= r.restMasa %>">
+      <div class="buzunar" data-categorie="masa" data-rest="<%= r.restMasa %>" data-platit="<%= r.platitMasa %>">
         <div class="buzunar-sus">
           <span class="eticheta">Masă · catering</span>
           <span class="suma <%= r.restMasa <= 0 ? 'achitat' : '' %>"><%= h.bani(r.totalMancare) %></span>
         </div>
         <div class="plata-jos">
           <span class="mic">primit <%= h.bani(r.platitMasa) %> · rest <strong><%= h.bani(r.restMasa) %></strong></span>
-          <% if (stare.inchisa && r.restMasa > 0) { %>
+          <% if (r.restMasa > 0) { %>
             <button class="btn mic" data-plata="transfer" data-categorie="masa">Transfer primit</button>
           <% } %>
         </div>
@@ -43,7 +50,14 @@
 
       <% if (r.plati.length) { %>
         <ul class="istoric">
-        <% r.plati.forEach(function (p) { %><li><%= h.bani(p.suma) %> · <%= p.categorie === 'masa' ? 'masă' : 'afterschool' %> · <%= p.metoda === 'cash' ? 'cash la învățătoare' : 'transfer' %> · <%= p.autor || '—' %><%= p.motiv ? ' · ' + p.motiv : '' %></li><% }) %>
+        <% r.plati.forEach(function (p) { %>
+          <li>
+            <span><%= h.bani(p.suma) %> · <%= p.categorie === 'masa' ? 'masă' : 'afterschool' %> · <%= p.metoda === 'cash' ? 'cash la învățătoare' : 'transfer' %> · <%= p.autor || '—' %><%= p.motiv ? ' · ' + p.motiv : '' %></span>
+            <% if (p.categorie === 'masa' && p.suma > 0 && r.platitMasa > 0) { %>
+              <button class="btn mic ghost" data-corectie="1" data-suma="<%= p.suma %>" data-categorie="masa" data-platit="<%= r.platitMasa %>" title="Am greșit suma — scoate-o">Corectează</button>
+            <% } %>
+          </li>
+        <% }) %>
         </ul>
       <% } %>
     </div>
@@ -78,6 +92,13 @@
   const banner = document.getElementById('banner');
   function spune(txt, tip) { banner.textContent = txt; banner.className = 'banner ' + (tip || ''); }
   function eticheta(c) { return c === 'masa' ? 'masă (catering)' : 'afterschool (învățătoare)'; }
+  async function plata(date) {
+    const r = await fetch(bp + '/api/plata', { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify(date) });
+    const j = await r.json().catch(() => ({ ok: false, eroare: 'răspuns invalid' }));
+    if (!r.ok || !j.ok) throw new Error(j.eroare || 'eroare ' + r.status);
+    return j;
+  }
+
   document.querySelectorAll('[data-plata]').forEach(function (b) {
     b.addEventListener('click', async function () {
       const card = b.closest('.plata');
@@ -94,10 +115,30 @@
       if (suma === null) return;
       b.disabled = true;
       try {
-        const r = await fetch(bp + '/api/plata', { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify({ facturaId: Number(card.dataset.factura), suma: suma, metoda: 'transfer', categorie: categorie }) });
-        const j = await r.json().catch(() => ({ ok: false, eroare: 'răspuns invalid' }));
-        if (!r.ok || !j.ok) throw new Error(j.eroare || 'eroare');
+        await plata({ facturaId: Number(card.dataset.factura), suma: suma, metoda: 'transfer', categorie: categorie });
         spune('Am primit ' + c1.lei(suma) + ' prin transfer.', 'verde');
+        setTimeout(function () { location.reload(); }, 700);
+      } catch (e) { b.disabled = false; spune('Nu s-a salvat: ' + e.message, 'rosu'); }
+    });
+  });
+
+  document.querySelectorAll('[data-corectie]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      const card = b.closest('.plata');
+      const categorie = b.dataset.categorie;
+      const deScos = Number(b.dataset.suma);
+      const incasat = Number(b.dataset.platit);
+      const raspuns = await c1.cereCorectie({
+        titlu: 'Corecție ' + eticheta(categorie) + ' — ' + card.dataset.nume,
+        detaliu: 'S-au primit ' + c1.lei(incasat) + ' pe ' + eticheta(categorie) + '. Suma scoasă se scade din ce s-a primit.',
+        maxim: incasat,
+        valoareInitiala: deScos,
+      });
+      if (!raspuns) return;
+      b.disabled = true;
+      try {
+        await plata({ facturaId: Number(card.dataset.factura), suma: -Math.abs(raspuns.suma), motiv: raspuns.motiv, metoda: 'transfer', categorie: categorie });
+        spune('Am scos ' + c1.lei(raspuns.suma) + ' din încasări.', 'verde');
         setTimeout(function () { location.reload(); }, 700);
       } catch (e) { b.disabled = false; spune('Nu s-a salvat: ' + e.message, 'rosu'); }
     });

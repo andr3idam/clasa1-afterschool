@@ -78,6 +78,7 @@ module.exports = function (r, ctx) {
   r.get('/clasa', ctx.cereParinte, (req, res) => {
     if (!req.user.colector) return res.status(403).send('Doar părintele colector vede raportul clasei.');
     const luna = h.eLuna(req.query.luna) ? req.query.luna : h.lunaCurenta(ctx.clock());
+    d.asiguraFacturiProvizorii(db, config, luna, ctx.clock());
     const stare = d.stareLuna(db, config, luna, ctx.clock());
     res.render('clasa', {
       titlu: 'Raportul clasei',
@@ -90,6 +91,7 @@ module.exports = function (r, ctx) {
   r.get('/clasa/print', ctx.cereParinte, (req, res) => {
     if (!req.user.colector) return res.status(403).send('Doar părintele colector vede raportul clasei.');
     const luna = h.eLuna(req.query.luna) ? req.query.luna : h.lunaCurenta(ctx.clock());
+    d.asiguraFacturiProvizorii(db, config, luna, ctx.clock());
     const stare = d.stareLuna(db, config, luna, ctx.clock());
     res.render('print', { titlu: 'Raport', stare, numeLuna: h.numeLuna(luna), config });
   });

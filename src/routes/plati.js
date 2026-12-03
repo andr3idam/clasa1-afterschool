@@ -8,6 +8,7 @@ module.exports = function (r, ctx) {
 
   r.get('/plati', ctx.cereInvatatoare, (req, res) => {
     const luna = h.eLuna(req.query.luna) ? req.query.luna : h.lunaCurenta(ctx.clock());
+    d.asiguraFacturiProvizorii(db, config, luna, ctx.clock());
     const stare = d.stareLuna(db, config, luna, ctx.clock());
     const colectori = db
       .prepare("SELECT id, nume FROM utilizatori WHERE colector = 1 AND stare = 'activ'")
@@ -53,7 +54,10 @@ module.exports = function (r, ctx) {
       )
       .get(Number(facturaId));
     if (!f) return res.status(404).json({ ok: false, eroare: 'factura nu există' });
-    if (!f.inchisa) return res.status(409).json({ ok: false, eroare: 'luna nu e închisă' });
+    // se poate plăti și pe o lună deschisă (factura provizorie), cât timp există factura
+    if (!f.inchisa && !f.provizoriu) {
+      return res.status(409).json({ ok: false, eroare: 'luna nu e închisă; deschide ecranul Plăți pentru a pregăti facturile' });
+    }
 
     const plati = d.platiFactura(db, f.id);
     const r = resturi(f.total_afterschool, f.total_mancare, plati);

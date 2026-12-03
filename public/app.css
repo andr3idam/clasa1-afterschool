@@ -218,10 +218,11 @@ dialog.dialog-suma {
 }
 dialog.dialog-suma::backdrop { background: rgba(0, 0, 0, .55); backdrop-filter: blur(2px); }
 dialog.dialog-suma h2 { font-size: 1.05rem; margin: 0 0 .2rem; }
+dialog.dialog-suma label { display: block; margin-top: .6rem; font-size: .85rem; color: var(--muted); }
 dialog.dialog-suma input {
-  font-size: 1.5rem; text-align: right; font-weight: 700; margin-top: .3rem;
-  padding: .7rem .8rem;
+  font-size: 1rem; width: 100%; margin-top: .3rem; padding: .6rem .7rem;
 }
+dialog.dialog-suma input.suma-mare { font-size: 1.5rem; text-align: right; font-weight: 700; padding: .7rem .8rem; }
 .dialog-butoane { display: flex; gap: .5rem; margin-top: .9rem; }
 .dialog-butoane .btn { flex: 1; }
 .dialog-eroare { color: var(--rosu); font-size: .85rem; margin: .35rem 0 0; }

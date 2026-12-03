@@ -218,6 +218,7 @@ function stareLuna(db, cfg, luna, acum = new Date()) {
           totalMancare: f.total_mancare,
           total: f.total,
           generata_la: f.generata_la,
+          provizoriu: f.provizoriu || 0,
         })
       );
     return {
@@ -232,9 +233,21 @@ function stareLuna(db, cfg, luna, acum = new Date()) {
   }
 
   const { incluse, nenotate } = zileLuniiPentruCalcul(db, luna, acum);
+  const randuri = randuriLuniiDeschise(db, cfg, luna, acum, incluse);
+
+  return { luna, inchisa: false, randuri, zileIncluse: incluse, zileNenotate: nenotate, totaluri: totaluri(randuri) };
+}
+
+/**
+ * Rândurile unei luni deschise: totalul se calculează în timp real din prezență, iar plățile
+ * se citesc de pe factura provizorie a copilului (dacă există deja una).
+ */
+function randuriLuniiDeschise(db, cfg, luna, acum, incluse) {
+  if (!incluse) incluse = zileLuniiPentruCalcul(db, luna, acum).incluse;
   const copii = listaCopii(db);
   const prez = db.prepare('SELECT * FROM prezenta WHERE data LIKE ?').all(luna + '-%');
   const pm = new Map(prez.map((p) => [p.copil_id + '|' + p.data, p]));
+  const gasesteFactura = db.prepare('SELECT id, provizoriu FROM facturi WHERE luna = ? AND copil_id = ?');
 
   const randuri = copii.map((c) => {
     const zile = incluse.map((d) => {
@@ -242,11 +255,12 @@ function stareLuna(db, cfg, luna, acum = new Date()) {
       return { data: d, scoala: 1, prezent: p ? p.prezent : 1, comanda: p ? p.comanda : 0 };
     });
     const calc = calculeazaFactura(zile, cfg.tarifAfterschoolZi, cfg.pretMasaZi);
-    const id = db.prepare('SELECT id FROM facturi WHERE luna = ? AND copil_id = ?').get(luna, c.id);
-    const plati = id ? platiFactura(db, id.id) : [];
+    const f = gasesteFactura.get(luna, c.id);
+    const plati = f ? platiFactura(db, f.id) : [];
     const platit = platitTotal(plati);
     return {
-      id: id ? id.id : null,
+      id: f ? f.id : null,
+      provizoriu: f ? f.provizoriu : 0,
       luna,
       copil_id: c.id,
       nume: c.nume,
@@ -259,7 +273,61 @@ function stareLuna(db, cfg, luna, acum = new Date()) {
     };
   });
 
-  return { luna, inchisa: false, randuri, zileIncluse: incluse, zileNenotate: nenotate, totaluri: totaluri(randuri) };
+  // un copil dezactivat după ce i s-a făcut factura nu dispare din listă
+  const activi = new Set(copii.map((c) => c.id));
+  const restul = db
+    .prepare('SELECT f.*, c.nume, c.activ FROM facturi f JOIN copii c ON c.id = f.copil_id WHERE f.luna = ?')
+    .all(luna);
+  for (const f of restul) {
+    if (activi.has(f.copil_id)) continue;
+    const plati = platiFactura(db, f.id);
+    randuri.push({
+      id: f.id,
+      provizoriu: f.provizoriu || 0,
+      luna,
+      copil_id: f.copil_id,
+      nume: f.nume,
+      activ: f.activ,
+      zilePrezente: f.zile_prezente,
+      portii: f.portii,
+      absenteCuComanda: 0,
+      totalAfterschool: f.total_afterschool,
+      totalMancare: f.total_mancare,
+      total: f.total,
+      generata_la: f.generata_la,
+      plati,
+      platit: platitTotal(plati),
+      rest: rest(f.total, plati),
+      ...resturi(f.total_afterschool, f.total_mancare, plati),
+    });
+  }
+  return randuri;
+}
+
+/**
+ * Facturi provizorii pentru o lună deschisă: se creează/actualizează din prezența de până acum,
+ * ca părintele colector să poată marca banii primiți în timpul lunii, nu doar după închidere.
+ * Nu se atinge nimic dacă luna e închisă și nu se șterge niciodată o plată.
+ */
+function asiguraFacturiProvizorii(db, cfg, luna, acum = new Date()) {
+  const l = db.prepare('SELECT inchisa FROM luni WHERE luna = ?').get(luna);
+  if (l && l.inchisa) return { ok: false, motiv: 'luna e închisă' };
+  const randuri = randuriLuniiDeschise(db, cfg, luna, acum);
+  const scrie = db.prepare(
+    `INSERT INTO facturi(luna, copil_id, zile_prezente, portii, total_afterschool, total_mancare, total, generata_la, provizoriu)
+     VALUES(?,?,?,?,?,?,?,?,1)
+     ON CONFLICT(luna, copil_id) DO UPDATE SET
+       zile_prezente = excluded.zile_prezente, portii = excluded.portii,
+       total_afterschool = excluded.total_afterschool, total_mancare = excluded.total_mancare,
+       total = excluded.total, generata_la = excluded.generata_la, provizoriu = 1`
+  );
+  const tx = db.transaction(() => {
+    for (const r of randuri) {
+      scrie.run(luna, r.copil_id, r.zilePrezente, r.portii, r.totalAfterschool, r.totalMancare, r.total, new Date().toISOString());
+    }
+  });
+  tx();
+  return { ok: true, copii: randuri.length };
 }
 
 function totaluri(randuri) {
@@ -292,12 +360,12 @@ function inchideLuna(db, cfg, luna, userId, acum = new Date()) {
   const tx = db.transaction(() => {
     for (const r of stare.randuri) {
       db.prepare(
-        `INSERT INTO facturi(luna, copil_id, zile_prezente, portii, total_afterschool, total_mancare, total, generata_la)
-         VALUES(?,?,?,?,?,?,?,?)
+        `INSERT INTO facturi(luna, copil_id, zile_prezente, portii, total_afterschool, total_mancare, total, generata_la, provizoriu)
+         VALUES(?,?,?,?,?,?,?,?,0)
          ON CONFLICT(luna, copil_id) DO UPDATE SET
            zile_prezente = excluded.zile_prezente, portii = excluded.portii,
            total_afterschool = excluded.total_afterschool, total_mancare = excluded.total_mancare,
-           total = excluded.total, generata_la = excluded.generata_la`
+           total = excluded.total, generata_la = excluded.generata_la, provizoriu = 0`
       ).run(
         luna,
         r.copil_id,
@@ -337,5 +405,6 @@ function redeschideLuna(db, luna) {
 module.exports = {
   listaCopii, ziInfo, scoalaImplicita, mapaPrezenta, citesteZi, scrieZi, seteazaZi, seteazaMeniu,
   aplicaCalendar, calendarCuStare,
-  zileLuniiPentruCalcul, stareLuna, inchideLuna, redeschideLuna, platiFactura, totaluri,
+  zileLuniiPentruCalcul, stareLuna, randuriLuniiDeschise, asiguraFacturiProvizorii,
+  inchideLuna, redeschideLuna, platiFactura, totaluri,
 };

@@ -58,7 +58,7 @@ test('învățătoarea e creată la primul start și se poate autentifica pe num
   assert.strictEqual(rand.nume_utilizator, 'invatatoare');
 });
 
-test('migrare v1 → v4: email → nume_utilizator, categorii la plăți, sursă la zile', async () => {
+test('migrare v1 → v5: email → nume_utilizator, categorii la plăți, sursă la zile, provizoriu la facturi', async () => {
   const db = new Database(':memory:');
   db.exec(
     `CREATE TABLE utilizatori(
@@ -81,7 +81,7 @@ test('migrare v1 → v4: email → nume_utilizator, categorii la plăți, sursă
   migreaza(db);
   const rand = db.prepare('SELECT * FROM utilizatori').get();
   assert.strictEqual(rand.nume_utilizator, 'popescu');
-  assert.strictEqual(db.pragma('user_version')[0].user_version, 4);
+  assert.strictEqual(db.pragma('user_version')[0].user_version, 5);
   const plata = db.prepare('SELECT * FROM plati').get();
   assert.strictEqual(plata.categorie, 'invatatoare'); // plățile vechi rămân pe afterschool
 
@@ -574,4 +574,76 @@ test('importul calendarului nu calcă peste zilele notate de învățătoare', a
   assert.strictEqual(d.scoalaImplicita(db, '2026-10-27'), 0);
   d.seteazaZi(db, '2026-10-27', { scoala: 1 }, 1);
   assert.strictEqual(d.scoalaImplicita(db, '2026-10-27'), 1);
+});
+
+test('colectorul poate marca banii primiți pe masă și înainte de închiderea lunii', async () => {
+  const { db, app } = await construieste({
+    copii: ['Ana Popescu'],
+    parinti: [{ utilizator: 'popescu', parola: 'parola12345', copilId: 1, colector: true }],
+  });
+  const inv = request.agent(app);
+  const { csrf } = await loginInvatatoare(inv);
+  await inv.post('/api/azi').set('x-csrf-token', csrf).send({ data: '2026-12-02', copilId: 1, camp: 'comanda', valoare: 1 });
+  await inv.post('/api/azi').set('x-csrf-token', csrf).send({ data: '2026-12-03', copilId: 1, camp: 'comanda', valoare: 1 });
+
+  const col = request.agent(app);
+  await col.post('/login').type('form').send({ utilizator: 'popescu', parola: 'parola12345' });
+  const pagina = await col.get('/clasa');
+  assert.strictEqual(pagina.status, 200);
+  assert.ok(pagina.text.includes('provizoriu'), 'luna deschisă se anunță ca provizorie');
+  assert.ok(pagina.text.includes('Transfer primit'), 'butonul de transfer există înainte de închidere');
+
+  const f = db.prepare("SELECT * FROM facturi WHERE luna = '2026-12'").get();
+  assert.ok(f, 'factura provizorie se creează la deschiderea raportului');
+  assert.strictEqual(f.provizoriu, 1);
+  assert.strictEqual(f.total_afterschool, 60); // 2 zile × 30
+  assert.strictEqual(f.total_mancare, 40); // 2 porții × 20
+
+  const m = pagina.text.match(/data-csrf="([^"]+)"/);
+  const t = await col.post('/api/plata').set('x-csrf-token', m[1]).send({ facturaId: f.id, suma: 15, metoda: 'transfer', categorie: 'masa' });
+  assert.strictEqual(t.status, 200);
+  assert.strictEqual(t.body.restMasa, 25);
+
+  // închiderea lunii nu pierde plata și îngheață factura
+  const inchis = await inv.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  assert.strictEqual(inchis.status, 200);
+  const dupa = db.prepare("SELECT * FROM facturi WHERE luna = '2026-12'").get();
+  assert.strictEqual(dupa.provizoriu, 0);
+  assert.strictEqual(dupa.id, f.id);
+  const plata = await inv.get('/plati?luna=2026-12');
+  assert.ok(plata.text.includes('15,00'), 'plata din timpul lunii rămâne pe factură');
+  assert.ok(!/undefined|NaN/.test(plata.text));
+});
+
+test('corecție: se scoate o sumă introdusă greșit, doar pe buzunarul propriu și cu motiv', async () => {
+  const { db, app } = await construieste({
+    copii: ['Ana Popescu'],
+    parinti: [{ utilizator: 'popescu', parola: 'parola12345', copilId: 1, colector: true }],
+  });
+  const inv = request.agent(app);
+  const { csrf } = await loginInvatatoare(inv);
+  await inv.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  const f = db.prepare("SELECT * FROM facturi WHERE luna = '2026-12'").get();
+
+  // încasează 60, apoi observă că a greșit și scoate 20
+  await inv.post('/api/plata').set('x-csrf-token', csrf).send({ facturaId: f.id, suma: 60, metoda: 'cash', categorie: 'invatatoare' });
+  const faraMotiv = await inv.post('/api/plata').set('x-csrf-token', csrf).send({ facturaId: f.id, suma: -20, metoda: 'cash', categorie: 'invatatoare' });
+  assert.strictEqual(faraMotiv.status, 400);
+  const preaMult = await inv.post('/api/plata').set('x-csrf-token', csrf).send({ facturaId: f.id, suma: -90, metoda: 'cash', categorie: 'invatatoare', motiv: 'am greșit foarte mult' });
+  assert.strictEqual(preaMult.status, 400);
+
+  const corectie = await inv.post('/api/plata').set('x-csrf-token', csrf).send({ facturaId: f.id, suma: -20, metoda: 'cash', categorie: 'invatatoare', motiv: 'am scris 60 în loc de 40' });
+  assert.strictEqual(corectie.status, 200);
+  assert.strictEqual(corectie.body.platitInvatatoare, 40);
+  assert.strictEqual(corectie.body.restInvatatoare, 20);
+
+  // butonul de corecție apare doar pe buzunarul propriu: învățătoare → afterschool
+  const pagina = await inv.get('/plati?luna=2026-12');
+  const corectii = pagina.text.match(/data-corectie="1" data-suma="([^"]+)" data-categorie="([^"]+)"/g) || [];
+  assert.ok(corectii.length >= 1, 'apare butonul de corecție pe plățile de afterschool');
+  assert.ok(corectii.every((c) => c.includes('data-categorie="invatatoare"')));
+
+  // învățătoarea nu poate corecta masa (nici măcar o plată existentă acolo)
+  const masa = await inv.post('/api/plata').set('x-csrf-token', csrf).send({ facturaId: f.id, suma: -10, metoda: 'cash', categorie: 'masa', motiv: 'nu e treaba mea' });
+  assert.strictEqual(masa.status, 403);
 });

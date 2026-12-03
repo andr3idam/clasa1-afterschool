@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS facturi(
   total_mancare REAL NOT NULL,
   total REAL NOT NULL,
   generata_la TEXT NOT NULL,
+  provizoriu INTEGER NOT NULL DEFAULT 0,
   UNIQUE(luna, copil_id)
 );
 CREATE INDEX IF NOT EXISTS idx_facturi_luna ON facturi(luna);
@@ -82,6 +83,7 @@ CREATE INDEX IF NOT EXISTS idx_plati_factura ON plati(factura_id);
  * v1 → v2: `email` devine `nume_utilizator` (fără email; login pe nume de familie).
  * v2 → v3: plățile capătă `categorie` ('invatatoare' = afterschool, 'masa' = catering).
  * v3 → v4: zilele capătă `descriere` și `sursa` ('calendar' = zi din calendarul școlar, blocată).
+ * v4 → v5: facturile capătă `provizoriu` (1 = se recalculează zilnic, se poate plăti pe ea).
  */
 function migreaza(db) {
   const coloane = db.pragma('table_info(utilizatori)').map((c) => c.name);
@@ -102,7 +104,10 @@ function migreaza(db) {
   const coloaneZile = areTabel('zile') ? db.pragma('table_info(zile)').map((c) => c.name) : null;
   if (coloaneZile && !coloaneZile.includes('descriere')) db.exec('ALTER TABLE zile ADD COLUMN descriere TEXT');
   if (coloaneZile && !coloaneZile.includes('sursa')) db.exec('ALTER TABLE zile ADD COLUMN sursa TEXT');
-  db.pragma('user_version = 4');
+  if (areTabel('facturi') && !db.pragma('table_info(facturi)').some((c) => c.name === 'provizoriu')) {
+    db.exec('ALTER TABLE facturi ADD COLUMN provizoriu INTEGER NOT NULL DEFAULT 0');
+  }
+  db.pragma('user_version = 5');
 }
 
 function openDb(file = ':memory:') {
