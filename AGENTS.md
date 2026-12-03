@@ -50,7 +50,7 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
 - **Engleza**: o lecție în ziua `ziEngleza` (miercuri) pentru **fiecare copil prezent într-o zi cu program**; fără
   înscriere separată. Se adună la **afterschool** (cash la învățătoare, același buzunar). Miercuri liberă sau absent =
   nimic. Factura păstrează `lectii_engleza` + `total_engleza` (deja incluse în `total_afterschool`). `pretEnglezaLectie: 0`
-  oprește engleza. Facturi și raportul printat (ecranele învățătoarei): Afterschool · Engleză · **Învățătoare** (= cele două, o singură plată cash) · Masă. **Totalul general (cu masa) apare doar la părinte.**
+  oprește engleza. Facturi și raportul printat (ecranele învățătoarei): Afterschool · Engleză · **Învățătoare** (= cele două, o singură plată cash) · Masă. Totalul general (cu masa) rămâne, dar discret (gri, „pentru părinți") — banii nu ajung toți la învățătoare.
 - **Facturi doar între `primaLuna` (config, implicit `2026-09`) și luna curentă.** Ecranele pe alte luni doar
   afișează; nu creează facturi provizorii, nu se închid, nu primesc plăți (o lună deja închisă rămâne plătibilă).
 - **Parola temporară blochează tot** până la `/schimba-parola` (GET → redirect, API → 403 `schimba-parola`).

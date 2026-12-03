@@ -148,6 +148,10 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .banner.galben { background: var(--galben-bg); color: var(--portocaliu); border-color: transparent; }
 .banner.ascuns { display: none; }
 
+/* totalul general: vizibil, dar secundar (banii învățătoarei sunt coloana Învățătoare) */
+.tabel .col-total { color: var(--muted); font-weight: 500; }
+.totaluri .secundar strong { color: var(--muted); font-weight: 600; }
+
 /* ---------- starea salvării pe „Azi" ---------- */
 .stare-salvare { font-weight: 700; white-space: nowrap; }
 .stare-salvare[data-stare="salvat"] { color: var(--verde); }

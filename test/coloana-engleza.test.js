@@ -1,7 +1,7 @@
 'use strict';
 
 // Facturi + raportul printat (ecranele învățătoarei): Afterschool, Engleză, Învățătoare (= cele două, o singură plată),
-// Masă. Totalul general (cu masa) e doar pentru părinte, nu apare la învățătoare.
+// Masă, apoi Total (cu masa) — afișat discret, util părinților; banii învățătoarei sunt coloana Învățătoare.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -33,29 +33,23 @@ const sumeDin = (html) => [...html.matchAll(/([\d.]+,\d{2}) lei/g)].map((m) => m
 
 // Ana: 2 zile × 30 = 60 afterschool, 1 lecție = 20 engleză → 80 învățătoare; 1 porție = 20 masă
 for (const cale of ['/facturi', '/facturi/print']) {
-  test(`${cale}: antet Afterschool, Engleză, Învățătoare, Masă — fără Total`, async () => {
+  test(`${cale}: antet Afterschool, Engleză, Învățătoare, Masă, Total`, async () => {
     const t = await pagina(cale);
     const antet = t.match(/<thead>[\s\S]*?<\/thead>/)[0];
-    assert.match(antet, /Afterschool[\s\S]*Engleză[\s\S]*Învățătoare[\s\S]*Masă/);
-    assert.ok(!/>Total</.test(antet), 'fără coloana Total');
+    assert.match(antet, /Afterschool[\s\S]*Engleză[\s\S]*Învățătoare[\s\S]*Masă[\s\S]*Total/);
+    assert.match(antet, /class="[^"]*col-total[^"]*"[^>]*>Total/, 'coloana Total e marcată ca secundară');
   });
 
-  test(`${cale}: rândul copilului — 60 + 20 = 80 la învățătoare, 20 la masă`, async () => {
+  test(`${cale}: rândul copilului — 60 + 20 = 80 învățătoare, 20 masă, 100 total`, async () => {
     const t = await pagina(cale);
     const rand = t.match(/<tr>\s*<td>Popescu Ana[\s\S]*?<\/tr>/)[0].replace(/<span class="det-mobil">[\s\S]*?<\/span>/, '');
-    assert.deepStrictEqual(sumeDin(rand).slice(0, 4), ['60,00', '20,00', '80,00', '20,00']);
-    assert.ok(!sumeDin(rand).includes('100,00'), 'nu apare totalul general');
+    assert.deepStrictEqual(sumeDin(rand).slice(0, 5), ['60,00', '20,00', '80,00', '20,00', '100,00']);
   });
 
   test(`${cale}: rândul de total are aceleași coloane`, async () => {
     const t = await pagina(cale);
     const jos = t.match(/<tfoot>[\s\S]*?<\/tfoot>/)[0];
-    assert.deepStrictEqual(sumeDin(jos).slice(0, 4), ['60,00', '20,00', '80,00', '20,00']);
-  });
-
-  test(`${cale}: nicăieri „Total general" / „Total lună"`, async () => {
-    const t = await pagina(cale);
-    assert.ok(!/Total general|Total lună/.test(t));
+    assert.deepStrictEqual(sumeDin(jos).slice(0, 5), ['60,00', '20,00', '80,00', '20,00', '100,00']);
   });
 }
 
@@ -64,12 +58,18 @@ test('/facturi pe telefon: detaliul arată afterschool, engleză și masă', asy
   assert.match(t, /class="det-mobil"[^]*?afterschool 60,00 lei · engleză 20,00 lei · masă 20,00 lei/);
 });
 
-test('/facturi: cardul de sus are Învățătoare și Masă, fără totalul general', async () => {
+test('/facturi: cardul de sus — Învățătoare, Masă și totalul lunii marcat „pentru părinți"', async () => {
   const t = await pagina('/facturi');
   const card = t.match(/<div class="totaluri card">\s*<div>\s*<span class="eticheta">Învățătoare[\s\S]*?<\/div>\s*<\/div>/)[0];
   assert.ok(card.includes('80,00 lei'));
   assert.ok(card.includes('afterschool + engleză'));
-  assert.ok(!card.includes('100,00 lei'));
+  assert.ok(card.includes('100,00 lei'));
+  assert.ok(card.includes('pentru părinți'));
+});
+
+test('/facturi/print: rândul „Total general" e înapoi, cu explicația', async () => {
+  const t = await pagina('/facturi/print');
+  assert.match(t, /Total general[\s\S]*?100,00 lei/);
 });
 
 test('părintele vede în continuare totalul general', async () => {
