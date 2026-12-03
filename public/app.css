@@ -188,6 +188,10 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .rand-butoane { display: flex; gap: .35rem; }
 .rand-butoane form { flex: 1; }
 .rand-butoane .btn { width: 100%; font-size: .82rem; padding: 0 .4rem; }
+.rand-butoane + .rand-butoane { margin-top: .35rem; }
+.rand-masa .btn { min-height: 44px; }
+.rand-masa .masa-toti { color: var(--masa); }
+.ecran.azi { padding-bottom: 10rem; } /* bara de jos are două rânduri de butoane */
 .contor { text-align: center; font-size: .9rem; color: var(--muted); margin-top: .35rem; }
 .contor span { font-weight: 700; color: var(--text); }
 

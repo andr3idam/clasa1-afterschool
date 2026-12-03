@@ -72,6 +72,9 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
   retrimite la `online`, la revenirea în aplicație și la 8 s. Indicator în bara de jos („Salvat ✓" / „Nesalvat (n)");
   plecarea cu modificări nesalvate cere confirmare (dialog propriu pe linkuri + `beforeunload`). Erorile serverului
   (lună închisă, zi blocată) nu se reîncearcă: se anulează vizual cu banner roșu.
+- **Bara de jos de pe Azi** are două rânduri: „Toți prezenți / Toți absenți / Zi liberă" și „🍽 Masă pentru toți /
+  Fără masă pentru toți". Ambele trec prin `aplicaBulk()` (`src/routes/azi.js`): exact unul din `prezent` sau `comanda`;
+  „Masă pentru toți" pune masă **doar copiilor prezenți**; prezența nu se schimbă la masă și invers.
 - Meniul zilei a fost scos din Azi (și `/api/meniu`); coloana `zile.meniu` rămâne în schemă, nefolosită.
 - „Masă" pe Azi își schimbă și textul (`🍽 Masă` / `Fără masă`), nu doar culoarea.
 - Plăți / Raportul clasei: filtru „De încasat / Toți" (JS în `app.js`, fără JS se văd toți); buzunarul pe care
@@ -137,7 +140,7 @@ src/helpers.js  formatări, `adevar()` (parser boolean pentru formulare)
 src/routes/     auth, azi, luna, facturi, plati, copii, parinte
 views/          EJS (logica de ecran; butoane ≥48px, fallback fără JS prin POST normal)
 public/app.js   dialoguri proprii: cereSuma, cereCorectie, cereConfirmare, arataRezultat
-test/           node:test (104 de teste; `securitate.test.js` = reparațiile din 2026-12-03)
+test/           node:test (111 de teste; `securitate.test.js` = reparațiile din 2026-12-03)
 scripts/        operațiuni pe container: reset parolă, adaugă copii, stare, șterge plăți, verificări
 ```
 
@@ -158,7 +161,7 @@ v3 `plati.categorie`, v4 `zile.descriere`+`zile.sursa`, v5 `facturi.provizoriu`,
 npm install
 cp config/config.example.json config/config.json     # tarife, cod de clasă, cont învățătoare
 SESSION_SECRET=dev BASE_PATH='' PORT=8099 DB_PATH=./data/clasa1.db npm start
-npm test                                             # 104 de teste, node:test
+npm test                                             # 111 de teste, node:test
 ```
 
 `config/local.json` și `config/config.json` sunt în `.gitignore` — **nu le urca în git** (conțin codul

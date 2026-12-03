@@ -36,6 +36,29 @@ function contor(db, data) {
   return { prezenti, portii, copii: copii.length };
 }
 
+/**
+ * Acțiune în bloc pe o zi, pentru toți copiii activi. Exact unul dintre câmpuri:
+ * - `prezent`: toți prezenți / toți absenți (masa rămâne cum era);
+ * - `comanda`: masă pentru toți cei prezenți / fără masă pentru nimeni (prezența rămâne cum era).
+ * Valorile vin ca text din formulare („0" e adevărat ca string) — de aceea `h.adevar`.
+ * Întoarce null dacă cererea nu spune ce să schimbe.
+ */
+function aplicaBulk(db, data, body, h) {
+  const arePrezent = body.prezent !== undefined && body.prezent !== '';
+  const areComanda = body.comanda !== undefined && body.comanda !== '';
+  if (arePrezent === areComanda) return null;
+  const tx = db.transaction(() => {
+    for (const c of d.listaCopii(db)) {
+      const cur = d.citesteZi(db, c.id, data);
+      if (arePrezent) cur.prezent = h.adevar(body.prezent) ? 1 : 0;
+      else cur.comanda = h.adevar(body.comanda) && cur.prezent ? 1 : 0;
+      d.scrieZi(db, c.id, data, cur);
+    }
+  });
+  tx();
+  return true;
+}
+
 module.exports = function (r, ctx) {
   const { db, bp, h } = ctx;
 
@@ -89,20 +112,13 @@ module.exports = function (r, ctx) {
   });
 
   r.post('/api/azi/bulk', ctx.cereInvatatoare, (req, res) => {
-    const { data, prezent } = req.body || {};
+    const { data } = req.body || {};
     if (!h.eData(data)) return res.status(400).json({ ok: false, eroare: 'dată invalidă' });
     if (lunaInchisa(db, data)) return res.status(409).json({ ok: false, eroare: 'luna e închisă' });
     if (ziBlocata(db, data)) {
       return res.status(409).json({ ok: false, eroare: 'zi liberă în calendarul școlar — deblocheaz-o mai întâi' });
     }
-    const tx = db.transaction(() => {
-      for (const c of d.listaCopii(db)) {
-        const cur = d.citesteZi(db, c.id, data);
-        cur.prezent = prezent ? 1 : 0;
-        d.scrieZi(db, c.id, data, cur);
-      }
-    });
-    tx();
+    if (!aplicaBulk(db, data, req.body, h)) return res.status(400).json({ ok: false, eroare: 'trimite prezent sau comanda' });
     res.json({ ok: true, contor: contor(db, data) });
   });
 
@@ -168,18 +184,11 @@ module.exports = function (r, ctx) {
   });
 
   r.post('/azi/bulk', ctx.cereInvatatoare, (req, res) => {
-    const { data, prezent } = req.body || {};
+    const { data } = req.body || {};
     if (!h.eData(data)) return res.status(400).send('dată invalidă');
     if (lunaInchisa(db, data)) return res.status(409).send('Luna e închisă.');
     if (ziBlocata(db, data)) return res.status(409).send('Zi liberă în calendarul școlar.');
-    const tx = db.transaction(() => {
-      for (const c of d.listaCopii(db)) {
-        const cur = d.citesteZi(db, c.id, data);
-        cur.prezent = h.adevar(prezent) ? 1 : 0;
-        d.scrieZi(db, c.id, data, cur);
-      }
-    });
-    tx();
+    if (!aplicaBulk(db, data, req.body, h)) return res.status(400).send('Acțiune necunoscută.');
     res.redirect(bp + '/azi?data=' + encodeURIComponent(data));
   });
 
