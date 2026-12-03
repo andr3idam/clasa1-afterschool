@@ -6,7 +6,7 @@
  *
  * Rulare în container:
  *   docker exec -e NODE_PATH=/app/node_modules -e LUNA=2026-11 \
- *     -e PREZENTE='[{"nume":"Arion","zile":1}]' clasa1 node /tmp/adauga-precedent.js
+ *     -e PREZENTE='[{"nume":"Popescu","zile":1}]' clasa1 node /tmp/adauga-precedent.js
  */
 const { openDb } = require('/app/src/db');
 const h = require('/app/src/helpers');
@@ -18,7 +18,7 @@ if (!/^\d{4}-\d{2}$/.test(String(luna))) {
 }
 const lista = JSON.parse(process.env.PREZENTE || '[]');
 if (!Array.isArray(lista) || !lista.length) {
-  console.error('Lipsește PREZENTE (JSON: [{"nume":"Arion","zile":1}]).');
+  console.error('Lipsește PREZENTE (JSON: [{"nume":"Popescu","zile":1}]).');
   process.exit(1);
 }
 

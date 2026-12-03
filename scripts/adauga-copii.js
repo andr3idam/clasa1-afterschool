@@ -1,8 +1,8 @@
 'use strict';
 /**
  * Adaugă copii în baza aplicației, fără duplicat (comparație case-insensitive pe nume).
- * Rulare în container:  docker exec -e NUME="Arion,Arvay,..." clasa1 node /tmp/adauga-copii.js
- * Numele pot veni și dintr-un fișier JSON:  -e NUME_JSON='["Arion"]'
+ * Rulare în container:  docker exec -e NUME="Popescu,Ionescu,..." clasa1 node /tmp/adauga-copii.js
+ * Numele pot veni și dintr-un fișier JSON:  -e NUME_JSON='["Popescu"]'
  */
 const Database = require('better-sqlite3');
 
