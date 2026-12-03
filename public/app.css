@@ -433,3 +433,44 @@ body { background: var(--bg) var(--fagure); background-attachment: fixed; }
 .dlg-scrie { font-size: 1.2rem; text-align: center; letter-spacing: .05em; }
 
 @media print { body { background: #fff; } .nav .stup { display: none; } }
+
+/* ======================================================================
+   Tema „Clasic" (cea dinainte de Albinuțe): gri + albastru, fără faguri.
+   Se alege din subsolul oricărei pagini (cookie c1tema). Păstrează aranjarea nouă, doar culorile vechi.
+   ====================================================================== */
+html[data-tema="clasic"] {
+  --bg: #f5f6f8; --card: #ffffff; --text: #14181f; --muted: #6b7381; --line: #e2e5ea;
+  --accent: #1f6feb; --miere: #1f6feb; --miere-inchis: #1a5fd0; --miere-bg: #e8f0fe; --pe-miere: #ffffff;
+  --verde: #17864a; --verde-bg: #e6f5ec; --rosu: #b42318; --rosu-bg: #fdecea;
+  --galben-bg: #fff6dd; --portocaliu: #b45309; --portocaliu-bg: #fdf0dd;
+  --masa: #b45309; --masa-bg: #fdf0dd;
+  --raza: 12px;
+  --font-titlu: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-tema="clasic"] {
+    --bg: #10141a; --card: #171c24; --text: #e9edf3; --muted: #9aa4b2; --line: #262d38;
+    --accent: #5b9bff; --miere: #5b9bff; --miere-inchis: #4a8af0; --miere-bg: #1a2740; --pe-miere: #0b1220;
+    --verde: #4ade80; --verde-bg: #14301f; --rosu: #ff8a7a; --rosu-bg: #331714;
+    --galben-bg: #33290d; --portocaliu: #fbbf6b; --portocaliu-bg: #33240d;
+    --masa: #fbbf6b; --masa-bg: #33240d;
+  }
+}
+html[data-tema="clasic"] body { background-image: none; }
+html[data-tema="clasic"] .nav .stup,
+html[data-tema="clasic"] .marca-albina { display: none; }
+html[data-tema="clasic"] .nav a.activ { box-shadow: none; background: var(--bg); }
+html[data-tema="clasic"] .baralipita { border-top-width: 1px; border-top-color: var(--line); }
+html[data-tema="clasic"] .marca-titlu { background: none; color: var(--text); font-weight: 800; }
+html[data-tema="clasic"] .marca-sub { color: var(--muted); }
+html[data-tema="clasic"] .marca-clasa { clip-path: none; border-radius: 8px; background: var(--accent); color: #fff; }
+html[data-tema="clasic"] .tap.stare.absent { background: transparent; color: var(--muted); border-color: var(--line); }
+html[data-tema="clasic"] .tap.masa { border-style: solid; }
+html[data-tema="clasic"] .card, html[data-tema="clasic"] .plata, html[data-tema="clasic"] .rind,
+html[data-tema="clasic"] .oameni li, html[data-tema="clasic"] .tabel, html[data-tema="clasic"] .zi { box-shadow: none; }
+
+/* comutatorul de temă din subsol */
+.comutator-tema { text-align: center; font-size: .82rem; color: var(--muted); margin: 1.5rem 0 7rem; }
+.comutator-tema a { display: inline-block; padding: .6rem .5rem; color: var(--muted); }
+.comutator-tema a.activ { color: var(--text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+@media print { .comutator-tema { display: none; } }

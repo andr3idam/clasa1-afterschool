@@ -1,3 +1,7 @@
+<p class="comutator-tema">Temă:
+  <a href="<%= bp %>/tema/albinute?inapoi=<%= encodeURIComponent(aiciUrl) %>" class="<%= tema === 'albinute' ? 'activ' : '' %>">Albinuțe</a> ·
+  <a href="<%= bp %>/tema/clasic?inapoi=<%= encodeURIComponent(aiciUrl) %>" class="<%= tema === 'clasic' ? 'activ' : '' %>">Clasic</a>
+</p>
 <script src="<%= bp %>/app.js?v=<%= v %>"></script>
 <% if (typeof scripturi !== 'undefined') { %>
   <% scripturi.forEach(function (s) { %><script src="<%= bp %>/<%= s %>?v=<%= v %>"></script>

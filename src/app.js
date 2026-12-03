@@ -53,6 +53,8 @@ function versiuneStatice({ proaspat = false } = {}) {
   return _versiune;
 }
 
+const TEME = ['albinute', 'clasic'];
+
 const MARCA = { titlu: 'After School', clasa: '1C', nume: 'Albinuțe' };
 
 function createApp({ db, config, basePath = '', sessionSecret, clock = () => new Date(), secureCookie = false }) {
@@ -124,6 +126,8 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
     res.locals.titlu = '';
     res.locals.clock = clock;
     res.locals.v = versiuneStatice();
+    res.locals.tema = TEME.includes(cookies.c1tema) ? cookies.c1tema : TEME[0];
+    res.locals.aiciUrl = req.originalUrl;
     res.locals.marca = MARCA;
     next();
   });
@@ -159,6 +163,15 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
 
   /** Luna poate avea facturi (provizorii, închidere, plăți): între primaLuna din config și luna curentă. */
   ctx.lunaFacturabila = (luna) => h.eLuna(luna) && luna >= config.primaLuna && luna <= h.lunaCurenta(clock());
+
+  // tema e doar cosmetică: GET care pune un cookie și se întoarce (doar în aplicație, fără open redirect)
+  r.get('/tema/:nume', (req, res) => {
+    if (!TEME.includes(req.params.nume)) return res.status(404).send('Temă necunoscută.');
+    res.cookie('c1tema', req.params.nume, { maxAge: 365 * 24 * 3600 * 1000, sameSite: 'lax', path: '/', httpOnly: true });
+    const inapoi = String(req.query.inapoi || '');
+    const sigur = inapoi.startsWith((bp || '') + '/') && !inapoi.startsWith((bp || '') + '//') && !/[\\\r\n]/.test(inapoi);
+    res.redirect(sigur ? inapoi : (bp || '') + '/');
+  });
 
   require('./routes/auth')(r, ctx);
   require('./routes/azi')(r, ctx);

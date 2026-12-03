@@ -39,6 +39,8 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
 - **Factura lunii în curs e provizorie** (`facturi.provizoriu = 1`), recalculată la fiecare deschidere a
   ecranului, ca să se poată încasa în timpul lunii; „Închide luna" o îngheață (`provizoriu = 0`) și
   **păstrează plățile deja înregistrate**.
+- **Înregistrarea părinților are doi pași**: întâi codul clasei, abia după un cod corect apare lista copiilor.
+  Numele copiilor nu apar în niciun răspuns fără cod corect; 10 coduri greșite / 15 min / IP → 429.
 - **Resetarea lunii** (Facturi → „Resetează luna", `POST /api/reseteaza-luna`, confirmare = luna scrisă `AAAA-LL`):
   șterge plățile, facturile, închiderea, prezența și notițele zilelor din luna aceea; păstrează zilele din calendar
   (`sursa='calendar'`), copiii, conturile și celelalte luni. Scrie întâi `data/backups/reset-<luna>-<ts>.json`.
@@ -62,6 +64,9 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
   Logo-ul-imagine al clasei a fost scos: arăta pixelat și cu halou alb pe fundal întunecat.
 - **CSS/JS au versiune în URL** (`app.css?v=<hash>`, `versiuneStatice()`): fără ea, un telefon a arătat HTML nou cu
   stilul vechi din cache (butoane albastre). Orice fișier static nou inclus în pagini trebuie să primească `?v=`.
+- **Două teme**: `albinute` (implicită) și `clasic` (gri/albastru, cea dinainte). Comutator în subsolul fiecărei
+  pagini → `GET /tema/<nume>?inapoi=<cale>` pune cookie-ul `c1tema` (1 an) și se întoarce doar în aplicație.
+  Tema clasică e un bloc `html[data-tema="clasic"]` la finalul `app.css`, care suprascrie variabilele.
 - „Masă" pe Azi își schimbă și textul (`🍽 Masă` / `Fără masă`), nu doar culoarea.
 - Plăți / Raportul clasei: filtru „De încasat / Toți" (JS în `app.js`, fără JS se văd toți); buzunarul pe care
   rolul curent nu-l încasează e afișat compact (`.buzunar.info`).
@@ -126,7 +131,7 @@ src/helpers.js  formatări, `adevar()` (parser boolean pentru formulare)
 src/routes/     auth, azi, luna, facturi, plati, copii, parinte
 views/          EJS (logica de ecran; butoane ≥48px, fallback fără JS prin POST normal)
 public/app.js   dialoguri proprii: cereSuma, cereCorectie, cereConfirmare, arataRezultat
-test/           node:test (84 de teste; `securitate.test.js` = reparațiile din 2026-12-03)
+test/           node:test (95 de teste; `securitate.test.js` = reparațiile din 2026-12-03)
 scripts/        operațiuni pe container: reset parolă, adaugă copii, stare, șterge plăți, verificări
 ```
 
@@ -147,7 +152,7 @@ v3 `plati.categorie`, v4 `zile.descriere`+`zile.sursa`, v5 `facturi.provizoriu`,
 npm install
 cp config/config.example.json config/config.json     # tarife, cod de clasă, cont învățătoare
 SESSION_SECRET=dev BASE_PATH='' PORT=8099 DB_PATH=./data/clasa1.db npm start
-npm test                                             # 84 de teste, node:test
+npm test                                             # 95 de teste, node:test
 ```
 
 `config/local.json` și `config/config.json` sunt în `.gitignore` — **nu le urca în git** (conțin codul
