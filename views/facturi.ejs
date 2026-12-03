@@ -65,9 +65,9 @@
   <div class="actiuni">
     <% if (stare.inchisa) { %>
       <a class="btn sec" href="<%= bp %>/facturi/print?luna=<%= stare.luna %>">Printează raportul</a>
-      <button class="btn ghost" data-actiune="redeschide" data-luna="<%= stare.luna %>">Redeschide luna</button>
+      <button class="btn ghost" data-actiune="redeschide" data-luna="<%= stare.luna %>" data-plati="<%= platiLuna %>">Redeschide luna</button>
     <% } else { %>
-      <button class="btn mare" data-actiune="inchide" data-luna="<%= stare.luna %>" data-nenotate="<%= stare.zileNenotate ? stare.zileNenotate.length : 0 %>">Închide luna</button>
+      <button class="btn mare" data-actiune="inchide" data-luna="<%= stare.luna %>" data-nenotate="<%= stare.zileNenotate ? stare.zileNenotate.length : 0 %>" data-ramase="<%= zileRamase %>">Închide luna</button>
       <a class="btn sec" href="<%= bp %>/facturi/print?luna=<%= stare.luna %>">Vezi raportul</a>
     <% } %>
   </div>
@@ -94,26 +94,36 @@
       const actiune = b.dataset.actiune;
       const luna = b.dataset.luna;
       const zileNenotate = Number(b.dataset.nenotate || 0);
+      const zileRamase = Number(b.dataset.ramase || 0);
       if (actiune === 'inchide') {
+        const avertizari = [];
+        if (zileRamase) {
+          avertizari.push('Luna nu s-a terminat: mai sunt ' + zileRamase + (zileRamase === 1 ? ' zi' : ' zile') +
+            ' de program. Ele NU vor fi facturate.');
+        }
+        if (zileNenotate) avertizari.push(zileNenotate + ' zile cu program nu au nicio notare — se consideră toți prezenți.');
         const da = await c1.cereConfirmare({
-          titlu: 'Închizi luna ' + luna + '?',
-          detaliu: zileNenotate
-            ? 'Sumele devin finale. Atenție: ' + zileNenotate + ' zile cu program nu au nicio notare — se consideră toți prezenți.'
-            : 'Sumele devin finale și zilele lunii nu se mai pot edita.',
-          etichetaButon: 'Închide luna',
+          titlu: zileRamase ? 'Închizi luna mai devreme?' : 'Închizi luna ' + luna + '?',
+          detaliu: (avertizari.length ? avertizari.join(' ') + ' ' : '') +
+            'Sumele devin finale (le poți redeschide din același ecran).',
+          etichetaButon: zileRamase ? 'Închide oricum' : 'Închide luna',
           periculos: true,
         });
         if (!da) return;
         b.disabled = true;
         try {
-          const j = await post('/api/inchide-luna', { luna });
+          const j = await post('/api/inchide-luna', { luna, confirmaZileRamase: zileRamase ? 1 : 0 });
           spune('Luna e închisă. Total: ' + j.totaluri.total.toFixed(2) + ' lei.' + (j.zileNenotate && j.zileNenotate.length ? ' Atenție: ' + j.zileNenotate.length + ' zile fără notare.' : ''), 'verde');
           setTimeout(function () { location.reload(); }, 1200);
         } catch (e) { b.disabled = false; spune('Nu s-a putut închide: ' + e.message, 'rosu'); }
       } else {
+        const plati = Number(b.dataset.plati || 0);
         const da = await c1.cereConfirmare({
           titlu: 'Redeschizi luna ' + luna + '?',
-          detaliu: 'Facturile neplătite se regenerează din datele actuale.',
+          detaliu: 'Zilele se pot corecta din nou, iar sumele se recalculează din prezență.' +
+            (plati === 1 ? ' Plata înregistrată rămâne și se scade din noile sume.'
+              : plati > 1 ? ' Cele ' + plati + ' plăți înregistrate rămân și se scad din noile sume.' : '') +
+            ' Închide luna din nou ca să le îngheți.',
           etichetaButon: 'Redeschide',
         });
         if (!da) return;

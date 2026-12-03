@@ -34,6 +34,8 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
 - **Implicit = prezent, fără masă.** Un rând lipsă din `prezenta` înseamnă „valoarea implicită", nu „necunoscut".
 - **Zi liberă din calendar = netaxată și blocată**; se deblochează explicit din `/azi` („Am ținut program azi").
   Importul calendarului nu trece niciodată peste o zi notată manual.
+- **Închiderea lunii curente înainte de final cere confirmare**: API-ul răspunde 409 `zile-ramase` (cu
+  numărul zilelor de program rămase) până nu primește `confirmaZileRamase=1`; dialogul arată numărul înainte.
 - **Factura lunii în curs e provizorie** (`facturi.provizoriu = 1`), recalculată la fiecare deschidere a
   ecranului, ca să se poată încasa în timpul lunii; „Închide luna" o îngheață (`provizoriu = 0`) și
   **păstrează plățile deja înregistrate**.
@@ -103,7 +105,7 @@ src/helpers.js  formatări, `adevar()` (parser boolean pentru formulare)
 src/routes/     auth, azi, luna, facturi, plati, copii, parinte
 views/          EJS (logica de ecran; butoane ≥48px, fallback fără JS prin POST normal)
 public/app.js   dialoguri proprii: cereSuma, cereCorectie, cereConfirmare, arataRezultat
-test/           node:test (65 de teste; `securitate.test.js` = reparațiile din 2026-12-03)
+test/           node:test (73 de teste; `securitate.test.js` = reparațiile din 2026-12-03)
 scripts/        operațiuni pe container: reset parolă, adaugă copii, stare, șterge plăți, verificări
 ```
 
@@ -124,7 +126,7 @@ v3 `plati.categorie`, v4 `zile.descriere`+`zile.sursa`, v5 `facturi.provizoriu`,
 npm install
 cp config/config.example.json config/config.json     # tarife, cod de clasă, cont învățătoare
 SESSION_SECRET=dev BASE_PATH='' PORT=8099 DB_PATH=./data/clasa1.db npm start
-npm test                                             # 65 de teste, node:test
+npm test                                             # 73 de teste, node:test
 ```
 
 `config/local.json` și `config/config.json` sunt în `.gitignore` — **nu le urca în git** (conțin codul
@@ -148,8 +150,9 @@ Verificări pe o copie a bazei de producție (nu ating producția):
    (a fost un bug real la „Toți absenți").
 4. **Sumele: acceptă `1.234,5`**, nu doar `1234.5` (`c1.sumaDinText`), și respinge vizibil sumele peste rest
    (nu doar cu 400 în consolă).
-5. **Luna închisă e înghețată**; redeschiderea e refuzată dacă există plăți. De aceea ștergerea plăților de
-   probă se face cu `scripts/sterge-plati.js` (scrie o urmă JSON în `data/backups/` înainte de ștergere).
+5. **Luna închisă e înghețată**, dar se poate redeschide **și cu plăți**: facturile nu se șterg (plățile sunt
+   legate de `factura_id`), redevin provizorii și se recalculează; re-închiderea le îngheață cu aceleași id-uri.
+   Ștergerea plăților de probă se face cu `scripts/sterge-plati.js` (urmă JSON în `data/backups/`).
 6. **O lună fără notări facturează toți copiii** pentru toate zilele de program (implicit = prezent).
    Ecranul `/facturi` avertizează câte zile n-au notare înainte de închidere — citește avertizarea.
 7. **Deploy la distanță doar ca membru `docker`** (`dam@192.168.1.12`), nu se editează
@@ -161,7 +164,7 @@ Verificări pe o copie a bazei de producție (nu ating producția):
 
 - **Aprilie 2026**: a fost închisă din greșeală în timpul testelor (14 facturi, ~15.464 lei, pentru o lună
   dinaintea clasei) și are plăți de probă pe ea. Se curăță la cererea învățătoarei: șterge plățile lunii,
-  șterge facturile lunii, setează `luni.inchisa = 0` (altfel redeschiderea e refuzată pentru că are plăți).
+  șterge facturile lunii, setează `luni.inchisa = 0`.
 - **Conturile părinților**: există doar contul colectorului; restul familiilor se creează din `/copii`
   când învățătoarea vrea.
 - **Copilul „Test"** din listă (creat la verificări) — de dezactivat dacă nu-l folosește.

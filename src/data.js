@@ -167,6 +167,13 @@ function zileLuniiPentruCalcul(db, luna, acum = new Date()) {
   return { incluse, nenotate, libere };
 }
 
+/** Zilele de program din luna curentă care urmează după azi (pentru confirmarea închiderii). */
+function zileRamase(db, luna, acum = new Date()) {
+  const azi = h.aziISO(acum);
+  if (luna !== azi.slice(0, 7)) return [];
+  return h.zileleLunii(luna).filter((z) => z > azi && scoalaImplicita(db, z) === 1);
+}
+
 function platiFactura(db, facturaId) {
   return db
     .prepare(
@@ -386,25 +393,29 @@ function inchideLuna(db, cfg, luna, userId, acum = new Date()) {
   return { deja: false, stare: stareLuna(db, cfg, luna, acum) };
 }
 
-/** Redeschide luna doar dacă nu s-a înregistrat nicio plată. */
+/**
+ * Redeschide luna, și cu plăți: facturile NU se șterg (plățile sunt legate de ele), ci redevin
+ * provizorii și se recalculează din prezență; „Închide luna" le îngheață din nou cu aceleași id-uri.
+ */
 function redeschideLuna(db, luna) {
-  const cuPlati = db
+  const l = db.prepare('SELECT inchisa FROM luni WHERE luna = ?').get(luna);
+  if (!l || !l.inchisa) return { ok: false, motiv: 'luna nu e închisă' };
+  const plati = db
     .prepare(
       `SELECT COUNT(*) AS n FROM plati p JOIN facturi f ON f.id = p.factura_id WHERE f.luna = ?`
     )
     .get(luna).n;
-  if (cuPlati > 0) return { ok: false, motiv: 'există plăți înregistrate' };
   const tx = db.transaction(() => {
-    db.prepare('DELETE FROM facturi WHERE luna = ?').run(luna);
+    db.prepare('UPDATE facturi SET provizoriu = 1 WHERE luna = ?').run(luna);
     db.prepare('UPDATE luni SET inchisa = 0, inchisa_la = NULL, inchisa_de = NULL WHERE luna = ?').run(luna);
   });
   tx();
-  return { ok: true };
+  return { ok: true, plati };
 }
 
 module.exports = {
   listaCopii, ziInfo, scoalaImplicita, mapaPrezenta, citesteZi, scrieZi, seteazaZi, seteazaMeniu,
   aplicaCalendar, calendarCuStare,
   zileLuniiPentruCalcul, stareLuna, randuriLuniiDeschise, asiguraFacturiProvizorii,
-  inchideLuna, redeschideLuna, platiFactura, totaluri,
+  inchideLuna, redeschideLuna, platiFactura, totaluri, zileRamase,
 };

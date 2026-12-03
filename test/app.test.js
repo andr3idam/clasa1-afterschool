@@ -133,12 +133,12 @@ test('închidere lună: total corect, idempotentă, blocare editare', async () =
   await agent.post('/api/azi').set('x-csrf-token', csrf).send({ data: '2026-12-02', copilId: 1, camp: 'prezent', valoare: 0 });
   await agent.post('/api/azi').set('x-csrf-token', csrf).send({ data: '2026-12-03', copilId: 1, camp: 'comanda', valoare: 1 });
 
-  const inchide = await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  const inchide = await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12', confirmaZileRamase: 1 });
   assert.strictEqual(inchide.status, 200);
   // 1 decembrie e zi liberă (Ziua Națională) → rămân 2 și 3 decembrie: o absență + o masă
   assert.strictEqual(inchide.body.totaluri.total, 50);
 
-  const dinou = await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  const dinou = await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12', confirmaZileRamase: 1 });
   assert.strictEqual(dinou.body.deja, true);
 
   // facturile închise se citesc corect în UI (mapare snake_case → camelCase)
@@ -163,7 +163,7 @@ test('plăți: cash parțial, depășire respinsă, părinte nu poate marca cash
   });
   const agent = request.agent(app);
   const { csrf } = await loginInvatatoare(agent);
-  await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12', confirmaZileRamase: 1 });
   const factura = db.prepare("SELECT * FROM facturi WHERE luna = '2026-12'").get();
   assert.strictEqual(factura.total, 60); // 2 zile de curs (1 decembrie e liberă) × 30
 
@@ -194,15 +194,16 @@ test('plăți: cash parțial, depășire respinsă, părinte nu poate marca cash
   assert.strictEqual(cashParinte.status, 403);
 });
 
-test('redeschiderea lunii e refuzată când există plăți', async () => {
+test('redeschiderea lunii e permisă și cu plăți; plata rămâne', async () => {
   const { db, app } = await construieste({ copii: ['Ana'] });
   const agent = request.agent(app);
   const { csrf } = await loginInvatatoare(agent);
-  await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12', confirmaZileRamase: 1 });
   const f = db.prepare("SELECT * FROM facturi WHERE luna = '2026-12'").get();
   await agent.post('/api/plata').set('x-csrf-token', csrf).send({ facturaId: f.id, suma: 10, metoda: 'cash' });
   const r = await agent.post('/api/redeschide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
-  assert.strictEqual(r.status, 409);
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM plati WHERE factura_id = ?').get(f.id).n, 1);
 });
 
 test('părintele vede doar copilul lui; colectorul vede clasa', async () => {
@@ -358,7 +359,7 @@ test('totalul e separat: cash pe afterschool nu acoperă masa și invers', async
 
   // 1 decembrie e liberă (Ziua Națională) → 2 zile de curs (2 și 3) și o masă
   await agent.post('/api/azi').set('x-csrf-token', csrf).send({ data: '2026-12-03', copilId: 1, camp: 'comanda', valoare: 1 });
-  await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12', confirmaZileRamase: 1 });
   const f = db.prepare("SELECT * FROM facturi WHERE luna = '2026-12'").get();
   assert.strictEqual(f.total_afterschool, 60);
   assert.strictEqual(f.total_mancare, 20);
@@ -389,7 +390,7 @@ test('colectorul marchează transfer doar pe masa și ecranul arată ambele buzu
   const inv = request.agent(app);
   const { csrf } = await loginInvatatoare(inv);
   await inv.post('/api/azi').set('x-csrf-token', csrf).send({ data: '2026-12-03', copilId: 1, camp: 'comanda', valoare: 1 });
-  await inv.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  await inv.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12', confirmaZileRamase: 1 });
   const f = db.prepare("SELECT * FROM facturi WHERE luna = '2026-12'").get();
 
   const col = request.agent(app);
@@ -441,7 +442,7 @@ test('ecranul de plăți al învățătoarei: cash doar pe afterschool, masa e p
   const agent = request.agent(app);
   const { csrf } = await loginInvatatoare(agent);
   await agent.post('/api/azi').set('x-csrf-token', csrf).send({ data: '2026-12-03', copilId: 1, camp: 'comanda', valoare: 1 });
-  await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12', confirmaZileRamase: 1 });
 
   const pagina = await agent.get('/plati?luna=2026-12');
   assert.strictEqual(pagina.status, 200);
@@ -508,7 +509,7 @@ test('ziua liberă marcată manual, apoi ziua de program: comutarea merge', asyn
   assert.ok(stare.text.includes('30,00')); // doar 2 decembrie rămâne taxabilă
   const f0 = db.prepare('SELECT COUNT(*) AS n FROM facturi').get();
   assert.strictEqual(f0.n, 0);
-  await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12', confirmaZileRamase: 1 });
   const factura = db.prepare("SELECT * FROM facturi WHERE luna = '2026-12'").get();
   assert.strictEqual(factura.zile_prezente, 1);
   assert.strictEqual(factura.total, 30);
@@ -540,7 +541,7 @@ test('ziua liberă din calendarul școlar: blocată, netaxată, deblocabilă', a
 
   // 24 decembrie e deblocată și are masă; 1 decembrie rămâne liberă → se calculează doar
   // zilele de până azi din luna curentă (2 și 3 decembrie) = 60 lei, fără porții
-  const inchis = await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  const inchis = await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12', confirmaZileRamase: 1 });
   assert.strictEqual(inchis.body.totaluri.total, 60);
   const zi24 = db.prepare("SELECT * FROM zile WHERE data = '2026-12-24'").get();
   assert.strictEqual(zi24.scoala, 1);
@@ -634,7 +635,7 @@ test('colectorul poate marca banii primiți pe masă și înainte de închiderea
   assert.strictEqual(t.body.restMasa, 25);
 
   // închiderea lunii nu pierde plata și îngheață factura
-  const inchis = await inv.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  const inchis = await inv.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12', confirmaZileRamase: 1 });
   assert.strictEqual(inchis.status, 200);
   const dupa = db.prepare("SELECT * FROM facturi WHERE luna = '2026-12'").get();
   assert.strictEqual(dupa.provizoriu, 0);
@@ -651,7 +652,7 @@ test('corecție: se scoate o sumă introdusă greșit, doar pe buzunarul propriu
   });
   const inv = request.agent(app);
   const { csrf } = await loginInvatatoare(inv);
-  await inv.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  await inv.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12', confirmaZileRamase: 1 });
   const f = db.prepare("SELECT * FROM facturi WHERE luna = '2026-12'").get();
 
   // încasează 60, apoi observă că a greșit și scoate 20

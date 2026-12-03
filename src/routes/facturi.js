@@ -15,6 +15,8 @@ module.exports = function (r, ctx) {
       numeLuna: h.numeLuna(luna),
       vecina: { trecut: h.vecinaLuna(luna, -1), viitor: h.vecinaLuna(luna, 1) },
       lunaCurenta: h.lunaCurenta(ctx.clock()),
+      zileRamase: d.zileRamase(db, luna, ctx.clock()).length,
+      platiLuna: stare.randuri.reduce((n, r) => n + ((r.plati && r.plati.length) || 0), 0),
     });
   });
 
@@ -33,6 +35,10 @@ module.exports = function (r, ctx) {
         eroare: `se pot închide doar lunile de la ${h.numeLuna(config.primaLuna)} până la luna curentă`,
       });
     }
+    const ramase = d.zileRamase(db, luna, ctx.clock());
+    if (ramase.length && !h.adevar(req.body.confirmaZileRamase)) {
+      return res.status(409).json({ ok: false, eroare: 'zile-ramase', zileRamase: ramase.length });
+    }
     const rez = d.inchideLuna(db, config, luna, req.user.id, ctx.clock());
     res.json({ ok: true, deja: rez.deja, totaluri: rez.stare.totaluri, zileNenotate: rez.stare.zileNenotate });
   });
@@ -42,7 +48,7 @@ module.exports = function (r, ctx) {
     if (!h.eLuna(luna)) return res.status(400).json({ ok: false, eroare: 'lună invalidă' });
     const rez = d.redeschideLuna(db, luna);
     if (!rez.ok) return res.status(409).json({ ok: false, eroare: rez.motiv });
-    res.json({ ok: true });
+    res.json({ ok: true, plati: rez.plati });
   });
 
   // compat: /api/plati listă rapidă pentru ecranul de plăți
