@@ -413,7 +413,53 @@ function redeschideLuna(db, luna) {
   return { ok: true, plati };
 }
 
+/**
+ * Șterge tot ce ține de o lună: plăți, facturi, starea de închidere, prezența și notițele zilelor
+ * (meniu, „zi liberă", deblocări). Rămân: zilele din calendarul școlar, copiii, conturile, alte luni.
+ * Înainte de ștergere scrie o copie JSON în `<dir bază>/backups/` (nu și pentru baza în memorie).
+ */
+function reseteazaLuna(db, luna, userId) {
+  const tipar = luna + '-%';
+  const dinLuna = {
+    plati: db
+      .prepare('SELECT p.* FROM plati p JOIN facturi f ON f.id = p.factura_id WHERE f.luna = ?')
+      .all(luna),
+    facturi: db.prepare('SELECT * FROM facturi WHERE luna = ?').all(luna),
+    luni: db.prepare('SELECT * FROM luni WHERE luna = ?').all(luna),
+    prezenta: db.prepare('SELECT * FROM prezenta WHERE data LIKE ?').all(tipar),
+    zile: db.prepare("SELECT * FROM zile WHERE data LIKE ? AND COALESCE(sursa, '') <> 'calendar'").all(tipar),
+  };
+
+  let copie = null;
+  const fisierDb = db.name && db.name !== ':memory:' ? db.name : null;
+  if (fisierDb) {
+    const fs = require('fs');
+    const path = require('path');
+    const dir = path.join(path.dirname(fisierDb), 'backups');
+    fs.mkdirSync(dir, { recursive: true });
+    copie = `reset-${luna}-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+    fs.writeFileSync(
+      path.join(dir, copie),
+      JSON.stringify({ luna, resetata_la: new Date().toISOString(), resetata_de: userId || null, ...dinLuna }, null, 1)
+    );
+  }
+
+  const tx = db.transaction(() => {
+    db.prepare('DELETE FROM plati WHERE factura_id IN (SELECT id FROM facturi WHERE luna = ?)').run(luna);
+    db.prepare('DELETE FROM facturi WHERE luna = ?').run(luna);
+    db.prepare('DELETE FROM luni WHERE luna = ?').run(luna);
+    db.prepare('DELETE FROM prezenta WHERE data LIKE ?').run(tipar);
+    db.prepare("DELETE FROM zile WHERE data LIKE ? AND COALESCE(sursa, '') <> 'calendar'").run(tipar);
+  });
+  tx();
+
+  const sterse = {};
+  for (const [k, v] of Object.entries(dinLuna)) sterse[k] = v.length;
+  return { sterse, copie };
+}
+
 module.exports = {
+  reseteazaLuna,
   listaCopii, ziInfo, scoalaImplicita, mapaPrezenta, citesteZi, scrieZi, seteazaZi, seteazaMeniu,
   aplicaCalendar, calendarCuStare,
   zileLuniiPentruCalcul, stareLuna, randuriLuniiDeschise, asiguraFacturiProvizorii,

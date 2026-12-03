@@ -72,6 +72,13 @@
     <% } %>
   </div>
 
+  <details class="zona-pericol">
+    <summary>Resetează luna</summary>
+    <p class="mic">Șterge tot din <%= numeLuna %>: prezența, mesele, meniurile, facturile și plățile. Calendarul școlar,
+      copiii și conturile rămân. Se păstrează o copie a datelor șterse pe server.</p>
+    <button class="btn rosu" data-actiune="reseteaza" data-luna="<%= stare.luna %>">Șterge toate datele lunii</button>
+  </details>
+
   <div id="banner" class="banner ascuns"></div>
 </main>
 <script>
@@ -116,6 +123,22 @@
           spune('Luna e închisă. Total: ' + j.totaluri.total.toFixed(2) + ' lei.' + (j.zileNenotate && j.zileNenotate.length ? ' Atenție: ' + j.zileNenotate.length + ' zile fără notare.' : ''), 'verde');
           setTimeout(function () { location.reload(); }, 1200);
         } catch (e) { b.disabled = false; spune('Nu s-a putut închide: ' + e.message, 'rosu'); }
+      } else if (actiune === 'reseteaza') {
+        const scris = await c1.cereConfirmare({
+          titlu: 'Ștergi toate datele din ' + luna + '?',
+          detaliu: 'Prezența, mesele, meniurile, facturile și plățile lunii dispar din aplicație. Nu se poate anula din aplicație.',
+          etichetaButon: 'Șterge luna',
+          periculos: true,
+          scrie: luna,
+        });
+        if (!scris) return;
+        b.disabled = true;
+        try {
+          const j = await post('/api/reseteaza-luna', { luna, confirmare: scris });
+          const s = j.sterse;
+          spune('Luna a fost resetată: ' + s.prezenta + ' notări, ' + s.facturi + ' facturi, ' + s.plati + ' plăți șterse.', 'verde');
+          setTimeout(function () { location.reload(); }, 1500);
+        } catch (e) { b.disabled = false; spune('Nu s-a putut reseta: ' + e.message, 'rosu'); }
       } else {
         const plati = Number(b.dataset.plati || 0);
         const da = await c1.cereConfirmare({

@@ -51,6 +51,18 @@ module.exports = function (r, ctx) {
     res.json({ ok: true, plati: rez.plati });
   });
 
+  // Resetează luna: șterge tot ce ține de ea. Confirmarea = luna scrisă de mână (AAAA-LL).
+  r.post('/api/reseteaza-luna', ctx.cereInvatatoare, (req, res) => {
+    const luna = req.body && req.body.luna;
+    if (!h.eLuna(luna)) return res.status(400).json({ ok: false, eroare: 'lună invalidă' });
+    if (String((req.body && req.body.confirmare) || '').trim() !== luna) {
+      return res.status(400).json({ ok: false, eroare: `scrie ${luna} ca să confirmi` });
+    }
+    const rez = d.reseteazaLuna(db, luna, req.user.id);
+    console.log(`[clasa1] luna ${luna} resetată de ${req.user.nume_utilizator}:`, JSON.stringify(rez.sterse), rez.copie || '');
+    res.json({ ok: true, ...rez });
+  });
+
   // compat: /api/plati listă rapidă pentru ecranul de plăți
   r.get('/api/stare-luna', ctx.cereInvatatoare, (req, res) => {
     const luna = h.eLuna(req.query.luna) ? req.query.luna : h.lunaCurenta(ctx.clock());

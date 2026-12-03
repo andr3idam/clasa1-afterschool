@@ -39,6 +39,9 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
 - **Factura lunii în curs e provizorie** (`facturi.provizoriu = 1`), recalculată la fiecare deschidere a
   ecranului, ca să se poată încasa în timpul lunii; „Închide luna" o îngheață (`provizoriu = 0`) și
   **păstrează plățile deja înregistrate**.
+- **Resetarea lunii** (Facturi → „Resetează luna", `POST /api/reseteaza-luna`, confirmare = luna scrisă `AAAA-LL`):
+  șterge plățile, facturile, închiderea, prezența și notițele zilelor din luna aceea; păstrează zilele din calendar
+  (`sursa='calendar'`), copiii, conturile și celelalte luni. Scrie întâi `data/backups/reset-<luna>-<ts>.json`.
 - **Corecțiile** nu editează istoricul: se adaugă o linie **negativă** cu motiv obligatoriu, cel mult cât
   s-a încasat pe buzunarul respectiv, fiecare rol doar pe buzunarul lui.
 - Tarifele stau în configurație, nu în UI: `tarifAfterschoolZi`, `pretMasaZi`.
@@ -96,6 +99,8 @@ După publicare, verifică: `curl -s https://myflix.go.ro/clasa1/healthz` → `{
   se pierde, se resetează în container: `docker exec -w /app -e NODE_PATH=/app/node_modules clasa1 node /tmp/reset-parola.js`
   (scriptul e `scripts/reset-parola.js`, trebuie copiat în container; întoarce o parolă temporară, iar
   aplicația cere schimbarea ei la prima intrare).
+- Administratori: orice cont cu rol `invatatoare` are drepturi depline (ex. `andrei`). Se creează cu
+  `scripts/adauga-admin.js` (în container, `-e UTILIZATOR=andrei -e NUME=Andrei`); primește parolă temporară.
 - Părinții: un cont per familie, pe **numele de familie** al copilului (`popescu`, `ionescu`, …). Conturile se
   creează din `/copii` (sau prin autoînregistrare cu codul clasei + aprobare).
 - Părintele colector: un singur cont cu `utilizatori.colector = 1`, desemnat din `/copii`.
@@ -118,7 +123,7 @@ src/helpers.js  formatări, `adevar()` (parser boolean pentru formulare)
 src/routes/     auth, azi, luna, facturi, plati, copii, parinte
 views/          EJS (logica de ecran; butoane ≥48px, fallback fără JS prin POST normal)
 public/app.js   dialoguri proprii: cereSuma, cereCorectie, cereConfirmare, arataRezultat
-test/           node:test (73 de teste; `securitate.test.js` = reparațiile din 2026-12-03)
+test/           node:test (80 de teste; `securitate.test.js` = reparațiile din 2026-12-03)
 scripts/        operațiuni pe container: reset parolă, adaugă copii, stare, șterge plăți, verificări
 ```
 
@@ -139,7 +144,7 @@ v3 `plati.categorie`, v4 `zile.descriere`+`zile.sursa`, v5 `facturi.provizoriu`,
 npm install
 cp config/config.example.json config/config.json     # tarife, cod de clasă, cont învățătoare
 SESSION_SECRET=dev BASE_PATH='' PORT=8099 DB_PATH=./data/clasa1.db npm start
-npm test                                             # 73 de teste, node:test
+npm test                                             # 80 de teste, node:test
 ```
 
 `config/local.json` și `config/config.json` sunt în `.gitignore` — **nu le urca în git** (conțin codul

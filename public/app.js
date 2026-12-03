@@ -192,6 +192,8 @@ window.c1 = (function () {
           '<form method="dialog">' +
           '  <h2 class="dlg-titlu"></h2>' +
           '  <p class="mic dlg-detaliu"></p>' +
+          '  <label class="dlg-scrie-l" hidden><span class="dlg-scrie-t"></span>' +
+          '    <input type="text" class="dlg-scrie" autocomplete="off" autocapitalize="none" inputmode="numeric"></label>' +
           '  <div class="dialog-butoane">' +
           '    <button type="button" class="btn ghost dlg-nu">Renunță</button>' +
           '    <button type="button" class="btn dlg-da"></button>' +
@@ -204,13 +206,29 @@ window.c1 = (function () {
       dlg.querySelector('.dlg-detaliu').textContent = o.detaliu || '';
       dlg.querySelector('.dlg-da').textContent = o.etichetaButon || 'Da';
       dlg.querySelector('.dlg-da').className = 'btn dlg-da' + (o.periculos ? ' rosu' : '');
+      // confirmare scrisă (pentru ștergeri): butonul se activează doar când textul e exact `o.scrie`
+      const camp = dlg.querySelector('.dlg-scrie');
+      const eticheta = dlg.querySelector('.dlg-scrie-l');
+      const da = dlg.querySelector('.dlg-da');
+      eticheta.hidden = !o.scrie;
+      camp.value = '';
+      camp.oninput = null;
+      da.disabled = false;
+      if (o.scrie) {
+        dlg.querySelector('.dlg-scrie-t').textContent = 'Scrie ' + o.scrie + ' ca să confirmi';
+        da.disabled = true;
+        camp.oninput = function () { da.disabled = camp.value.trim() !== o.scrie; };
+      }
       function termina(v) {
         if (gata) return;
         gata = true;
         try { dlg.close(); } catch (e) { /* deja închis */ }
         resolve(v);
       }
-      dlg.querySelector('.dlg-da').onclick = function () { termina(true); };
+      dlg.querySelector('.dlg-da').onclick = function () {
+        if (o.scrie && camp.value.trim() !== o.scrie) return;
+        termina(o.scrie ? camp.value.trim() : true);
+      };
       dlg.querySelector('.dlg-nu').onclick = function () { termina(false); };
       dlg.oncancel = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); termina(false); };
       if (typeof dlg.showModal === 'function') dlg.showModal();
