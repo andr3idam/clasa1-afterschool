@@ -189,6 +189,26 @@ form.meniu input { margin: 0; background: var(--card); }
 .zi.notata { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .zi.azi { outline: 2px solid var(--accent); outline-offset: -2px; }
 .zi .por { font-size: .65rem; font-weight: 700; color: var(--portocaliu); }
+.zi.vacanta { background: var(--galben-bg); border-color: transparent; border-style: solid; color: var(--portocaliu); }
+.zi.weekend { opacity: .7; }
+.zi .insigna {
+  position: absolute; top: 2px; right: 4px;
+  font-size: .55rem; font-weight: 700; color: var(--portocaliu);
+}
+.ch.vacanta { background: var(--galben-bg); border-color: transparent; }
+.ch.weekend { opacity: .6; }
+.eticheta-vacanta {
+  font-size: .7rem; background: var(--galben-bg); color: var(--portocaliu);
+  padding: .05rem .35rem; border-radius: 6px; font-weight: 700;
+}
+.calendar-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
+.calendar-lista li {
+  display: flex; justify-content: space-between; align-items: baseline; gap: .5rem;
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .55rem .7rem;
+}
+.calendar-lista li .nume { font-weight: 600; font-size: .92rem; }
+.calendar-lista li.modificata { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.actiune-banner { margin-top: .4rem; }
 .legend { font-size: .78rem; color: var(--muted); }
 .ch { display: inline-block; width: .7rem; height: .7rem; border-radius: 3px; border: 1px solid var(--line); background: var(--card); vertical-align: -1px; }
 .ch.libera { border-style: dashed; background: none; }

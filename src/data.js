@@ -2,6 +2,7 @@
 
 const { calculeazaFactura, platitTotal, rest, rot, resturi } = require('./calc');
 const h = require('./helpers');
+const cal = require('./calendar');
 
 function listaCopii(db, { doarActivi = true } = {}) {
   const sql = doarActivi
@@ -10,15 +11,33 @@ function listaCopii(db, { doarActivi = true } = {}) {
   return db.prepare(sql).all();
 }
 
-/** Ziua: scoala implicit (luni-vineri), meniu, dacă a fost notată explicit. */
+/** Ziua: scoala (ține program?) + meniu + descrierea din calendar, dacă există. */
 function ziInfo(db, data) {
   const z = db.prepare('SELECT * FROM zile WHERE data = ?').get(data);
+  const dinCalendar = cal.zileNelucratoare(cal.anScolarPentru(data) || '') ;
+  const c = dinCalendar.get(data) || null;
   return {
     data,
-    scoala: z ? z.scoala : h.scoalaImplicit(data),
+    scoala: z ? z.scoala : scoalaImplicita(db, data),
     meniu: z ? z.meniu || '' : '',
     notata: !!z,
+    descriere: z && z.descriere ? z.descriere : c ? c.nume : null,
+    sursa: z ? z.sursa || null : c ? 'calendar' : null,
+    blocata: !!(z ? z.sursa === 'calendar' : c),
+    weekend: h.ziSaptamana(data) === 0 || h.ziSaptamana(data) === 6,
   };
+}
+
+/**
+ * Ține clasa program în ziua respectivă?
+ * Ordinea: notarea învățătoarei → calendarul școlar → weekend → luni–vineri.
+ */
+function scoalaImplicita(db, data) {
+  const z = db.prepare('SELECT scoala FROM zile WHERE data = ?').get(data);
+  if (z) return z.scoala;
+  const an = cal.anScolarPentru(data);
+  if (an && cal.zileNelucratoare(an).has(data)) return 0;
+  return h.scoalaImplicit(data);
 }
 
 function mapaPrezenta(db, data) {
@@ -40,23 +59,89 @@ function scrieZi(db, copilId, data, { prezent, comanda }) {
   ).run(copilId, data, prezent ? 1 : 0, comanda ? 1 : 0);
 }
 
-function seteazaZi(db, data, camp, valoare, userId) {
+/**
+ * Scrie ziua. `sursa` = 'manual' implicit (decizia învățătoarei); 'calendar' doar la import.
+ */
+function seteazaZi(db, data, { scoala, sursa, descriere, meniu } = {}, userId) {
   const info = ziInfo(db, data);
-  const nou = { scoala: info.scoala, meniu: info.meniu };
-  if (camp === 'scoala') nou.scoala = valoare ? 1 : 0;
+  const nou = {
+    scoala: scoala === undefined ? info.scoala : scoala ? 1 : 0,
+    meniu: meniu === undefined ? info.meniu : meniu || null,
+    descriere: descriere === undefined ? info.descriere : descriere || null,
+    sursa: sursa === undefined ? 'manual' : sursa,
+  };
   db.prepare(
-    `INSERT INTO zile(data, scoala, meniu, notat_de, notat_la) VALUES(?,?,?,?,?)
+    `INSERT INTO zile(data, scoala, meniu, descriere, sursa, notat_de, notat_la) VALUES(?,?,?,?,?,?,?)
      ON CONFLICT(data) DO UPDATE SET scoala = excluded.scoala, meniu = excluded.meniu,
+       descriere = excluded.descriere, sursa = excluded.sursa,
        notat_de = excluded.notat_de, notat_la = excluded.notat_la`
-  ).run(data, nou.scoala ? 1 : 0, nou.meniu || null, userId || null, new Date().toISOString());
+  ).run(data, nou.scoala, nou.meniu, nou.descriere, nou.sursa, userId || null, new Date().toISOString());
 }
 
 function seteazaMeniu(db, data, meniu, userId) {
   const info = ziInfo(db, data);
   db.prepare(
-    `INSERT INTO zile(data, scoala, meniu, notat_de, notat_la) VALUES(?,?,?,?,?)
+    `INSERT INTO zile(data, scoala, meniu, descriere, sursa, notat_de, notat_la) VALUES(?,?,?,?,?,?,?)
      ON CONFLICT(data) DO UPDATE SET meniu = excluded.meniu, notat_de = excluded.notat_de, notat_la = excluded.notat_la`
-  ).run(data, info.scoala ? 1 : 0, meniu || null, userId || null, new Date().toISOString());
+  ).run(
+    data,
+    info.scoala ? 1 : 0,
+    meniu || null,
+    info.descriere || null,
+    info.sursa || null,
+    userId || null,
+    new Date().toISOString()
+  );
+}
+
+/**
+ * Importă calendarul școlar: adaugă zilele fără cursuri care nu au nicio notare și
+ * reîmprospătează descrierile pentru cele venite din calendar. Nu atinge niciodată
+ * o zi pe care învățătoarea a notat-o manual — acelea se raportează ca „sărite".
+ */
+function aplicaCalendar(db, acum = new Date()) {
+  const an = cal.anScolarPentru(h.aziISO(acum)) || '2026-2027';
+  const zile = cal.zileNelucratoare(an);
+  const citeste = db.prepare('SELECT * FROM zile WHERE data = ?');
+  const insereaza = db.prepare(
+    `INSERT INTO zile(data, scoala, meniu, descriere, sursa, notat_de, notat_la) VALUES(?,0,NULL,?,'calendar',NULL,?)`
+  );
+  const actualizeaza = db.prepare("UPDATE zile SET descriere = ? WHERE data = ? AND sursa = 'calendar'");
+  const raport = { an, adaugate: [], actualizate: [], sarite: [] };
+  const acumIso = new Date().toISOString();
+  const tx = db.transaction(() => {
+    for (const [data, info] of zile) {
+      const z = citeste.get(data);
+      if (!z) {
+        insereaza.run(data, info.nume, acumIso);
+        raport.adaugate.push(data);
+      } else if (z.sursa === 'calendar') {
+        actualizeaza.run(info.nume, data);
+        raport.actualizate.push(data);
+      } else {
+        raport.sarite.push({ data, nume: info.nume, scoala: z.scoala });
+      }
+    }
+  });
+  tx();
+  return raport;
+}
+
+/** Calendarul anului școlar + starea fiecărei zile în aplicație (pentru ecranul Setări). */
+function calendarCuStare(db, anScolar) {
+  const lista = cal.listaCalendar(anScolar);
+  const citeste = db.prepare('SELECT * FROM zile WHERE data = ?');
+  return {
+    ...lista,
+    elemente: lista.elemente.map((e) => {
+      const propria = e.de === e.pana ? citeste.get(e.de) : null;
+      return {
+        ...e,
+        stare: !propria ? 'calendar' : propria.sursa === 'calendar' ? 'calendar' : 'manual',
+        tineProgram: propria ? propria.scoala === 1 : false,
+      };
+    }),
+  };
 }
 
 /** Zilele lunii care intră în calcul + cele cu program dar fără nicio notare. */
@@ -66,15 +151,20 @@ function zileLuniiPentruCalcul(db, luna, acum = new Date()) {
   const notate = new Map(db.prepare('SELECT * FROM zile').all().map((z) => [z.data, z]));
   const incluse = [];
   const nenotate = [];
+  const libere = [];
   for (const d of h.zileleLunii(luna)) {
     if (esteCurenta && d > azi) break;
     const z = notate.get(d);
-    const scoala = z ? z.scoala : h.scoalaImplicit(d);
-    if (!scoala) continue;
+    const scoala = scoalaImplicita(db, d);
+    if (!scoala) {
+      const info = ziInfo(db, d);
+      libere.push({ data: d, descriere: info.descriere, weekend: info.weekend });
+      continue;
+    }
     incluse.push(d);
     if (!z) nenotate.push(d);
   }
-  return { incluse, nenotate };
+  return { incluse, nenotate, libere };
 }
 
 function platiFactura(db, facturaId) {
@@ -245,6 +335,7 @@ function redeschideLuna(db, luna) {
 }
 
 module.exports = {
-  listaCopii, ziInfo, mapaPrezenta, citesteZi, scrieZi, seteazaZi, seteazaMeniu,
+  listaCopii, ziInfo, scoalaImplicita, mapaPrezenta, citesteZi, scrieZi, seteazaZi, seteazaMeniu,
+  aplicaCalendar, calendarCuStare,
   zileLuniiPentruCalcul, stareLuna, inchideLuna, redeschideLuna, platiFactura, totaluri,
 };

@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS zile(
   data TEXT PRIMARY KEY,
   scoala INTEGER NOT NULL DEFAULT 1,
   meniu TEXT,
+  descriere TEXT,
+  sursa TEXT,
   notat_de INTEGER,
   notat_la TEXT
 );
@@ -79,6 +81,7 @@ CREATE INDEX IF NOT EXISTS idx_plati_factura ON plati(factura_id);
  * Migrări peste schema existentă, idempotente, la fiecare deschidere.
  * v1 → v2: `email` devine `nume_utilizator` (fără email; login pe nume de familie).
  * v2 → v3: plățile capătă `categorie` ('invatatoare' = afterschool, 'masa' = catering).
+ * v3 → v4: zilele capătă `descriere` și `sursa` ('calendar' = zi din calendarul școlar, blocată).
  */
 function migreaza(db) {
   const coloane = db.pragma('table_info(utilizatori)').map((c) => c.name);
@@ -96,7 +99,10 @@ function migreaza(db) {
   if (areTabel('plati') && !db.pragma('table_info(plati)').some((c) => c.name === 'categorie')) {
     db.exec("ALTER TABLE plati ADD COLUMN categorie TEXT NOT NULL DEFAULT 'invatatoare'");
   }
-  db.pragma('user_version = 3');
+  const coloaneZile = areTabel('zile') ? db.pragma('table_info(zile)').map((c) => c.name) : null;
+  if (coloaneZile && !coloaneZile.includes('descriere')) db.exec('ALTER TABLE zile ADD COLUMN descriere TEXT');
+  if (coloaneZile && !coloaneZile.includes('sursa')) db.exec('ALTER TABLE zile ADD COLUMN sursa TEXT');
+  db.pragma('user_version = 4');
 }
 
 function openDb(file = ':memory:') {

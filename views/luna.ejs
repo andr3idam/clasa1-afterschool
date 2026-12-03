@@ -1,5 +1,11 @@
 <%- include('partial/head') %>
 <%- include('partial/nav') %>
+<%
+  var vacante = [];
+  zile.forEach(function (z) {
+    if (z.dinCalendar && z.descriere && vacante.indexOf(z.descriere) < 0) vacante.push(z.descriere);
+  });
+%>
 <main class="ecran">
   <header class="lunahead">
     <a class="sageata" href="<%= bp %>/luna?luna=<%= vecina.trecut %>">‹</a>
@@ -10,21 +16,32 @@
     <a class="sageata" href="<%= bp %>/luna?luna=<%= vecina.viitor %>">›</a>
   </header>
 
+  <% if (vacante.length) { %>
+    <div class="banner galben">
+      <% vacante.forEach(function (v) { %><div>· <%= v %></div><% }) %>
+      <div class="mic">Zile libere din calendarul școlar — se pot debloca din ecranul unei zile.</div>
+    </div>
+  <% } %>
+
   <div class="calendar">
     <% ['L', 'M', 'M', 'J', 'V', 'S', 'D'].forEach(function (z) { %><div class="capzi"><%= z %></div><% }) %>
     <% var goluri = (zile[0].zi + 6) % 7; %>
     <% for (var g = 0; g < goluri; g++) { %><div class="zi goala"></div><% } %>
     <% zile.forEach(function (z) { %>
       <a href="<%= bp %>/azi?data=<%= z.data %>"
-         class="zi <%= z.scoala ? '' : 'libera' %> <%= z.azi ? 'azi' : '' %> <%= z.notata ? 'notata' : (z.viitoare ? 'viitoare' : '') %>">
+         title="<%= z.descriere ? z.descriere : (z.weekend ? 'weekend' : (z.scoala ? 'cu program' : 'liberă')) %>"
+         class="zi <%= z.scoala ? '' : 'libera' %> <%= z.azi ? 'azi' : '' %> <%= z.dinCalendar ? 'vacanta' : (z.weekend && !z.scoala ? 'weekend' : '') %> <%= z.notata ? 'notata' : (z.viitoare ? 'viitoare' : '') %>">
         <span class="numar"><%= z.numar %></span>
         <% if (z.scoala && z.portii) { %><span class="por"><%= z.portii %></span><% } %>
+        <% if (z.dinCalendar) { %><span class="insigna">V</span><% } %>
       </a>
     <% }) %>
   </div>
 
   <p class="legend">
-    <span class="ch notata"></span> notată · <span class="ch libera"></span> liberă · <span class="ch viitoare"></span> viitoare · numărul = porții
+    <span class="ch notata"></span> notată · <span class="ch libera"></span> liberă ·
+    <span class="ch weekend"></span> weekend · <span class="ch vacanta"></span> vacanță/zi liberă școlară ·
+    numărul = porții
   </p>
 
   <div class="actiuni">

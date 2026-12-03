@@ -1,6 +1,7 @@
 'use strict';
 
 const auth = require('../auth');
+const d = require('../data');
 
 module.exports = function (r, ctx) {
   const { db, bp, h, config } = ctx;
@@ -118,6 +119,7 @@ module.exports = function (r, ctx) {
 
   // setări vizibile în aplicație (tarifele sunt fixe, din config)
   r.get('/setari', ctx.cereInvatatoare, (req, res) => {
-    res.render('setari', { titlu: 'Setări', config });
+    const anCurent = require('../calendar').anScolarPentru(ctx.h.aziISO(ctx.clock())) || '2026-2027';
+    res.render('setari', { titlu: 'Setări', config, calendar: d.calendarCuStare(db, anCurent) });
   });
 };

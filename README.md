@@ -11,6 +11,14 @@ Aplicație web pentru o clasă de afterschool: învățătoarea notează zilnic 
 - **Părinte**: vede doar copilul lui — zile, porții, total, istoric. Colectorul vede în plus raportul clasei.
 - **Copii & conturi**: învățătoarea adaugă copii, aprobă cererile de cont, resetează parole, desemnează colectorul.
 
+## Calendarul școlar (zile libere)
+
+- Zilele fără cursuri sunt preluate din structura anului școlar (Ordinul M.E. nr. 3.194/2026) plus calendarul județului — pentru Cluj, anul 2026-2027, în `src/calendar.js` (vacanțe de toamnă/iarnă/intersemestrială/primăvară/vară + sărbătorile legale din timpul școlii).
+- La pornire, aplicația marchează aceste zile ca **libere, netaxate** și **blocate** (nu se pot nota din greșeală). Dacă totuși s-a ținut program, ziua se deblochează cu un singur buton din ecranul „Azi" — „Am ținut program azi".
+- Importul **nu trece niciodată peste** o zi notată manual de învățătoare; zilele respective sunt raportate în log la pornire.
+- Weekendul e marcat distinct în calendar, dar rămâne editabil (uneori se ține program sâmbăta).
+- Lista completă, cu durate, e în **Setări**; în **Luna**, zilele de vacanță au fundal galben și insigna „V".
+
 ## Reguli de bani
 
 - Totalul fiecărui copil are **două părți**, urmărite separat: **afterschool** (zile × tarif → se dă învățătoarei) și **masă** (porții × preț → se plătește cateringului, prin părintele colector).

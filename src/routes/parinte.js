@@ -6,16 +6,15 @@ const { rot } = require('../calc');
 function detaliiZile(db, config, copilId, luna, acum = new Date()) {
   const azi = require('../helpers').aziISO(acum);
   const h = require('../helpers');
+  const d = require('../data');
   const esteCurenta = luna === azi.slice(0, 7);
   const pm = new Map(
     db.prepare('SELECT * FROM prezenta WHERE copil_id = ? AND data LIKE ?').all(copilId, luna + '-%').map((r) => [r.data, r])
   );
-  const notate = new Map(db.prepare('SELECT * FROM zile WHERE data LIKE ?').all(luna + '-%').map((z) => [z.data, z]));
   const out = [];
   for (const data of h.zileleLunii(luna)) {
     if (esteCurenta && data > azi) break;
-    const z = notate.get(data);
-    const scoala = z ? z.scoala : h.scoalaImplicit(data);
+    const scoala = d.scoalaImplicita(db, data);
     const p = pm.get(data) || { prezent: 1, comanda: 0 };
     if (!scoala) {
       out.push({ data, libera: true, cost: 0, costAfterschool: 0, costMasa: 0 });

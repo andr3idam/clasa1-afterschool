@@ -28,7 +28,7 @@ Nu există rol de „catering" sau „afterschool". Nu există vizibilitate înt
 
 - **Tarife fixe, în config** (nu editabile din UI): `tarifAfterschoolZi`, `pretMasaZi`. Se schimbă doar prin editarea `config.json` + restart container.
 - **Zi cu program** (`zile.scoala = true`): un copil prezent este taxat `tarifAfterschoolZi`; dacă are `comanda = true`, se adaugă `pretMasaZi`.
-- **Zi liberă** (`scoala = false`, sărbătoare / vacanță / zi fără afterschool): nu se taxează nimic, indiferent de bife.
+- **Zi liberă** (`scoala = false`) fie notată de învățătoare, fie din **calendarul școlar** (vacanțe + sărbători legale): nu se taxează nimic, indiferent de bife. Zilele din calendar sunt blocate (nu se pot nota din greșeală) și se pot debloca explicit dacă totuși s-a ținut program.
 - **Absent**: nu se taxează afterschool. O comandă pe o zi în care copilul e absent se ignoră la calcul (și e semnalată în UI ca inconsistentă).
 - **Implicit**: fiecare copil activ pornește pe fiecare zi de program ca **prezent**, **fără comandă**. Învățătoarea atinge doar excepțiile (absent, respectiv comandă).
 - **Factura lunară** se generează la „Închide luna" și se îngheață: modificările ulterioare de prezență nu mai schimbă o lună închisă (redeschiderea e o acțiune explicită, cu confirmare, și regenerează facturile neplătite).
@@ -164,7 +164,15 @@ Telefon/PC ──HTTPS──> Caddy (CT 111, myflix.go.ro) ──/clasa1/*──
 
 Notificări email/SMS/WhatsApp, plăți online, meniu pe variante, export Excel, aplicație nativă, multi-clasă, rol de catering, istoric auditat peste 24 luni, temă personalizabilă.
 
-## 11. Riscuri & mitigări
+## 11. Calendarul școlar (adăugat 2026-12-03)
+
+- `src/calendar.js` ține intervalele oficiale pe an școlar (pentru Cluj, 2026-2027: vacanța de toamnă 24 oct – 1 nov, de iarnă 23 dec – 10 ian, intersemestrială 15–21 feb, de primăvară 24 apr – 4 mai, de vară 19 iun – 5 sept, plus sărbătorile legale din timpul școlii). Sursa: Ordinul M.E. nr. 3.194/2026 și pagina județului.
+- Tabela `zile` capătă `descriere` și `sursa` (`'calendar'` = intrată din calendar, blocată; `NULL`/`'manual'` = notarea învățătoarei).
+- Rezolvarea „se ține program?" e centralizată în `data.scoalaImplicita(db, data)`: notarea învățătoarei → calendar → weekend → luni–vineri. Astfel nici o zi de vacanță fără rând în bază nu se taxează.
+- `data.aplicaCalendar(db)` rulează la pornire: adaugă zilele libere lipsă, reîmprospătează descrierile, **niciodată** nu suprascrie o zi notată manual (le raportează în log).
+- API-ul refuză notarea într-o zi blocată (409); „Am ținut program azi" o deblochează (`sursa='manual'`, `scoala=1`).
+
+## 12. Riscuri & mitigări
 
 | Risc | Mitigare |
 |---|---|

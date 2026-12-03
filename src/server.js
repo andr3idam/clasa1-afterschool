@@ -3,6 +3,7 @@
 const { createApp, seedInvatatoare } = require('./app');
 const { openDb } = require('./db');
 const { incarcaConfig, caleImplicita } = require('./config');
+const d = require('./data');
 const path = require('path');
 const fs = require('fs');
 
@@ -38,6 +39,16 @@ async function main() {
   const seedat = await seedInvatatoare(db, config);
   if (seedat) {
     console.log(`[clasa1] cont învățătoare creat: ${config.invatatoare.utilizator} (schimbă parola la prima intrare)`);
+  }
+
+  // calendarul școlar: adaugă zilele fără cursuri care nu au fost notate de învățătoare
+  const cal = d.aplicaCalendar(db);
+  console.log(
+    `[clasa1] calendar ${cal.an}: +${cal.adaugate.length} zile libere adăugate, ` +
+      `${cal.actualizate.length} reîmprospătate, ${cal.sarite.length} lăsate cum le-a notat învățătoarea`
+  );
+  for (const s of cal.sarite.slice(0, 10)) {
+    console.log(`[clasa1]   zi din calendar păstrată ca notată manual: ${s.data} (${s.nume}) — program: ${s.scoala ? 'da' : 'nu'}`);
   }
 
   const secret = process.env.SESSION_SECRET || 'dev-secret-schimba-ma';

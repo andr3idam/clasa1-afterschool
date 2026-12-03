@@ -7,6 +7,12 @@ function lunaInchisa(db, data) {
   return !!(l && l.inchisa);
 }
 
+/** Zi liberă din calendarul școlar, pe care învățătoarea nu a deblocat-o: nu se notează. */
+function ziBlocata(db, data) {
+  const info = d.ziInfo(db, data);
+  return info.blocata && info.scoala === 0;
+}
+
 function vecine(data) {
   const a = new Date(data + 'T12:00:00Z');
   const b = new Date(data + 'T12:00:00Z');
@@ -66,6 +72,9 @@ module.exports = function (r, ctx) {
     if (!h.eData(data)) return res.status(400).json({ ok: false, eroare: 'dată invalidă' });
     if (!['prezent', 'comanda'].includes(camp)) return res.status(400).json({ ok: false, eroare: 'câmp invalid' });
     if (lunaInchisa(db, data)) return res.status(409).json({ ok: false, eroare: 'luna e închisă' });
+    if (ziBlocata(db, data)) {
+      return res.status(409).json({ ok: false, eroare: 'zi liberă în calendarul școlar — deblocheaz-o mai întâi' });
+    }
     const copil = db.prepare('SELECT * FROM copii WHERE id = ? AND activ = 1').get(Number(copilId));
     if (!copil) return res.status(404).json({ ok: false, eroare: 'copil inexistent' });
 
@@ -83,6 +92,9 @@ module.exports = function (r, ctx) {
     const { data, prezent } = req.body || {};
     if (!h.eData(data)) return res.status(400).json({ ok: false, eroare: 'dată invalidă' });
     if (lunaInchisa(db, data)) return res.status(409).json({ ok: false, eroare: 'luna e închisă' });
+    if (ziBlocata(db, data)) {
+      return res.status(409).json({ ok: false, eroare: 'zi liberă în calendarul școlar — deblocheaz-o mai întâi' });
+    }
     const tx = db.transaction(() => {
       for (const c of d.listaCopii(db)) {
         const cur = d.citesteZi(db, c.id, data);
@@ -106,8 +118,9 @@ module.exports = function (r, ctx) {
     const { data, scoala } = req.body || {};
     if (!h.eData(data)) return res.status(400).json({ ok: false, eroare: 'dată invalidă' });
     if (lunaInchisa(db, data)) return res.status(409).json({ ok: false, eroare: 'luna e închisă' });
-    d.seteazaZi(db, data, 'scoala', h.adevar(scoala) ? 1 : 0, req.user.id);
-    res.json({ ok: true, scoala: h.adevar(scoala) ? 1 : 0, contor: contor(db, data) });
+    const valoareScoala = h.adevar(scoala) ? 1 : 0;
+    d.seteazaZi(db, data, { scoala: valoareScoala }, req.user.id);
+    res.json({ ok: true, scoala: valoareScoala, contor: contor(db, data) });
   });
 
   r.get('/luna', ctx.cereInvatatoare, (req, res) => {
@@ -120,15 +133,19 @@ module.exports = function (r, ctx) {
     }
     const zile = h.zileleLunii(luna).map((data) => {
       const z = notate.get(data);
+      const info = d.ziInfo(db, data);
       return {
         data,
         zi: h.ziSaptamana(data),
         numar: Number(data.slice(8, 10)),
-        scoala: z ? z.scoala : h.scoalaImplicit(data),
+        scoala: info.scoala,
         notata: !!z,
         portii: cnt.get(data) || 0,
         viitoare: data > azi,
         azi: data === azi,
+        descriere: info.descriere,
+        dinCalendar: info.blocata,
+        weekend: info.weekend,
       };
     });
     const l = db.prepare('SELECT * FROM luni WHERE luna = ?').get(luna);
@@ -148,6 +165,7 @@ module.exports = function (r, ctx) {
     const { data, copilId, a } = req.body || {};
     if (!h.eData(data)) return res.status(400).send('dată invalidă');
     if (lunaInchisa(db, data)) return res.status(409).send('Luna e închisă. Redeschide luna din Facturi.');
+    if (ziBlocata(db, data)) return res.status(409).send('Zi liberă în calendarul școlar. Deblocheaz-o din ecranul „Azi" dacă totuși ați ținut program.');
     const copil = db.prepare('SELECT * FROM copii WHERE id = ? AND activ = 1').get(Number(copilId));
     if (!copil) return res.status(404).send('copil inexistent');
     const cur = d.citesteZi(db, copil.id, data);
@@ -161,6 +179,7 @@ module.exports = function (r, ctx) {
     const { data, prezent } = req.body || {};
     if (!h.eData(data)) return res.status(400).send('dată invalidă');
     if (lunaInchisa(db, data)) return res.status(409).send('Luna e închisă.');
+    if (ziBlocata(db, data)) return res.status(409).send('Zi liberă în calendarul școlar.');
     const tx = db.transaction(() => {
       for (const c of d.listaCopii(db)) {
         const cur = d.citesteZi(db, c.id, data);
@@ -184,7 +203,7 @@ module.exports = function (r, ctx) {
     const { data, scoala } = req.body || {};
     if (!h.eData(data)) return res.status(400).send('dată invalidă');
     if (lunaInchisa(db, data)) return res.status(409).send('Luna e închisă.');
-    d.seteazaZi(db, data, 'scoala', h.adevar(scoala) ? 1 : 0, req.user.id);
+    d.seteazaZi(db, data, { scoala: h.adevar(scoala) }, req.user.id);
     res.redirect(bp + '/azi?data=' + encodeURIComponent(data));
   });
 };

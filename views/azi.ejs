@@ -1,12 +1,21 @@
 <%- include('partial/head') %>
 <%- include('partial/nav') %>
 
+<%
+  var blocat = lunaInchisa || zi.blocata;   // nu se poate nota deloc
+  var faraProgram = zi.scoala === 0;        // zi liberă (calendar sau notată așa)
+%>
 <main class="ecran azi">
   <header class="zihead">
     <a class="sageata" href="<%= bp %>/azi?data=<%= anterior %>" aria-label="Ziua anterioară">‹</a>
     <div class="zititlu">
       <div class="data"><%= afiseazaData %></div>
-      <div class="sub"><%= numeZi %><% if (esteAzi) { %> · azi<% } %><% if (zi.scoala === 0) { %> · zi liberă<% } %></div>
+      <div class="sub">
+        <%= numeZi %><% if (esteAzi) { %> · azi<% } %>
+        <% if (zi.blocata) { %> · <span class="eticheta-vacanta">liberă</span>
+        <% } else if (zi.weekend) { %> · weekend
+        <% } else if (faraProgram) { %> · zi liberă<% } %>
+      </div>
     </div>
     <a class="sageata" href="<%= bp %>/azi?data=<%= urmator %>" aria-label="Ziua următoare">›</a>
   </header>
@@ -15,15 +24,28 @@
 
   <% if (lunaInchisa) { %>
     <div class="banner rosu">Luna e închisă — ziua nu poate fi modificată. <a href="<%= bp %>/facturi?luna=<%= data.slice(0, 7) %>">Vezi facturile</a></div>
-  <% } else if (zi.scoala === 0) { %>
-    <div class="banner">Zi fără program — nu se taxează nimic.</div>
   <% } %>
 
+  <% if (faraProgram && !lunaInchisa) { %>
+    <div class="banner <%= zi.blocata ? 'galben' : '' %>">
+      <% if (zi.descriere) { %><strong><%= zi.descriere %></strong> — <% } %>
+      <%= zi.weekend ? 'weekend' : 'zi fără program' %>; nu se taxează.
+      <div class="mic">Dacă totuși ați ținut program, pornește ziua și notează prezența.</div>
+      <form method="post" action="<%= bp %>/azi/zi" class="actiune-banner">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="data" value="<%= data %>">
+        <input type="hidden" name="scoala" value="1">
+        <button class="btn sec mic">Am ținut program azi</button>
+      </form>
+    </div>
+  <% } %>
+
+  <% if (!faraProgram) { %>
   <form class="meniu" method="post" action="<%= bp %>/azi/meniu">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <input type="hidden" name="data" value="<%= data %>">
-    <input id="meniu" name="meniu" value="<%= zi.meniu %>" placeholder="Meniul zilei (opțional)" maxlength="300" <%= lunaInchisa ? 'disabled' : '' %>>
-    <button class="btn mic" <%= lunaInchisa ? 'disabled' : '' %>>Salvează</button>
+    <input id="meniu" name="meniu" value="<%= zi.meniu %>" placeholder="Meniul zilei (opțional)" maxlength="300" <%= blocat ? 'disabled' : '' %>>
+    <button class="btn mic" <%= blocat ? 'disabled' : '' %>>Salvează</button>
   </form>
 
   <div class="lista" id="lista">
@@ -39,11 +61,11 @@
       <button type="submit" name="a" value="prezent"
               class="tap stare <%= r.prezent ? 'prezent' : 'absent' %>"
               data-camp="prezent" data-activ="<%= r.prezent ? 1 : 0 %>"
-              <%= lunaInchisa ? 'disabled' : '' %>><%= r.prezent ? 'Prezent' : 'Absent' %></button>
+              <%= blocat ? 'disabled' : '' %>><%= r.prezent ? 'Prezent' : 'Absent' %></button>
       <button type="submit" name="a" value="comanda"
               class="tap masa <%= r.comanda && r.prezent ? 'are' : '' %>"
               data-camp="comanda" data-activ="<%= r.comanda ? 1 : 0 %>"
-              <%= lunaInchisa || !r.prezent ? 'disabled' : '' %>>Masă</button>
+              <%= blocat || !r.prezent ? 'disabled' : '' %>>Masă</button>
     </form>
   <% }) %>
   </div>
@@ -54,22 +76,23 @@
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <input type="hidden" name="data" value="<%= data %>">
         <input type="hidden" name="prezent" value="1">
-        <button class="btn sec" <%= lunaInchisa ? 'disabled' : '' %>>Toți prezenți</button>
+        <button class="btn sec" <%= blocat ? 'disabled' : '' %>>Toți prezenți</button>
       </form>
       <form method="post" action="<%= bp %>/azi/bulk">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <input type="hidden" name="data" value="<%= data %>">
         <input type="hidden" name="prezent" value="0">
-        <button class="btn sec" <%= lunaInchisa ? 'disabled' : '' %>>Toți absenți</button>
+        <button class="btn sec" <%= blocat ? 'disabled' : '' %>>Toți absenți</button>
       </form>
       <form method="post" action="<%= bp %>/azi/zi">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <input type="hidden" name="data" value="<%= data %>">
-        <input type="hidden" name="scoala" value="<%= zi.scoala ? 0 : 1 %>">
-        <button class="btn ghost" <%= lunaInchisa ? 'disabled' : '' %>><%= zi.scoala ? 'Zi liberă' : 'E zi cu program' %></button>
+        <input type="hidden" name="scoala" value="0">
+        <button class="btn ghost" <%= blocat ? 'disabled' : '' %>>Zi liberă</button>
       </form>
     </div>
     <div class="contor"><span id="c-prezenti"><%= contorZi.prezenti %></span> prezenți · <span id="c-portii"><%= contorZi.portii %></span> porții</div>
   </div>
+  <% } %>
 </main>
 <%- include('partial/foot', { scripturi: ['azi.js'] }) %>
