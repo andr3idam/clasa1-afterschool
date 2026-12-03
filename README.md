@@ -1,79 +1,74 @@
-# Clasa 1 — prezență, mese, facturare
+# After School 1C Albinuțe — prezență, mese, plăți
 
-Aplicație web pentru o clasă de afterschool: învățătoarea notează zilnic prezența și comenzile de masă de pe telefon, la finalul lunii se calculează automat suma pe fiecare copil (zile × tarif + porții × preț), iar părinții își văd copilul și plățile.
+Aplicație web pentru o clasă de afterschool: învățătoarea notează zilnic, de pe telefon, prezența și mesele; aplicația calculează automat suma fiecărui copil (zile × tarif + lecții de engleză + porții × preț), iar părinții își văd copilul și plățile.
+
+> Ghidul complet pentru cine continuă lucrul (reguli de business, producție, capcane, ce urmează) e în **[AGENTS.md](AGENTS.md)**.
 
 ## Ce face
 
-- **Azi**: un rând per copil, două butoane mari (Prezent/Absent, Masă). Implicit toți sunt prezenți, fără masă — se atinge doar excepția. Salvare instant.
+- **Azi**: un rând per copil, butoane mari Prezent/Absent și Masă. Implicit toți sunt prezenți, fără masă — se atinge doar excepția. Bara de jos: Toți prezenți / Toți absenți / Masă toți / Fără masă / Zi liberă. Salvare instant, rezistentă la rețea slabă (coadă pe telefon, indicator „Salvat ✓", avertisment la plecare cu ceva nesalvat).
 - **Luna**: calendar; fiecare zi se poate edita retroactiv până la închidere; zilele libere nu se taxează.
-- **Facturi**: „Închide luna" îngheață sumele pe copil; raport printabil A4 pentru colector.
-- **Plăți**: două „buzunare" pe fiecare copil — **afterschool** (cash la învățătoare) și **masă** (transfer la colector), fiecare cu plătit/rest separat.
-- **Părinte**: vede doar copilul lui — zile, porții, total, istoric. Colectorul vede în plus raportul clasei.
-- **Copii & conturi**: învățătoarea adaugă copii, aprobă cererile de cont, resetează parole, desemnează colectorul.
-
-## Calendarul școlar (zile libere)
-
-- Zilele fără cursuri sunt preluate din structura anului școlar (Ordinul M.E. nr. 3.194/2026) plus calendarul județului — pentru Cluj, anul 2026-2027, în `src/calendar.js` (vacanțe de toamnă/iarnă/intersemestrială/primăvară/vară + sărbătorile legale din timpul școlii).
-- La pornire, aplicația marchează aceste zile ca **libere, netaxate** și **blocate** (nu se pot nota din greșeală). Dacă totuși s-a ținut program, ziua se deblochează cu un singur buton din ecranul „Azi" — „Am ținut program azi".
-- Importul **nu trece niciodată peste** o zi notată manual de învățătoare; zilele respective sunt raportate în log la pornire.
-- Weekendul e marcat distinct în calendar, dar rămâne editabil (uneori se ține program sâmbăta).
-- Lista completă, cu durate, e în **Setări**; în **Luna**, zilele de vacanță au fundal galben și insigna „V".
+- **Facturi**: Afterschool · Engleză · **Învățătoare** (de încasat de ea) · Masă · Total. „Închide luna" îngheață sumele (cu confirmare dacă luna nu s-a terminat), „Redeschide luna" merge și cu plăți, „Resetează luna" șterge tot din luna aleasă (cu confirmare scrisă și copie de siguranță). Raport printabil A4.
+- **Plăți**: card per copil cu starea (De încasat / Parțial / ✓ Achitat) și butonul **Achitat** (cash la învățătoare). Masa apare doar informativ — se plătește la părintele colector.
+- **Părinte**: vede doar copilul lui — zile, porții, engleză, totalul lunii, istoric. Colectorul vede în plus raportul clasei și marchează plățile de masă.
+- **Copii & conturi**: învățătoarea adaugă copii, aprobă cererile de cont, creează conturi, resetează parole, desemnează colectorul.
+- **Înregistrare părinte**: întâi codul clasei, abia apoi lista copiilor (numele nu se văd fără cod); contul așteaptă aprobarea.
+- **Teme**: „Albinuțe" (miere, implicită) și „Clasic" (gri/albastru), comutator în subsolul fiecărei pagini; mod luminos/întunecat după telefon.
 
 ## Reguli de bani
 
-- Totalul fiecărui copil are **două părți**, urmărite separat: **afterschool** (zile × tarif → se dă învățătoarei) și **masă** (porții × preț → se plătește cateringului, prin părintele colector).
-- Plățile se înregistrează pe buzunarul lor: învățătoarea încasează **cash doar afterschool**, iar **masa se plătește prin transfer** către părintele colector (care marchează transferul primit). Serverul refuză orice altă combinație, iar fiecare buzunar refuză sumele peste restul lui (corecțiile negative cer motiv).
-- Rapoartele (Facturi, Plăți, raportul clasei, print) afișează ambele totaluri și ambele resturi, plus totalul general.
-- **Se poate încasa și în timpul lunii**: factura lunii în curs e *provizorie* (se recalculează la fiecare notare), deci colectorul poate marca transferurile primite oricând, nu doar după închidere. La „Închide luna" factura îngheață, iar plățile deja înregistrate rămân pe ea.
-- **Corecție**: fiecare plată din istoric are un buton mic „Corectează" — scoate suma introdusă greșit (se înregistrează o linie negativă, cu motiv obligatoriu). Nu se poate scoate mai mult decât s-a încasat pe buzunarul respectiv și nici de pe buzunarul celuilalt (învățătoarea corectează doar afterschool, colectorul doar masa).
-- Sumele se cer într-un dialog al aplicației (temă proprie, tastatură numerică, eroare vizibilă dacă depășește restul) — fără `prompt()`/`confirm()`/`alert()` native.
+- Două destinații, urmărite separat:
+  - **Învățătoare** = afterschool (zile × tarif) + engleză (20 lei / lecție, miercurea, pentru fiecare copil prezent) — **o singură plată, cash**;
+  - **Masă** = porții × preț — se plătește cateringului, **prin transfer la părintele colector**.
+- Serverul impune cine ce marchează: învățătoarea doar cash pe partea ei, colectorul doar transfer pe masă. Fiecare parte refuză sumele peste restul ei.
+- **Se poate încasa și în timpul lunii** (factura lunii în curs e provizorie); la închidere plățile rămân.
+- **Corecții**: linie negativă cu motiv obligatoriu, niciodată editarea istoricului.
+- Facturile se fac doar între `primaLuna` (config) și luna curentă.
+
+## Calendarul școlar
+
+Zilele fără cursuri (Cluj, 2026-2027: vacanțe + sărbători legale) sunt în `src/calendar.js`. La pornire devin zile **libere, netaxate și blocate**; se deblochează cu „Am ținut program azi". Importul nu trece niciodată peste o zi notată manual.
 
 ## Rulare locală
 
 ```bash
-cp config/config.example.json config/config.json   # editează tarifele, codul clasei, contul învățătoarei
+cp config/config.example.json config/config.json   # tarife, codul clasei, contul învățătoarei
 npm install
 SESSION_SECRET=dev BASE_PATH='' PORT=8099 DB_PATH=./data/clasa1.db npm start
-# http://127.0.0.1:8099/login
+npm test                                            # ~140 de teste, node:test
 ```
 
 Contul învățătoarei se creează o singură dată, la primul start, din `config.json`; aplicația cere schimbarea parolei la prima intrare.
 
-## Teste
-
-```bash
-npm test
-```
-
-Acoperă calculul sumelor (zile libere, absențe cu comandă, rotunjire), autentificarea/CSRF, închiderea lunii (idempotentă, blocare editare), plățile (parțiale, corecții, permisiuni) și izolarea datelor între părinți.
-
-## Configurare
-
-`config/config.json`:
+## Configurare (`config/config.json`, nu se urcă în git)
 
 | Câmp | Semnificație |
 |---|---|
-| `numeClasa` | apare în titlu și în rapoarte |
-| `codClasa` | codul dat părinților la înregistrare |
-| `tarifAfterschoolZi` | RON pe zi prezentă |
-| `pretMasaZi` | RON pe porție |
-| `invatatoare.utilizator` / `parolaInitiala` | contul de admin (login fără email), creat la primul start |
+| `numeClasa` | apare în rapoarte |
+| `codClasa` | codul dat părinților la înregistrare (min. 4 caractere) |
+| `tarifAfterschoolZi` | lei pe zi prezentă |
+| `pretMasaZi` | lei pe porție |
+| `pretEnglezaLectie` / `ziEngleza` | lei pe lecție (implicit 20; 0 = fără engleză) / ziua (0 = duminică … 3 = miercuri) |
+| `primaLuna` | prima lună cu facturi, `AAAA-LL` (implicit `2026-09`) |
+| `invatatoare.utilizator` / `parolaInitiala` | contul de admin, creat la primul start |
 
 Variabile de mediu: `PORT`, `BASE_PATH` (ex. `/clasa1`), `DB_PATH`, `CONFIG_PATH`, `SESSION_SECRET` (obligatoriu în producție).
 
 ## Date & backup
 
-SQLite în `data/clasa1.db` (WAL). La pornire și zilnic se face o copie în `data/backups/` (păstrate 14 zile). Fișierul intră și în backup-ul zilnic al VM-ului.
+SQLite în `data/clasa1.db` (WAL). La pornire și zilnic se face o copie în `data/backups/` (14 zile); resetarea unei luni scrie înainte o copie JSON a datelor șterse. Baza intră și în backup-ul zilnic al VM-ului (PBS → offsite).
 
 ## Structură
 
 ```
-src/app.js        fabrica Express (sesiune, CSRF, rute)
-src/calc.js       funcțiile pure de bani
-src/data.js       interogări + calculul lunii + închidere/redeschidere
-src/auth.js       bcrypt, token sesiune semnat, CSRF, rate-limit
+src/app.js        fabrica Express (sesiune, CSRF, teme, versiune statice, rute)
+src/calc.js       funcțiile pure de bani (inclusiv engleza)
+src/data.js       interogări, calculul lunii, închidere/redeschidere/resetare
+src/auth.js       bcrypt, token de sesiune versionat, CSRF, rate-limit
+src/calendar.js   calendarul școlar
 src/routes/       auth, azi, facturi, plati, copii, parinte
 views/            EJS randat pe server (fără build step)
-public/           CSS + JS mic, fără librării
+public/           CSS (două teme), JS mic fără librării, coada offline, iconițe
+scripts/          operațiuni în container (admin, parole, copii, verificări)
 test/             node:test
 ```

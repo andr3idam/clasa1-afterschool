@@ -10,17 +10,23 @@ Dacă ai ajuns aici fără context: citește, în ordinea asta — `docs/cerinta
 `docs/superpowers/plans/2026-12-03-clasa1-implementare.md` (cum s-a construit), `README.md` (cum se rulează),
 apoi secțiunile „Capcane" și „De făcut" de mai jos.
 
+> **Stare (2026-12-03): în testare, nu în folosință reală.** Toate lunile, facturile și plățile din baza de
+> producție sunt date de probă. Înainte de lansare: Facturi → „Resetează luna" pe fiecare lună folosită la teste
+> (vezi „De făcut"). Repo-ul GitHub e sursa de adevăr; producția e mereu ultimul commit de pe `main`.
+
 ## Ce face, pe ecrane
 
 | Ecran | Cine | Ce face |
 |---|---|---|
-| `/azi` | învățătoarea | un rând per copil, butoane mari Prezent/Absent + Masă; implicit toți prezenți, fără masă (se notează doar excepția); în zi de vacanță lista nu apare deloc, doar „Am ținut program azi" |
+| `/azi` | învățătoarea | un rând per copil, butoane mari Prezent/Absent + Masă; implicit toți prezenți, fără masă (se notează doar excepția); bara de jos: Toți prezenți / Toți absenți / 🍽 Masă toți / Fără masă / Zi liberă; salvare prin coadă offline + indicator „Salvat ✓"; în zi de vacanță doar „Am ținut program azi" |
 | `/luna` | învățătoarea | calendarul lunii, corectabil retroactiv până la închidere |
-| `/facturi` | învățătoarea | „Închide luna" îngheață sumele; raport A4 printabil pentru colector |
-| `/plati` | învățătoarea | două „buzunare" per copil: **afterschool** (cash la ea) și **masă** (transfer la colector); buton de corectat orice sumă |
-| `/copii` | învățătoarea | adaugă copii, aprobă cereri de cont, resetează parole, desemnează colectorul |
-| `/parinte` | părintele | vede **doar** copilul lui: zile, porții, total, istoric |
-| `/clasa` | părintele colector | raportul întregii clase + marchează transferurile de masă primite |
+| `/facturi` | învățătoarea | coloane Afterschool · Engleză · **Învățătoare** · Masă · Total (gri); „Închide luna" (cu confirmare dacă mai sunt zile de program), „Redeschide luna" (și cu plăți), „Resetează luna" (zona roșie, confirmare scrisă); raport A4 |
+| `/plati` | învățătoarea | card per copil: stare (De încasat / Parțial / ✓ Achitat), rândul **Învățătoare** cu butonul „Achitat" (cash), rândul **Masă** informativ (la colector); filtru „De încasat / Toți"; „Corectează" în istoric |
+| `/copii` | învățătoarea | adaugă copii, aprobă cereri de cont (sus, evidențiate), creează conturi, resetează parole, desemnează colectorul |
+| `/setari` | învățătoarea | tarifele (doar afișate) + calendarul școlar cu starea fiecărei zile |
+| `/parinte` | părintele | vede **doar** copilul lui: zile, porții, engleză, totalul lunii, istoric zilnic |
+| `/clasa` | părintele colector | raportul întregii clase + „Achitat" (transfer) pe masă |
+| `/inregistrare` | oricine | pas 1 codul clasei; pas 2 (doar cu cod corect) copilul + contul → așteaptă aprobarea |
 
 Login pe **nume de utilizator** (nu email). Părintele se poate înregistra singur la `/inregistrare` cu
 codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea conturi direct.
@@ -81,13 +87,17 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
   retrimite la `online`, la revenirea în aplicație și la 8 s. Indicator în bara de jos („Salvat ✓" / „Nesalvat (n)");
   plecarea cu modificări nesalvate cere confirmare (dialog propriu pe linkuri + `beforeunload`). Erorile serverului
   (lună închisă, zi blocată) nu se reîncearcă: se anulează vizual cu banner roșu.
-- **Bara de jos de pe Azi** e un singur rând de 5 butoane compacte (etichetă pe 2 rânduri, nume complet în `aria-label`): Toți prezenți / Toți absenți / 🍽 Masă toți / Fără masă / Zi liberă (fostele două rânduri: „Toți prezenți / Toți absenți / Zi liberă" și „🍽 Masă pentru toți /
-  Fără masă pentru toți". Ambele trec prin `aplicaBulk()` (`src/routes/azi.js`): exact unul din `prezent` sau `comanda`;
-  „Masă pentru toți" pune masă **doar copiilor prezenți**; prezența nu se schimbă la masă și invers.
+- **Bara de jos de pe Azi** e un singur rând de 5 butoane compacte (etichetă pe 2 rânduri, nume complet în
+  `aria-label`): Toți prezenți / Toți absenți / 🍽 Masă toți / Fără masă / Zi liberă. Acțiunile în bloc trec prin
+  `aplicaBulk()` (`src/routes/azi.js`): exact unul din `prezent` sau `comanda`; „Masă toți" pune masă **doar copiilor
+  prezenți**; prezența nu se schimbă la masă și invers. Butoanele nu cer confirmare (ca „Toți absenți").
 - Meniul zilei a fost scos din Azi (și `/api/meniu`); coloana `zile.meniu` rămâne în schemă, nefolosită.
 - „Masă" pe Azi își schimbă și textul (`🍽 Masă` / `Fără masă`), nu doar culoarea.
-- Plăți / Raportul clasei: filtru „De încasat / Toți" (JS în `app.js`, fără JS se văd toți); buzunarul pe care
-  rolul curent nu-l încasează e afișat compact (`.buzunar.info`).
+- Plăți / Raportul clasei: filtru „De încasat / Toți" (JS în `app.js`, fără JS se văd toți). Pe Raportul clasei
+  (colectorul) buzunarul pe care nu-l încasează e încă afișat compact (`.buzunar.info`) — n-a primit redesign-ul
+  cardului de pe Plăți (vezi „De făcut").
+- Butonul de plată se numește **„Achitat"** pe ambele ecrane; dialogul vine cu suma rămasă precompletată
+  (o atingere = plată completă), se poate schimba pentru plată parțială.
 - **Capcană**: butoanele mici au clasa `mic` (`btn mic`), la fel ca textele mici — un selector ca `.mic + .mic`
   ascunde și butoanele (butonul de transfer al colectorului a dispărut așa). Țintește `span.mic`.
 
@@ -107,7 +117,9 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
 
 ```bash
 cd ~/clasa1
-npm test
+npm test                                   # toată suita, nu doar testul nou
+H=$(git rev-parse --short HEAD)
+ssh dam@192.168.1.12 "sudo docker tag clasa1:1 clasa1:pre-$H"   # imaginea veche, pentru revenire
 tar czf - src views public scripts package.json package-lock.json Dockerfile \
   | ssh dam@192.168.1.12 'sudo tar xzf - -C /opt/clasa1/app'
 ssh dam@192.168.1.12 'sudo docker build -q -t clasa1:1 /opt/clasa1/app'
@@ -136,7 +148,7 @@ După publicare, verifică: `curl -s https://myflix.go.ro/clasa1/healthz` → `{
 
 Node 22 + Express + better-sqlite3 + EJS, **randare pe server, fără build step și fără librării frontend**
 (doar `public/app.css` și `public/app.js`). Sesiune stateless semnată HMAC (cookie `httpOnly`, `Secure`,
-`SameSite=Lax`), CSRF pe toate POST-urile, bcrypt cost 12, rate-limit pe login.
+`SameSite=Lax`), CSRF pe toate POST-urile, bcrypt cost 12, rate-limit pe login și pe codul de înregistrare.
 
 ```
 src/app.js      fabrica Express: sesiune, CSRF, montare rute, seed învățătoare
@@ -148,9 +160,11 @@ src/calendar.js calendarul școlar Cluj 2026-2027 (vacanțe + zile libere legale
 src/helpers.js  formatări, `adevar()` (parser boolean pentru formulare)
 src/routes/     auth, azi, luna, facturi, plati, copii, parinte
 views/          EJS (logica de ecran; butoane ≥48px, fallback fără JS prin POST normal)
-public/app.js   dialoguri proprii: cereSuma, cereCorectie, cereConfirmare, arataRezultat
+public/app.js   dialoguri proprii: cereSuma, cereCorectie, cereConfirmare (cu opțiunea `scrie`), arataRezultat; filtrul de pe Plăți
+public/coada.js coada de salvare offline a ecranului Azi (merge și în Node, pentru teste)
+public/azi.js   ecranul Azi: atingeri optimiste, indicator de salvare, avertisment la plecare
 test/           node:test (139 de teste; `securitate.test.js` = reparațiile din 2026-12-03)
-scripts/        operațiuni pe container: reset parolă, adaugă copii, stare, șterge plăți, verificări
+scripts/        operațiuni pe container: adaugă admin, reset parolă, adaugă copii, stare, șterge plăți, verificări
 ```
 
 ### Schema (v7)
@@ -159,7 +173,7 @@ scripts/        operațiuni pe container: reset parolă, adaugă copii, stare, �
 colector, stare, parola_temporara, sesiune_ver, creat_la)` · `zile(data PK, scoala, meniu, descriere, sursa, notat_de,
 notat_la)` · `prezenta(copil_id, data, prezent, comanda)` · `luni(luna PK, inchisa, inchisa_la, inchisa_de)` ·
 `facturi(id, luna, copil_id, zile_prezente, portii, total_afterschool, total_mancare, total, generata_la,
-provizoriu)` · `plati(id, factura_id, suma, metoda, categorie, motiv, marcat_de, marcata_la)`
+provizoriu, lectii_engleza, total_engleza)` (`total_afterschool` include engleza) · `plati(id, factura_id, suma, metoda, categorie, motiv, marcat_de, marcata_la)`
 
 Migrări (în `src/db.js`, idempotente, la fiecare deschidere): v2 `email`→`nume_utilizator`,
 v3 `plati.categorie`, v4 `zile.descriere`+`zile.sursa`, v5 `facturi.provizoriu`, v6 `utilizatori.sesiune_ver`, v7 `facturi.lectii_engleza`+`total_engleza`.
@@ -203,16 +217,52 @@ Verificări pe o copie a bazei de producție (nu ating producția):
    `docker-compose.yml` din deployment fără motiv (diferă de cel din sursă prin adnotările de păstrare).
 8. **Verifică fluxurile cu bani într-un browser real**, nu doar cu teste HTTP: testele treceau în timp ce
    dialogul închidea fără să salveze (vezi punctul 1).
+9. **Rulează toată suita înainte de fiecare deploy** (~50 s, mai ales bcrypt): a prins de mai multe ori stricăciuni
+   în alt fișier decât cel modificat (scoaterea meniului a stricat testul de resetare; parola temporară obligatorie
+   a stricat 17 teste vechi; engleza a schimbat sumele din 8 teste).
+10. **Datele din teste**: ceasul fix e joi 3 dec 2026; **1 decembrie e zi liberă legală** (nu se taxează) și
+    **2 decembrie e miercuri** (engleză). Testele vechi din `app.test.js` rulează cu `pretEnglezaLectie = 0`.
+11. **Cache-ul telefonului**: fără `?v=` pe CSS/JS, telefonul arată HTML nou cu stil vechi. Capturile trimise de
+    utilizator pot fi pagini vechi din cache — verifică întâi ce servește producția (`curl`).
+12. **Testarea offline**: în Chromium, `Network.emulateNetworkConditions(offline=True)`. Atenție: cu ceva în coada
+    de salvare, `beforeunload` blochează navigarea (dialogul trebuie acceptat cu `Page.handleJavaScriptDialog`).
+13. **Confidențialitate**: lista copiilor nu se trimite niciodată fără codul clasei (a fost o scurgere reală pe
+    `/inregistrare`). Orice ecran nou fără login nu are voie să conțină nume.
 
 ## De făcut / în lucru
 
-- **Aprilie 2026**: a fost închisă din greșeală în timpul testelor (14 facturi, ~15.464 lei, pentru o lună
-  dinaintea clasei) și are plăți de probă pe ea. Se curăță la cererea învățătoarei: șterge plățile lunii,
-  șterge facturile lunii, setează `luni.inchisa = 0`.
-- **Conturile părinților**: există doar contul colectorului; restul familiilor se creează din `/copii`
-  când învățătoarea vrea.
-- **Copilul „Test"** din listă (creat la verificări) — de dezactivat dacă nu-l folosește.
-- Îmbunătățiri cerute, neîncepute: nimic în așteptare în afara celor de mai sus.
+### Înainte de lansare (date de test în producție)
+- „Resetează luna" pe fiecare lună folosită la teste. La 2026-12-03 existau: facturi provizorii fără plăți în
+  2026-03, 2026-05…2026-10 și **2027-01** (create de bug-ul reparat cu `primaLuna`), luni închise cu plăți de probă
+  în **2026-04, 2026-11, 2026-12**. Verifică starea reală întâi (scriptul `scripts/stare.js`, în container).
+- Copilul „Test" — dezactivat sau șters; conturile de probă ale părinților — dezactivate.
+- Conturile părinților se creează din `/copii` (sau autoînregistrare + aprobare) când învățătoarea vrea.
+
+### Decizii luate (nu le relua fără motiv)
+- Găzduirea rămâne pe **app01** (acasă), nu pe OCI: OCI e bastion/WireGuard/NetBird/backup offsite; o aplicație
+  publică cu conturi de părinți nu se pune acolo. Reevaluează doar dacă penele de curent/internet devin o problemă.
+- Mutare planificată pe **`1c.labflix.cfd`** (subdomeniu propriu → cookie izolat de restul `myflix.go.ro`), dar
+  **după jumătatea lui decembrie 2026** (domeniul cumpărat pe 2026-11-16 e „newly registered", blocat de filtre
+  ~30 zile). Pași: CNAME `1c` → `myflix.go.ro` la Spaceship (acum rezolvă doar pe LAN, la 192.168.1.80), bloc
+  Caddy pe CT 111 → `192.168.1.12:8099`, `BASE_PATH=""`, redirect 301 de la `myflix.go.ro/clasa1/*`. Toți se
+  reloghează o dată.
+- Engleza: 20 lei/lecție, miercurea, automat pentru cei prezenți, în aceeași plată cu afterschool.
+- Totalul general rămâne vizibil, dar discret — la învățătoare contează coloana „Învățătoare".
+
+### Propuneri neîncepute (în ordinea impactului)
+- Raportul colectorului (`/clasa`): același design de card ca Plăți (stare + rânduri aliniate), centrat pe masă.
+- Confirmare la „Fără masă" pentru toți (o atingere greșită șterge toate mesele zilei).
+- Supraplată după corectarea prezenței (rest negativ): afișat clar ca „de restituit".
+- Indicator „N zile fără notare luna asta" pe Azi/Luna (acum apare abia la închidere).
+- Anularea ultimei atingeri pe Azi (câteva secunde).
+- Tarifele cu dată de început (acum o schimbare în `config.json` recalculează și lunile deschise din trecut).
+- Calendarul școlar e doar 2026-2027: avertisment la pornire / în Setări când data iese din calendar; mutat în JSON.
+- Sumele în bani întregi (`INTEGER`) în loc de `REAL`.
+- `BCRYPT_COST` din mediu (4 în teste) → suita sub 10 s.
+- Securitate: CSP `script-src 'self'`, cookie `path` = `BASE_PATH`, portul 8099 legat doar pe interfața pentru
+  Caddy, comparație bcrypt și pentru utilizatori inexistenți (timing), backup zilnic copiat pe NAS (acum doar în
+  același volum), CI (GitHub Actions cu `npm test`).
+- Rollback: înainte de fiecare deploy imaginea veche e etichetată `clasa1:pre-<commit>`; curăță-le din când în când.
 
 ## Stil de lucru cerut de utilizator
 
