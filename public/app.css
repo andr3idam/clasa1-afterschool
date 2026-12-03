@@ -209,6 +209,23 @@ form.meniu input { margin: 0; background: var(--card); }
 .calendar-lista li .nume { font-weight: 600; font-size: .92rem; }
 .calendar-lista li.modificata { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .actiune-banner { margin-top: .4rem; }
+
+/* ---------- dialog pentru sumă (înlocuiește prompt() alb al browserului) ---------- */
+dialog.dialog-suma {
+  width: min(92vw, 380px); border: 1px solid var(--line); border-radius: 16px;
+  background: var(--card); color: var(--text); padding: 1rem 1.1rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+}
+dialog.dialog-suma::backdrop { background: rgba(0, 0, 0, .55); backdrop-filter: blur(2px); }
+dialog.dialog-suma h2 { font-size: 1.05rem; margin: 0 0 .2rem; }
+dialog.dialog-suma input {
+  font-size: 1.5rem; text-align: right; font-weight: 700; margin-top: .3rem;
+  padding: .7rem .8rem;
+}
+.dialog-butoane { display: flex; gap: .5rem; margin-top: .9rem; }
+.dialog-butoane .btn { flex: 1; }
+.dialog-eroare { color: var(--rosu); font-size: .85rem; margin: .35rem 0 0; }
+.dialog-eroare[hidden] { display: none; }
 .legend { font-size: .78rem; color: var(--muted); }
 .ch { display: inline-block; width: .7rem; height: .7rem; border-radius: 3px; border: 1px solid var(--line); background: var(--card); vertical-align: -1px; }
 .ch.libera { border-style: dashed; background: none; }

@@ -31,16 +31,13 @@
         </div>
       </div>
 
-      <div class="buzunar mic-buzunar" data-categorie="invatatoare" data-rest="<%= r.restInvatatoare %>">
+      <div class="buzunar mic-buzunar" data-categorie="invatatoare">
         <div class="buzunar-sus">
           <span class="eticheta">Afterschool · învățătoare</span>
           <span class="suma <%= r.restInvatatoare <= 0 ? 'achitat' : '' %>"><%= h.bani(r.totalAfterschool) %></span>
         </div>
         <div class="plata-jos">
-          <span class="mic">încasat <%= h.bani(r.platitInvatatoare) %> · rest <strong><%= h.bani(r.restInvatatoare) %></strong></span>
-          <% if (stare.inchisa && r.restInvatatoare > 0) { %>
-            <button class="btn ghost mic" data-plata="transfer" data-categorie="invatatoare">Transfer primit</button>
-          <% } %>
+          <span class="mic">încasat <%= h.bani(r.platitInvatatoare) %> · rest <strong><%= h.bani(r.restInvatatoare) %></strong> (cash la învățătoare)</span>
         </div>
       </div>
 
@@ -87,16 +84,20 @@
       const buzunar = b.closest('.buzunar');
       const categorie = b.dataset.categorie || 'masa';
       const rest = Number(buzunar.dataset.rest);
-      const intrare = prompt('Transfer ' + eticheta(categorie) + ' primit de la ' + card.dataset.nume + ' (rest ' + rest.toFixed(2) + ' lei):', rest.toFixed(2));
-      if (intrare === null) return;
-      const suma = Number(String(intrare).replace(',', '.'));
-      if (!isFinite(suma) || suma === 0) { spune('Sumă invalidă.', 'rosu'); return; }
+      const suma = await c1.cereSuma({
+        titlu: 'Transfer ' + eticheta(categorie) + ' — ' + card.dataset.nume,
+        detaliu: 'Rest de primit pe masă: ' + c1.lei(rest),
+        maxim: rest,
+        valoareInitiala: rest,
+        etichetaButon: 'Am primit',
+      });
+      if (suma === null) return;
       b.disabled = true;
       try {
         const r = await fetch(bp + '/api/plata', { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify({ facturaId: Number(card.dataset.factura), suma: suma, metoda: 'transfer', categorie: categorie }) });
         const j = await r.json().catch(() => ({ ok: false, eroare: 'răspuns invalid' }));
         if (!r.ok || !j.ok) throw new Error(j.eroare || 'eroare');
-        spune('Transfer înregistrat.', 'verde');
+        spune('Am primit ' + c1.lei(suma) + ' prin transfer.', 'verde');
         setTimeout(function () { location.reload(); }, 700);
       } catch (e) { b.disabled = false; spune('Nu s-a salvat: ' + e.message, 'rosu'); }
     });

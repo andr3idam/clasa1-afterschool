@@ -31,12 +31,19 @@ module.exports = function (r, ctx) {
     const sumaN = Number(suma);
     if (!Number.isFinite(sumaN) || sumaN === 0) return res.status(400).json({ ok: false, eroare: 'sumă invalidă' });
 
-    if (req.user.rol === 'invatatoare' && metodaCeruta !== 'cash') {
-      return res.status(403).json({ ok: false, eroare: 'învățătoarea înregistrează doar cash' });
+    if (req.user.rol === 'invatatoare') {
+      if (metodaCeruta !== 'cash' || categorieCeruta !== 'invatatoare') {
+        return res.status(403).json({
+          ok: false,
+          eroare: 'învățătoarea înregistrează doar cash pe afterschool; masa se plătește prin transfer către părintele colector',
+        });
+      }
     }
     if (req.user.rol === 'parinte') {
       if (!req.user.colector) return res.status(403).json({ ok: false, eroare: 'doar părintele colector marchează transferuri' });
-      if (metodaCeruta !== 'transfer') return res.status(403).json({ ok: false, eroare: 'colectorul marchează doar transferuri' });
+      if (metodaCeruta !== 'transfer' || categorieCeruta !== 'masa') {
+        return res.status(403).json({ ok: false, eroare: 'colectorul marchează doar transferuri pentru masă' });
+      }
     }
 
     const f = db

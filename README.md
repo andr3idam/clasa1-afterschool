@@ -22,7 +22,7 @@ Aplicație web pentru o clasă de afterschool: învățătoarea notează zilnic 
 ## Reguli de bani
 
 - Totalul fiecărui copil are **două părți**, urmărite separat: **afterschool** (zile × tarif → se dă învățătoarei) și **masă** (porții × preț → se plătește cateringului, prin părintele colector).
-- Plățile se înregistrează pe buzunarul lor (`categorie`): învățătoarea pe **cash**, colectorul pe **transfer**. O plată pe afterschool nu acoperă masa și invers; fiecare buzunar refuză sumele peste restul lui (corecțiile negative cer motiv).
+- Plățile se înregistrează pe buzunarul lor: învățătoarea încasează **cash doar afterschool**, iar **masa se plătește prin transfer** către părintele colector (care marchează transferul primit). Serverul refuză orice altă combinație, iar fiecare buzunar refuză sumele peste restul lui (corecțiile negative cer motiv).
 - Rapoartele (Facturi, Plăți, raportul clasei, print) afișează ambele totaluri și ambele resturi, plus totalul general.
 
 ## Rulare locală

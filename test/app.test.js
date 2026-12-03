@@ -372,16 +372,10 @@ test('totalul e separat: cash pe afterschool nu acoperă masa și invers', async
   assert.strictEqual(cashAfterschool.body.restMasa, 20);
   assert.strictEqual(cashAfterschool.body.rest, 20);
 
-  // masa rămâne neplătită și nu are voie peste 20
-  const preaMasa = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ facturaId: f.id, suma: 25, metoda: 'cash', categorie: 'masa' });
-  assert.strictEqual(preaMasa.status, 400);
-  assert.ok(preaMasa.body.eroare.includes('masa'));
-
-  // învățătoarea poate încasa și masa în bani gheață (părintele a dat cash tot)
-  const cashMasa = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ facturaId: f.id, suma: 20, metoda: 'cash', categorie: 'masa' });
-  assert.strictEqual(cashMasa.status, 200);
-  assert.strictEqual(cashMasa.body.restMasa, 0);
-  assert.strictEqual(cashMasa.body.rest, 0);
+  // masa nu se încasează cash de către învățătoare — se plătește prin transfer la colector
+  const cashMasa = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ facturaId: f.id, suma: 25, metoda: 'cash', categorie: 'masa' });
+  assert.strictEqual(cashMasa.status, 403);
+  assert.ok(cashMasa.body.eroare.includes('colector'));
 });
 
 test('colectorul marchează transfer doar pe masa și ecranul arată ambele buzunare', async () => {
@@ -401,6 +395,9 @@ test('colectorul marchează transfer doar pe masa și ecranul arată ambele buzu
   assert.strictEqual(pagina.status, 200);
   assert.ok(!/undefined|NaN/.test(pagina.text));
   assert.ok(pagina.text.includes('Masă · catering'));
+  // un singur buton de transfer (pe masă); afterschool-ul e doar informativ
+  assert.strictEqual((pagina.text.match(/Transfer primit/g) || []).length, 1);
+  assert.ok(!pagina.text.includes('data-categorie="invatatoare" data-rest'));
   const m = pagina.text.match(/data-csrf="([^"]+)"/);
 
   const t = await col
@@ -415,6 +412,14 @@ test('colectorul marchează transfer doar pe masa și ecranul arată ambele buzu
   const cash = await col.post('/api/plata').set('x-csrf-token', m[1]).send({ facturaId: f.id, suma: 10, metoda: 'cash', categorie: 'masa' });
   assert.strictEqual(cash.status, 403);
 
+  // ...și nici transfer pe afterschool (acela se dă cash învățătoarei)
+  const transferAfterschool = await col.post('/api/plata').set('x-csrf-token', m[1]).send({ facturaId: f.id, suma: 10, metoda: 'transfer', categorie: 'invatatoare' });
+  assert.strictEqual(transferAfterschool.status, 403);
+
+  // ecranul colectorului nu oferă buton pentru afterschool
+  const paginaDupa = await col.get('/clasa');
+  assert.ok(!paginaDupa.text.includes('data-categorie="invatatoare" data-rest'));
+
   // părintele (necolector) vede ambele sume separate, doar ale copilului lui
   db.prepare("UPDATE utilizatori SET colector = 0 WHERE nume_utilizator = 'popescu'").run();
   const faraColector = request.agent(app);
@@ -426,6 +431,29 @@ test('colectorul marchează transfer doar pe masa și ecranul arată ambele buzu
   assert.ok(pp.text.includes('de dat: 60,00 lei'));   // afterschool încă neplătit
   assert.ok(pp.text.includes('achitat'));             // masa a fost achitată prin transfer
   assert.strictEqual((await faraColector.get('/clasa')).status, 403);
+});
+
+test('ecranul de plăți al învățătoarei: cash doar pe afterschool, masa e prin transfer', async () => {
+  const { db, app } = await construieste({ copii: ['Ana Popescu'] });
+  const agent = request.agent(app);
+  const { csrf } = await loginInvatatoare(agent);
+  await agent.post('/api/azi').set('x-csrf-token', csrf).send({ data: '2026-12-03', copilId: 1, camp: 'comanda', valoare: 1 });
+  await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+
+  const pagina = await agent.get('/plati?luna=2026-12');
+  assert.strictEqual(pagina.status, 200);
+  assert.ok(!/undefined|NaN/.test(pagina.text));
+  // un singur buton de încasare (afterschool), niciunul pe masă
+  assert.strictEqual((pagina.text.match(/data-plata=/g) || []).length, 1);
+  assert.ok(!pagina.text.includes('Cash masă'));
+  assert.ok(pagina.text.includes('se plătește prin transfer la părintele colector'));
+  // dialogul propriu e disponibil, nu prompt() nativ
+  assert.ok(!/prompt\(/.test(pagina.text));
+  assert.ok(pagina.text.includes('app.js'));
+
+  const f = db.prepare("SELECT * FROM facturi WHERE luna = '2026-12'").get();
+  const cashMasa = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ facturaId: f.id, suma: 20, metoda: 'cash', categorie: 'masa' });
+  assert.strictEqual(cashMasa.status, 403);
 });
 
 test('toate ecranele învățătoarei se randează curat (fără undefined/NaN)', async () => {

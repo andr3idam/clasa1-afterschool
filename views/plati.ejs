@@ -41,9 +41,9 @@
           <span class="suma <%= r.restMasa <= 0 ? 'achitat' : '' %>"><%= h.bani(r.totalMancare) %></span>
         </div>
         <div class="plata-jos">
-          <span class="mic">plătit <%= h.bani(r.platitMasa) %> · rest <strong><%= h.bani(r.restMasa) %></strong></span>
-          <% if (stare.inchisa && r.restMasa > 0) { %>
-            <button class="btn mic" data-plata="cash" data-categorie="masa">Cash masă</button>
+          <span class="mic">primit <%= h.bani(r.platitMasa) %> · rest <strong><%= h.bani(r.restMasa) %></strong></span>
+          <% if (r.restMasa > 0) { %>
+            <span class="mic">se plătește prin transfer la părintele colector</span>
           <% } %>
         </div>
       </div>
@@ -98,14 +98,18 @@
       const buzunar = b.closest('.buzunar');
       const categorie = b.dataset.categorie || 'invatatoare';
       const rest = Number(buzunar.dataset.rest);
-      const intrare = prompt('Cash ' + eticheta(categorie) + ' de la ' + card.dataset.nume + ' (rest ' + rest.toFixed(2) + ' lei):', rest.toFixed(2));
-      if (intrare === null) return;
-      const suma = Number(String(intrare).replace(',', '.'));
-      if (!isFinite(suma) || suma === 0) { spune('Sumă invalidă.', 'rosu'); return; }
+      const suma = await c1.cereSuma({
+        titlu: 'Cash ' + eticheta(categorie) + ' — ' + card.dataset.nume,
+        detaliu: 'Rest de încasat: ' + c1.lei(rest),
+        maxim: rest,
+        valoareInitiala: rest,
+        etichetaButon: 'Încasează',
+      });
+      if (suma === null) return;
       b.disabled = true;
       try {
         await plata({ facturaId: Number(card.dataset.factura), suma: suma, metoda: 'cash', categorie: categorie });
-        spune('Plată înregistrată.', 'verde');
+        spune('Am încasat ' + c1.lei(suma) + '.', 'verde');
         setTimeout(function () { location.reload(); }, 700);
       } catch (e) { b.disabled = false; spune('Nu s-a salvat: ' + e.message, 'rosu'); }
     });
