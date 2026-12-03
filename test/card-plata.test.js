@@ -34,11 +34,12 @@ async function construieste() {
 const card = (html) => html.match(/<div class="plata"[\s\S]*?<!-- \/plata -->/)[0];
 
 // Ana: afterschool 60 + engleză 20 = 80 la învățătoare; masă 20; total părinte 100
-test('neplătit: „De încasat 80,00 lei" + Cash primit; detaliul afterschool + engleză; fără totalul de 100', async () => {
+test('neplătit: „De încasat 80,00 lei" + butonul „Achitat"; detaliul afterschool + engleză; fără totalul de 100', async () => {
   const { a } = await construieste();
   const c = card((await a.get('/plati')).text);
   assert.match(c, /De încasat[\s\S]*?80,00 lei/);
-  assert.ok(c.includes('data-plata="cash"'));
+  assert.match(c, /data-plata="cash"[^>]*>Achitat</);
+  assert.ok(!/Cash primit|Transfer primit/.test(c));
   assert.match(c, /afterschool 60,00 lei \+ engleză 20,00 lei/);
   assert.ok(!c.includes('100,00 lei'), 'totalul părintelui nu e pe cardul învățătoarei');
   assert.ok(!/PLĂTIT|plătit 0,00/.test(c), 'fără „plătit 0,00"');

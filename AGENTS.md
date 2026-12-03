@@ -71,7 +71,7 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
 - **Două teme**: `albinute` (implicită) și `clasic` (gri/albastru, cea dinainte). Comutator în subsolul fiecărei
   pagini → `GET /tema/<nume>?inapoi=<cale>` pune cookie-ul `c1tema` (1 an) și se întoarce doar în aplicație.
   Tema clasică e un bloc `html[data-tema="clasic"]` la finalul `app.css`, care suprascrie variabilele.
-- **Cardul de pe Plăți** (învățătoarea) răspunde la „cât mai am de încasat?": nume → „De încasat X lei" mare + „Cash primit"
+- **Cardul de pe Plăți** (învățătoarea) răspunde la „cât mai am de încasat?": nume → „De încasat X lei" mare + butonul „Achitat" (dialog cu suma rămasă precompletată; se poate schimba pentru plată parțială)
   (sau „✓ Achitat" verde); dedesubt „afterschool … + engleză … · a dat deja …"; masa pe o linie gri („de plătit la
   colector"); istoricul strâns în `<details>` „Încasări (n)" cu dată. Totalul părintelui nu apare pe card. JS-ul de plată
   depinde de `.plata[data-factura]`, `.buzunar[data-rest]`, `[data-plata]`, `[data-corectie]` — păstrează-le.
@@ -88,7 +88,7 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
 - Plăți / Raportul clasei: filtru „De încasat / Toți" (JS în `app.js`, fără JS se văd toți); buzunarul pe care
   rolul curent nu-l încasează e afișat compact (`.buzunar.info`).
 - **Capcană**: butoanele mici au clasa `mic` (`btn mic`), la fel ca textele mici — un selector ca `.mic + .mic`
-  ascunde și butoanele („Transfer primit" a dispărut așa). Țintește `span.mic`.
+  ascunde și butoanele (butonul de transfer al colectorului a dispărut așa). Țintește `span.mic`.
 
 ## Unde rulează (producție)
 

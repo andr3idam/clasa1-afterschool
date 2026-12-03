@@ -39,7 +39,7 @@
         <div class="plata-jos">
           <span class="mic">primit <%= h.bani(r.platitMasa) %> · rest <strong><%= h.bani(r.restMasa) %></strong></span>
           <% if (r.restMasa > 0) { %>
-            <button class="btn mic" data-plata="transfer" data-categorie="masa">Transfer primit</button>
+            <button class="btn mic" data-plata="transfer" data-categorie="masa">Achitat</button>
           <% } %>
         </div>
       </div>
@@ -112,11 +112,11 @@
       const categorie = b.dataset.categorie || 'masa';
       const rest = Number(buzunar.dataset.rest);
       const suma = await c1.cereSuma({
-        titlu: 'Transfer ' + eticheta(categorie) + ' — ' + card.dataset.nume,
-        detaliu: 'Rest de primit pe masă: ' + c1.lei(rest),
+        titlu: 'Achitat (masă) — ' + card.dataset.nume,
+        detaliu: 'Transfer primit. Dacă a trimis doar o parte, schimbă suma (rest: ' + c1.lei(rest) + ').',
         maxim: rest,
         valoareInitiala: rest,
-        etichetaButon: 'Am primit',
+        etichetaButon: 'Salvează',
       });
       if (suma === null) return;
       b.disabled = true;

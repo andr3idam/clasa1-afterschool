@@ -40,7 +40,7 @@
             <div class="incasare-suma gol"><span>Nimic de încasat</span><strong><%= h.bani(0) %></strong></div>
           <% } else { %>
             <div class="incasare-suma"><span>De încasat</span><strong><%= h.bani(r.restInvatatoare) %></strong></div>
-            <button class="btn" data-plata="cash" data-categorie="invatatoare">Cash primit</button>
+            <button class="btn" data-plata="cash" data-categorie="invatatoare">Achitat</button>
           <% } %>
         </div>
         <% if (r.totalAfterschool > 0) { %>
@@ -103,11 +103,11 @@
       const categorie = b.dataset.categorie || 'invatatoare';
       const rest = Number(buzunar.dataset.rest);
       const suma = await c1.cereSuma({
-        titlu: 'Cash ' + eticheta(categorie) + ' — ' + card.dataset.nume,
-        detaliu: 'Rest de încasat: ' + c1.lei(rest),
+        titlu: 'Achitat — ' + card.dataset.nume,
+        detaliu: 'Cash primit acum. Dacă a dat doar o parte, schimbă suma (rest: ' + c1.lei(rest) + ').',
         maxim: rest,
         valoareInitiala: rest,
-        etichetaButon: 'Încasează',
+        etichetaButon: 'Salvează',
       });
       if (suma === null) return;
       b.disabled = true;

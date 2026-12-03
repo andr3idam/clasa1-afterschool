@@ -402,7 +402,7 @@ test('colectorul marchează transfer doar pe masa și ecranul arată ambele buzu
   assert.ok(!/undefined|NaN/.test(pagina.text));
   assert.ok(pagina.text.includes('Masă · catering'));
   // un singur buton de transfer (pe masă); afterschool-ul e doar informativ
-  assert.strictEqual((pagina.text.match(/Transfer primit/g) || []).length, 1);
+  assert.strictEqual((pagina.text.match(/data-plata="transfer"[^>]*>Achitat</g) || []).length, 1);
   assert.ok(!pagina.text.includes('data-categorie="invatatoare" data-rest'));
   const m = pagina.text.match(/data-csrf="([^"]+)"/);
 
@@ -623,7 +623,7 @@ test('colectorul poate marca banii primiți pe masă și înainte de închiderea
   const pagina = await col.get('/clasa');
   assert.strictEqual(pagina.status, 200);
   assert.ok(pagina.text.includes('provizoriu'), 'luna deschisă se anunță ca provizorie');
-  assert.ok(pagina.text.includes('Transfer primit'), 'butonul de transfer există înainte de închidere');
+  assert.ok(/data-plata="transfer"[^>]*>Achitat</.test(pagina.text), 'butonul de transfer („Achitat") există înainte de închidere');
 
   const f = db.prepare("SELECT * FROM facturi WHERE luna = '2026-12'").get();
   assert.ok(f, 'factura provizorie se creează la deschiderea raportului');
