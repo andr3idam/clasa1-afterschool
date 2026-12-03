@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS plati(
   factura_id INTEGER NOT NULL REFERENCES facturi(id),
   suma REAL NOT NULL,
   metoda TEXT NOT NULL,
+  categorie TEXT NOT NULL DEFAULT 'invatatoare',
   motiv TEXT,
   marcat_de INTEGER REFERENCES utilizatori(id),
   marcata_la TEXT NOT NULL
@@ -77,6 +78,7 @@ CREATE INDEX IF NOT EXISTS idx_plati_factura ON plati(factura_id);
 /**
  * Migrări peste schema existentă, idempotente, la fiecare deschidere.
  * v1 → v2: `email` devine `nume_utilizator` (fără email; login pe nume de familie).
+ * v2 → v3: plățile capătă `categorie` ('invatatoare' = afterschool, 'masa' = catering).
  */
 function migreaza(db) {
   const coloane = db.pragma('table_info(utilizatori)').map((c) => c.name);
@@ -89,7 +91,12 @@ function migreaza(db) {
       "UPDATE utilizatori SET nume_utilizator = substr(nume_utilizator, 1, instr(nume_utilizator, '@') - 1) WHERE instr(nume_utilizator, '@') > 1"
     ).run();
   }
-  db.pragma('user_version = 2');
+  const areTabel = (nume) =>
+    !!db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(nume);
+  if (areTabel('plati') && !db.pragma('table_info(plati)').some((c) => c.name === 'categorie')) {
+    db.exec("ALTER TABLE plati ADD COLUMN categorie TEXT NOT NULL DEFAULT 'invatatoare'");
+  }
+  db.pragma('user_version = 3');
 }
 
 function openDb(file = ':memory:') {

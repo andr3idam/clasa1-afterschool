@@ -21,17 +21,34 @@
     <div><span class="eticheta">Copii</span><strong><%= stare.totaluri.copii %></strong></div>
     <div><span class="eticheta">Zile</span><strong><%= stare.totaluri.zilePrezente %></strong></div>
     <div><span class="eticheta">Porții</span><strong><%= stare.totaluri.portii %></strong></div>
-    <div><span class="eticheta">Total lună</span><strong><%= h.bani(stare.totaluri.total) %></strong></div>
+  </div>
+
+  <div class="totaluri card">
+    <div>
+      <span class="eticheta">Învățătoare</span>
+      <strong><%= h.bani(stare.totaluri.totalInvatatoare) %></strong>
+      <span class="mic">afterschool</span>
+    </div>
+    <div>
+      <span class="eticheta">Masă</span>
+      <strong><%= h.bani(stare.totaluri.totalMasa) %></strong>
+      <span class="mic">catering</span>
+    </div>
+    <div>
+      <span class="eticheta">Total lună</span>
+      <strong><%= h.bani(stare.totaluri.total) %></strong>
+      <span class="mic">ambele</span>
+    </div>
   </div>
 
   <table class="tabel">
     <thead>
-      <tr><th>Copil</th><th class="r">Zile</th><th class="r">Porții</th><th class="r col-det">Afterschool</th><th class="r col-det">Masă</th><th class="r">Total</th></tr>
+      <tr><th>Copil</th><th class="r">Zile</th><th class="r">Porții</th><th class="r col-det">Învățătoare</th><th class="r col-det">Masă</th><th class="r">Total</th></tr>
     </thead>
     <tbody>
     <% stare.randuri.forEach(function (r) { %>
       <tr>
-        <td><%= r.nume %><span class="det-mobil"><%= r.zilePrezente %> zile · <%= r.portii %> porții</span><% if (r.activ === 0) { %> <span class="mic">(inactiv)</span><% } %></td>
+        <td><%= r.nume %><span class="det-mobil"><%= r.zilePrezente %> zile · <%= r.portii %> porții<br>învățătoare <%= h.bani(r.totalAfterschool) %> · masă <%= h.bani(r.totalMancare) %></span><% if (r.activ === 0) { %> <span class="mic">(inactiv)</span><% } %></td>
         <td class="r"><%= r.zilePrezente %></td>
         <td class="r"><%= r.portii %></td>
         <td class="r col-det"><%= h.bani(r.totalAfterschool) %></td>
@@ -41,7 +58,7 @@
     <% }) %>
     </tbody>
     <tfoot>
-      <tr><td>Total</td><td class="r"><%= stare.totaluri.zilePrezente %></td><td class="r"><%= stare.totaluri.portii %></td><td class="col-det"></td><td class="col-det"></td><td class="r"><strong><%= h.bani(stare.totaluri.total) %></strong></td></tr>
+      <tr><td>Total</td><td class="r"><%= stare.totaluri.zilePrezente %></td><td class="r"><%= stare.totaluri.portii %></td><td class="r col-det"><strong><%= h.bani(stare.totaluri.totalInvatatoare) %></strong></td><td class="r col-det"><strong><%= h.bani(stare.totaluri.totalMasa) %></strong></td><td class="r"><strong><%= h.bani(stare.totaluri.total) %></strong></td></tr>
     </tfoot>
   </table>
 

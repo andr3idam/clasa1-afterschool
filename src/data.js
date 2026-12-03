@@ -1,6 +1,6 @@
 'use strict';
 
-const { calculeazaFactura, platitTotal, rest, rot } = require('./calc');
+const { calculeazaFactura, platitTotal, rest, rot, resturi } = require('./calc');
 const h = require('./helpers');
 
 function listaCopii(db, { doarActivi = true } = {}) {
@@ -98,7 +98,13 @@ function stareLuna(db, cfg, luna, acum = new Date()) {
   const cuPlati = (f) => {
     const plati = platiFactura(db, f.id);
     const platit = platitTotal(plati);
-    return { ...f, plati, platit, rest: rest(f.total, plati) };
+    return {
+      ...f,
+      plati,
+      platit,
+      rest: rest(f.total, plati),
+      ...resturi(f.totalAfterschool, f.totalMancare, plati),
+    };
   };
 
   if (inchisa) {
@@ -159,6 +165,7 @@ function stareLuna(db, cfg, luna, acum = new Date()) {
       plati,
       platit,
       rest: rest(calc.total, plati),
+      ...resturi(calc.totalAfterschool, calc.totalMancare, plati),
     };
   });
 
@@ -166,13 +173,24 @@ function stareLuna(db, cfg, luna, acum = new Date()) {
 }
 
 function totaluri(randuri) {
-  const t = { total: 0, platit: 0, rest: 0, zilePrezente: 0, portii: 0, copii: randuri.length };
+  const t = {
+    total: 0, platit: 0, rest: 0, zilePrezente: 0, portii: 0, copii: randuri.length,
+    totalInvatatoare: 0, totalMasa: 0,
+    platitInvatatoare: 0, platitMasa: 0,
+    restInvatatoare: 0, restMasa: 0,
+  };
   for (const r of randuri) {
     t.total = rot(t.total + r.total);
     t.platit = rot(t.platit + (r.platit || 0));
     t.rest = rot(t.rest + (r.rest || 0));
     t.zilePrezente += r.zilePrezente;
     t.portii += r.portii;
+    t.totalInvatatoare = rot(t.totalInvatatoare + (r.totalAfterschool || 0));
+    t.totalMasa = rot(t.totalMasa + (r.totalMancare || 0));
+    t.platitInvatatoare = rot(t.platitInvatatoare + (r.platitInvatatoare || 0));
+    t.platitMasa = rot(t.platitMasa + (r.platitMasa || 0));
+    t.restInvatatoare = rot(t.restInvatatoare + (r.restInvatatoare || 0));
+    t.restMasa = rot(t.restMasa + (r.restMasa || 0));
   }
   return t;
 }

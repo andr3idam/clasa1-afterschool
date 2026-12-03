@@ -76,6 +76,32 @@ test('rot', () => {
   assert.strictEqual(rot(-0.004), 0);
 });
 
+test('resturi: cele două buzunare se calculează separat', () => {
+  const { resturi, sumePeCategorii } = require('../src/calc');
+  const plati = [
+    { suma: 50, categorie: 'invatatoare' },
+    { suma: 20, categorie: 'masa' },
+    { suma: 5 },
+  ];
+  assert.deepStrictEqual(sumePeCategorii(plati), { invatatoare: 55, masa: 20 });
+  const r = resturi(100, 60, plati);
+  assert.strictEqual(r.platitInvatatoare, 55);
+  assert.strictEqual(r.platitMasa, 20);
+  assert.strictEqual(r.restInvatatoare, 45);
+  assert.strictEqual(r.restMasa, 40);
+});
+
+test('resturi: corecție negativă pe o categorie nu atinge cealaltă', () => {
+  const { resturi } = require('../src/calc');
+  const r = resturi(100, 60, [
+    { suma: 100, categorie: 'invatatoare' },
+    { suma: -20, categorie: 'invatatoare' },
+    { suma: 60, categorie: 'masa' },
+  ]);
+  assert.strictEqual(r.restInvatatoare, 20);
+  assert.strictEqual(r.restMasa, 0);
+});
+
 test('adevar: formularul trimite text, „0" nu e adevărat', () => {
   const { adevar } = require('../src/helpers');
   assert.strictEqual(adevar('0'), false);

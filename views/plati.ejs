@@ -16,21 +16,42 @@
 
   <div class="lista-plati">
   <% stare.randuri.forEach(function (r) { %>
-    <div class="plata" data-factura="<%= r.id %>" data-rest="<%= r.rest %>" data-nume="<%= r.nume %>">
+    <div class="plata" data-factura="<%= r.id %>" data-nume="<%= r.nume %>">
       <div class="plata-sus">
         <strong><%= r.nume %></strong>
         <span class="suma <%= r.rest <= 0 ? 'achitat' : '' %>"><%= h.bani(r.total) %></span>
       </div>
-      <div class="plata-jos">
-        <span class="mic">plătit <%= h.bani(r.platit) %> · rest <strong><%= h.bani(r.rest) %></strong></span>
-        <% if (stare.inchisa && r.rest > 0) { %>
-          <button class="btn mic" data-plata="cash">Cash primit</button>
-        <% } %>
+
+      <div class="buzunar" data-categorie="invatatoare" data-rest="<%= r.restInvatatoare %>">
+        <div class="buzunar-sus">
+          <span class="eticheta">Afterschool · învățătoare</span>
+          <span class="suma <%= r.restInvatatoare <= 0 ? 'achitat' : '' %>"><%= h.bani(r.totalAfterschool) %></span>
+        </div>
+        <div class="plata-jos">
+          <span class="mic">plătit <%= h.bani(r.platitInvatatoare) %> · rest <strong><%= h.bani(r.restInvatatoare) %></strong></span>
+          <% if (stare.inchisa && r.restInvatatoare > 0) { %>
+            <button class="btn mic" data-plata="cash" data-categorie="invatatoare">Cash primit</button>
+          <% } %>
+        </div>
       </div>
+
+      <div class="buzunar" data-categorie="masa" data-rest="<%= r.restMasa %>">
+        <div class="buzunar-sus">
+          <span class="eticheta">Masă · catering</span>
+          <span class="suma <%= r.restMasa <= 0 ? 'achitat' : '' %>"><%= h.bani(r.totalMancare) %></span>
+        </div>
+        <div class="plata-jos">
+          <span class="mic">plătit <%= h.bani(r.platitMasa) %> · rest <strong><%= h.bani(r.restMasa) %></strong></span>
+          <% if (stare.inchisa && r.restMasa > 0) { %>
+            <button class="btn mic" data-plata="cash" data-categorie="masa">Cash masă</button>
+          <% } %>
+        </div>
+      </div>
+
       <% if (r.plati.length) { %>
         <ul class="istoric">
         <% r.plati.forEach(function (p) { %>
-          <li><%= h.bani(p.suma) %> · <%= p.metoda === 'cash' ? 'cash' : 'transfer' %> · <%= p.autor || '—' %><%= p.motiv ? ' · ' + p.motiv : '' %></li>
+          <li><%= h.bani(p.suma) %> · <%= p.categorie === 'masa' ? 'masă' : 'afterschool' %> · <%= p.metoda === 'cash' ? 'cash' : 'transfer' %> · <%= p.autor || '—' %><%= p.motiv ? ' · ' + p.motiv : '' %></li>
         <% }) %>
         </ul>
       <% } %>
@@ -39,9 +60,21 @@
   </div>
 
   <div class="totaluri card">
-    <div><span class="eticheta">Total</span><strong><%= h.bani(stare.totaluri.total) %></strong></div>
-    <div><span class="eticheta">Încasat</span><strong><%= h.bani(stare.totaluri.platit) %></strong></div>
-    <div><span class="eticheta">De încasat</span><strong><%= h.bani(stare.totaluri.rest) %></strong></div>
+    <div>
+      <span class="eticheta">Învățătoare</span>
+      <strong><%= h.bani(stare.totaluri.totalInvatatoare) %></strong>
+      <span class="mic">de încasat <%= h.bani(stare.totaluri.restInvatatoare) %></span>
+    </div>
+    <div>
+      <span class="eticheta">Masă</span>
+      <strong><%= h.bani(stare.totaluri.totalMasa) %></strong>
+      <span class="mic">de încasat <%= h.bani(stare.totaluri.restMasa) %></span>
+    </div>
+    <div>
+      <span class="eticheta">Total lună</span>
+      <strong><%= h.bani(stare.totaluri.total) %></strong>
+      <span class="mic">de încasat <%= h.bani(stare.totaluri.rest) %></span>
+    </div>
   </div>
 
   <div id="banner" class="banner ascuns"></div>
@@ -52,23 +85,26 @@
   const csrf = document.body.dataset.csrf || '';
   const banner = document.getElementById('banner');
   function spune(txt, tip) { banner.textContent = txt; banner.className = 'banner ' + (tip || ''); }
-  async function plata(facturaId, suma, metoda, motiv) {
-    const r = await fetch(bp + '/api/plata', { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify({ facturaId: facturaId, suma: suma, metoda: metoda, motiv: motiv }) });
+  async function plata(date) {
+    const r = await fetch(bp + '/api/plata', { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify(date) });
     const j = await r.json().catch(() => ({ ok: false, eroare: 'răspuns invalid' }));
     if (!r.ok || !j.ok) throw new Error(j.eroare || 'eroare ' + r.status);
     return j;
   }
+  function eticheta(c) { return c === 'masa' ? 'masă (catering)' : 'afterschool (învățătoare)'; }
   document.querySelectorAll('[data-plata]').forEach(function (b) {
     b.addEventListener('click', async function () {
       const card = b.closest('.plata');
-      const rest = Number(card.dataset.rest);
-      const intrare = prompt('Sumă primită cash de la ' + card.dataset.nume + ' (rest ' + rest.toFixed(2) + ' lei):', rest.toFixed(2));
+      const buzunar = b.closest('.buzunar');
+      const categorie = b.dataset.categorie || 'invatatoare';
+      const rest = Number(buzunar.dataset.rest);
+      const intrare = prompt('Cash ' + eticheta(categorie) + ' de la ' + card.dataset.nume + ' (rest ' + rest.toFixed(2) + ' lei):', rest.toFixed(2));
       if (intrare === null) return;
       const suma = Number(String(intrare).replace(',', '.'));
       if (!isFinite(suma) || suma === 0) { spune('Sumă invalidă.', 'rosu'); return; }
       b.disabled = true;
       try {
-        await plata(Number(card.dataset.factura), suma, 'cash');
+        await plata({ facturaId: Number(card.dataset.factura), suma: suma, metoda: 'cash', categorie: categorie });
         spune('Plată înregistrată.', 'verde');
         setTimeout(function () { location.reload(); }, 700);
       } catch (e) { b.disabled = false; spune('Nu s-a salvat: ' + e.message, 'rosu'); }

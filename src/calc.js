@@ -58,4 +58,32 @@ function platitTotal(plati) {
   return rot((plati || []).reduce((acc, p) => acc + Number((p && p.suma !== undefined ? p.suma : p) || 0), 0));
 }
 
-module.exports = { calculeazaFactura, rest, platitTotal, rot };
+/** Categoria unei plăți: 'invatatoare' (afterschool) sau 'masa' (catering). */
+function categorie(plata) {
+  return plata && plata.categorie === 'masa' ? 'masa' : 'invatatoare';
+}
+
+/** Suma încasată pe fiecare categorie. */
+function sumePeCategorii(plati) {
+  const out = { invatatoare: 0, masa: 0 };
+  for (const p of plati || []) {
+    out[categorie(p)] = rot(out[categorie(p)] + Number((p && p.suma !== undefined ? p.suma : p) || 0));
+  }
+  return out;
+}
+
+/**
+ * Restul pe fiecare categorie — cele două „buzunare" se urmăresc separat:
+ * afterschool-ul se dă învățătoarei, masa se plătește cateringului (prin colector).
+ */
+function resturi(totalAfterschool, totalMancare, plati) {
+  const s = sumePeCategorii(plati);
+  return {
+    platitInvatatoare: s.invatatoare,
+    platitMasa: s.masa,
+    restInvatatoare: rot(Number(totalAfterschool || 0) - s.invatatoare),
+    restMasa: rot(Number(totalMancare || 0) - s.masa),
+  };
+}
+
+module.exports = { calculeazaFactura, rest, platitTotal, rot, categorie, sumePeCategorii, resturi };

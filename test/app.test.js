@@ -58,7 +58,7 @@ test('învățătoarea e creată la primul start și se poate autentifica pe num
   assert.strictEqual(rand.nume_utilizator, 'invatatoare');
 });
 
-test('migrare v1 → v2: coloana email devine nume_utilizator, fără domeniu', async () => {
+test('migrare v1 → v2 → v3: email → nume_utilizator, plăți capătă categorie', async () => {
   const db = new Database(':memory:');
   db.exec(
     `CREATE TABLE utilizatori(
@@ -66,17 +66,28 @@ test('migrare v1 → v2: coloana email devine nume_utilizator, fără domeniu', 
        email TEXT NOT NULL UNIQUE COLLATE NOCASE,
        parola_hash TEXT NOT NULL, nume TEXT NOT NULL, rol TEXT NOT NULL DEFAULT 'parinte',
        copil_id INTEGER, colector INTEGER NOT NULL DEFAULT 0, stare TEXT NOT NULL DEFAULT 'activ',
-       parola_temporara INTEGER NOT NULL DEFAULT 0, creat_la TEXT NOT NULL);`
+       parola_temporara INTEGER NOT NULL DEFAULT 0, creat_la TEXT NOT NULL);
+     CREATE TABLE plati(
+       id INTEGER PRIMARY KEY AUTOINCREMENT, factura_id INTEGER NOT NULL, suma REAL NOT NULL,
+       metoda TEXT NOT NULL, motiv TEXT, marcat_de INTEGER, marcata_la TEXT NOT NULL);`
   );
   db.prepare(
     `INSERT INTO utilizatori(email, parola_hash, nume, creat_la) VALUES('popescu@exemplu.ro','x','Popescu',?)`
+  ).run(new Date().toISOString());
+  db.prepare(
+    `INSERT INTO plati(factura_id, suma, metoda, marcata_la) VALUES(1, 50, 'cash', ?)`
   ).run(new Date().toISOString());
 
   migreaza(db);
   const rand = db.prepare('SELECT * FROM utilizatori').get();
   assert.strictEqual(rand.nume_utilizator, 'popescu');
+  assert.strictEqual(db.pragma('user_version')[0].user_version, 3);
+  const plata = db.prepare('SELECT * FROM plati').get();
+  assert.strictEqual(plata.categorie, 'invatatoare'); // plățile vechi rămân pe afterschool
+
   migreaza(db); // idempotent
   assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM utilizatori').get().n, 1);
+  assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM plati').get().n, 1);
 });
 
 test('fără sesiune, /azi redirect la login; părintele primește 403', async () => {
@@ -334,6 +345,86 @@ test('„Toți absenți" din bara de jos (formular, valoare text "0") chiar îi 
   await agent.post('/azi/bulk').type('form').send({ _csrf: csrf, data, prezent: '1' });
   const dupa = db.prepare('SELECT * FROM prezenta WHERE data = ?').all(data);
   assert.ok(dupa.every((x) => x.prezent === 1), 'toți trebuie să fie prezenți');
+});
+
+test('totalul e separat: cash pe afterschool nu acoperă masa și invers', async () => {
+  const { db, app } = await construieste({ copii: ['Ana Popescu'] });
+  const agent = request.agent(app);
+  const { csrf } = await loginInvatatoare(agent);
+
+  // 3 zile prezente (1,2,3 decembrie) și masă în ultima zi → 90 afterschool + 20 masă
+  await agent.post('/api/azi').set('x-csrf-token', csrf).send({ data: '2026-12-03', copilId: 1, camp: 'comanda', valoare: 1 });
+  await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  const f = db.prepare("SELECT * FROM facturi WHERE luna = '2026-12'").get();
+  assert.strictEqual(f.total_afterschool, 90);
+  assert.strictEqual(f.total_mancare, 20);
+  assert.strictEqual(f.total, 110);
+
+  // plata pe afterschool nu are voie să treacă peste 90, deși totalul e 110
+  const prea = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ facturaId: f.id, suma: 110, metoda: 'cash' });
+  assert.strictEqual(prea.status, 400);
+  assert.ok(prea.body.eroare.includes('afterschool'));
+
+  const cashAfterschool = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ facturaId: f.id, suma: 90, metoda: 'cash', categorie: 'invatatoare' });
+  assert.strictEqual(cashAfterschool.status, 200);
+  assert.strictEqual(cashAfterschool.body.restInvatatoare, 0);
+  assert.strictEqual(cashAfterschool.body.restMasa, 20);
+  assert.strictEqual(cashAfterschool.body.rest, 20);
+
+  // masa rămâne neplătită și nu are voie peste 20
+  const preaMasa = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ facturaId: f.id, suma: 25, metoda: 'cash', categorie: 'masa' });
+  assert.strictEqual(preaMasa.status, 400);
+  assert.ok(preaMasa.body.eroare.includes('masa'));
+
+  // învățătoarea poate încasa și masa în bani gheață (părintele a dat cash tot)
+  const cashMasa = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ facturaId: f.id, suma: 20, metoda: 'cash', categorie: 'masa' });
+  assert.strictEqual(cashMasa.status, 200);
+  assert.strictEqual(cashMasa.body.restMasa, 0);
+  assert.strictEqual(cashMasa.body.rest, 0);
+});
+
+test('colectorul marchează transfer doar pe masa și ecranul arată ambele buzunare', async () => {
+  const { db, app } = await construieste({
+    copii: ['Ana Popescu'],
+    parinti: [{ utilizator: 'popescu', parola: 'parola12345', copilId: 1, colector: true }],
+  });
+  const inv = request.agent(app);
+  const { csrf } = await loginInvatatoare(inv);
+  await inv.post('/api/azi').set('x-csrf-token', csrf).send({ data: '2026-12-03', copilId: 1, camp: 'comanda', valoare: 1 });
+  await inv.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ luna: '2026-12' });
+  const f = db.prepare("SELECT * FROM facturi WHERE luna = '2026-12'").get();
+
+  const col = request.agent(app);
+  await col.post('/login').type('form').send({ utilizator: 'popescu', parola: 'parola12345' });
+  const pagina = await col.get('/clasa');
+  assert.strictEqual(pagina.status, 200);
+  assert.ok(!/undefined|NaN/.test(pagina.text));
+  assert.ok(pagina.text.includes('Masă · catering'));
+  const m = pagina.text.match(/data-csrf="([^"]+)"/);
+
+  const t = await col
+    .post('/api/plata')
+    .set('x-csrf-token', m[1])
+    .send({ facturaId: f.id, suma: 20, metoda: 'transfer', categorie: 'masa' });
+  assert.strictEqual(t.status, 200);
+  assert.strictEqual(t.body.restMasa, 0);
+  assert.strictEqual(t.body.restInvatatoare, 90);
+
+  // colectorul nu poate marca cash
+  const cash = await col.post('/api/plata').set('x-csrf-token', m[1]).send({ facturaId: f.id, suma: 10, metoda: 'cash', categorie: 'masa' });
+  assert.strictEqual(cash.status, 403);
+
+  // părintele (necolector) vede ambele sume separate, doar ale copilului lui
+  db.prepare("UPDATE utilizatori SET colector = 0 WHERE nume_utilizator = 'popescu'").run();
+  const faraColector = request.agent(app);
+  await faraColector.post('/login').type('form').send({ utilizator: 'popescu', parola: 'parola12345' });
+  const pp = await faraColector.get('/parinte?luna=2026-12');
+  assert.ok(!/undefined|NaN/.test(pp.text));
+  assert.ok(pp.text.includes('Afterschool — învățătoarei'));
+  assert.ok(pp.text.includes('Masă — catering'));
+  assert.ok(pp.text.includes('de dat: 90,00 lei'));   // afterschool încă neplătit
+  assert.ok(pp.text.includes('achitat'));             // masa a fost achitată prin transfer
+  assert.strictEqual((await faraColector.get('/clasa')).status, 403);
 });
 
 test('zi liberă: nu se taxează', async () => {

@@ -18,20 +18,53 @@
   </div>
 
   <div class="card suma-mare">
-    <span class="eticheta">De plată luna asta</span>
+    <span class="eticheta">Total luna <%= numeLuna %></span>
     <strong><%= h.bani(rand ? rand.total : totalCurent) %></strong>
     <span class="mic"><%= rand ? rand.zilePrezente + ' zile · ' + rand.portii + ' porții' : '' %></span>
-    <% if (rand && stare && stare.inchisa) { %>
-      <div class="plata-info">
-        Plătit: <strong><%= h.bani(rand.platit) %></strong> · Rest: <strong class="<%= rand.rest > 0 ? 'rosu-text' : 'verde-text' %>"><%= h.bani(rand.rest) %></strong>
-      </div>
-      <% if (rand.plati.length) { %>
-        <ul class="istoric">
-        <% rand.plati.forEach(function (p) { %><li><%= h.bani(p.suma) %> · <%= p.metoda === 'cash' ? 'cash la învățătoare' : 'transfer la colector' %><%= p.motiv ? ' · ' + p.motiv : '' %></li><% }) %>
-        </ul>
-      <% } %>
-    <% } else if (esteLunaCurenta) { %>
+    <% if (!(rand && stare && stare.inchisa) && esteLunaCurenta) { %>
       <span class="mic">Sumă provizorie, până la închiderea lunii.</span>
+    <% } %>
+  </div>
+
+  <div class="card buget">
+    <div class="buget-rind">
+      <div>
+        <span class="eticheta">Afterschool — învățătoarei</span>
+        <strong><%= h.bani(rand ? rand.totalAfterschool : totalAfterschoolCurent) %></strong>
+        <span class="mic"><%= rand ? rand.zilePrezente + ' zile × ' + h.bani(config.tarifAfterschoolZi) : '' %></span>
+      </div>
+      <% if (rand && stare && stare.inchisa) { %>
+        <div class="buget-plata">
+          <span class="mic">plătit <%= h.bani(rand.platitInvatatoare) %></span>
+          <span class="<%= rand.restInvatatoare > 0 ? 'rosu-text' : 'verde-text' %>">
+            <%= rand.restInvatatoare > 0 ? 'de dat: ' + h.bani(rand.restInvatatoare) : 'achitat' %>
+          </span>
+        </div>
+      <% } %>
+    </div>
+
+    <div class="buget-rind">
+      <div>
+        <span class="eticheta">Masă — catering (prin colector)</span>
+        <strong><%= h.bani(rand ? rand.totalMancare : totalMancareCurent) %></strong>
+        <span class="mic"><%= rand ? rand.portii + ' porții × ' + h.bani(config.pretMasaZi) : '' %></span>
+      </div>
+      <% if (rand && stare && stare.inchisa) { %>
+        <div class="buget-plata">
+          <span class="mic">plătit <%= h.bani(rand.platitMasa) %></span>
+          <span class="<%= rand.restMasa > 0 ? 'rosu-text' : 'verde-text' %>">
+            <%= rand.restMasa > 0 ? 'de trimis: ' + h.bani(rand.restMasa) : 'achitat' %>
+          </span>
+        </div>
+      <% } %>
+    </div>
+
+    <% if (rand && rand.plati.length) { %>
+      <ul class="istoric">
+      <% rand.plati.forEach(function (p) { %>
+        <li><%= h.bani(p.suma) %> · <%= p.categorie === 'masa' ? 'masă' : 'afterschool' %> · <%= p.metoda === 'cash' ? 'cash la învățătoare' : 'transfer la colector' %><%= p.motiv ? ' · ' + p.motiv : '' %></li>
+      <% }) %>
+      </ul>
     <% } %>
   </div>
 

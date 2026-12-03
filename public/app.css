@@ -226,6 +226,25 @@ form.meniu input { margin: 0; background: var(--card); }
 .istoric { margin: .4rem 0 0; padding-left: 1rem; font-size: .78rem; color: var(--muted); }
 .istoric li { margin: .1rem 0; }
 
+/* cele două „buzunare": afterschool (învățătoare) și masă (catering) */
+.buzunar {
+  margin-top: .45rem; padding: .45rem .6rem; border-radius: 10px;
+  background: var(--bg); border: 1px solid var(--line);
+}
+.buzunar.mic-buzunar { opacity: .92; }
+.buzunar-sus { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.buzunar .plata-jos { margin-top: .25rem; }
+.buget { display: flex; flex-direction: column; gap: .6rem; }
+.buget-rind {
+  display: flex; justify-content: space-between; align-items: center; gap: .5rem;
+  padding-bottom: .5rem; border-bottom: 1px solid var(--line);
+}
+.buget-rind:last-of-type { border-bottom: none; padding-bottom: 0; }
+.buget-rind strong { display: block; font-size: 1.15rem; }
+.buget-plata { text-align: right; }
+.buget-plata span { display: block; }
+.buget-plata span:last-child { font-weight: 700; }
+
 /* ---------- copii & conturi ---------- */
 .sectiune { margin: 1.2rem 0; }
 .sectiune h2 { font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }

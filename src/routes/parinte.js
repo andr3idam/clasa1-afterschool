@@ -18,13 +18,20 @@ function detaliiZile(db, config, copilId, luna, acum = new Date()) {
     const scoala = z ? z.scoala : h.scoalaImplicit(data);
     const p = pm.get(data) || { prezent: 1, comanda: 0 };
     if (!scoala) {
-      out.push({ data, libera: true, cost: 0 });
+      out.push({ data, libera: true, cost: 0, costAfterschool: 0, costMasa: 0 });
       continue;
     }
-    const cost = p.prezent
-      ? rot(Number(config.tarifAfterschoolZi) + (p.comanda ? Number(config.pretMasaZi) : 0))
-      : 0;
-    out.push({ data, libera: false, prezent: p.prezent, comanda: p.comanda, cost });
+    const costAfterschool = p.prezent ? rot(Number(config.tarifAfterschoolZi)) : 0;
+    const costMasa = p.prezent && p.comanda ? rot(Number(config.pretMasaZi)) : 0;
+    out.push({
+      data,
+      libera: false,
+      prezent: p.prezent,
+      comanda: p.comanda,
+      costAfterschool,
+      costMasa,
+      cost: rot(costAfterschool + costMasa),
+    });
   }
   return out;
 }
@@ -51,6 +58,8 @@ module.exports = function (r, ctx) {
     const rand = stare.randuri.find((x) => x.copil_id === copil.id) || null;
     const zile = detaliiZile(db, config, copil.id, luna, ctx.clock());
     const totalCurent = rot(zile.reduce((a, z) => a + (z.cost || 0), 0));
+    const totalAfterschoolCurent = rot(zile.reduce((a, z) => a + (z.costAfterschool || 0), 0));
+    const totalMancareCurent = rot(zile.reduce((a, z) => a + (z.costMasa || 0), 0));
     res.render('parinte', {
       titlu: 'Copilul meu',
       copil,
@@ -60,6 +69,8 @@ module.exports = function (r, ctx) {
       stare,
       zile,
       totalCurent,
+      totalAfterschoolCurent,
+      totalMancareCurent,
       vecina: { trecut: h.vecinaLuna(luna, -1), viitor: h.vecinaLuna(luna, 1) },
       esteLunaCurenta: luna === h.lunaCurenta(ctx.clock()),
     });

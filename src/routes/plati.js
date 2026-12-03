@@ -1,7 +1,7 @@
 'use strict';
 
 const d = require('../data');
-const { rest } = require('../calc');
+const { rest, resturi, sumePeCategorii } = require('../calc');
 
 module.exports = function (r, ctx) {
   const { db, config, h } = ctx;
@@ -25,8 +25,9 @@ module.exports = function (r, ctx) {
     if (!req.user) return res.status(401).json({ ok: false, eroare: 'neautentificat' });
     if (!['invatatoare', 'parinte'].includes(req.user.rol)) return res.status(403).json({ ok: false, eroare: 'interzis' });
 
-    const { facturaId, suma, metoda, motiv } = req.body || {};
+    const { facturaId, suma, metoda, motiv, categorie } = req.body || {};
     const metodaCeruta = metoda === 'transfer' ? 'transfer' : 'cash';
+    const categorieCeruta = categorie === 'masa' ? 'masa' : 'invatatoare';
     const sumaN = Number(suma);
     if (!Number.isFinite(sumaN) || sumaN === 0) return res.status(400).json({ ok: false, eroare: 'sumă invalidă' });
 
@@ -48,31 +49,46 @@ module.exports = function (r, ctx) {
     if (!f.inchisa) return res.status(409).json({ ok: false, eroare: 'luna nu e închisă' });
 
     const plati = d.platiFactura(db, f.id);
-    const restAcum = rest(f.total, plati);
+    const r = resturi(f.total_afterschool, f.total_mancare, plati);
+    const restAcum = categorieCeruta === 'masa' ? r.restMasa : r.restInvatatoare;
+    const eticheta = categorieCeruta === 'masa' ? 'masa' : 'afterschool';
 
     if (sumaN > 0 && sumaN > restAcum + 0.005) {
-      return res.status(400).json({ ok: false, eroare: `suma depășește restul de ${restAcum.toFixed(2)} lei` });
+      return res.status(400).json({ ok: false, eroare: `suma depășește restul de ${restAcum.toFixed(2)} lei la ${eticheta}` });
     }
     if (sumaN < 0) {
       if (!motiv || String(motiv).trim().length < 3) {
         return res.status(400).json({ ok: false, eroare: 'corecția are nevoie de motiv' });
       }
-      const platit = plati.reduce((a, p) => a + p.suma, 0);
-      if (Math.abs(sumaN) > platit + 0.005) {
-        return res.status(400).json({ ok: false, eroare: 'corecția depășește ce s-a încasat' });
+      const platitCategoria = sumePeCategorii(plati)[categorieCeruta];
+      if (Math.abs(sumaN) > platitCategoria + 0.005) {
+        return res.status(400).json({ ok: false, eroare: 'corecția depășește ce s-a încasat la ' + eticheta });
       }
     }
 
     db.prepare(
-      `INSERT INTO plati(factura_id, suma, metoda, motiv, marcat_de, marcata_la) VALUES(?,?,?,?,?,?)`
-    ).run(f.id, sumaN, metodaCeruta, motiv ? String(motiv).slice(0, 200) : null, req.user.id, new Date().toISOString());
+      `INSERT INTO plati(factura_id, suma, metoda, categorie, motiv, marcat_de, marcata_la) VALUES(?,?,?,?,?,?,?)`
+    ).run(
+      f.id,
+      sumaN,
+      metodaCeruta,
+      categorieCeruta,
+      motiv ? String(motiv).slice(0, 200) : null,
+      req.user.id,
+      new Date().toISOString()
+    );
 
     const dupa = d.platiFactura(db, f.id);
+    const rDupa = resturi(f.total_afterschool, f.total_mancare, dupa);
     res.json({
       ok: true,
+      categorie: categorieCeruta,
       total: f.total,
+      totalAfterschool: f.total_afterschool,
+      totalMancare: f.total_mancare,
       platit: dupa.reduce((a, p) => a + p.suma, 0),
       rest: rest(f.total, dupa),
+      ...rDupa,
     });
   });
 };

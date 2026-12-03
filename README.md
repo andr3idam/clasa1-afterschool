@@ -7,9 +7,15 @@ Aplicație web pentru o clasă de afterschool: învățătoarea notează zilnic 
 - **Azi**: un rând per copil, două butoane mari (Prezent/Absent, Masă). Implicit toți sunt prezenți, fără masă — se atinge doar excepția. Salvare instant.
 - **Luna**: calendar; fiecare zi se poate edita retroactiv până la închidere; zilele libere nu se taxează.
 - **Facturi**: „Închide luna" îngheață sumele pe copil; raport printabil A4 pentru colector.
-- **Plăți**: învățătoarea marchează cash, părintele colector marchează transferurile primite; restul se recalculează.
+- **Plăți**: două „buzunare" pe fiecare copil — **afterschool** (cash la învățătoare) și **masă** (transfer la colector), fiecare cu plătit/rest separat.
 - **Părinte**: vede doar copilul lui — zile, porții, total, istoric. Colectorul vede în plus raportul clasei.
 - **Copii & conturi**: învățătoarea adaugă copii, aprobă cererile de cont, resetează parole, desemnează colectorul.
+
+## Reguli de bani
+
+- Totalul fiecărui copil are **două părți**, urmărite separat: **afterschool** (zile × tarif → se dă învățătoarei) și **masă** (porții × preț → se plătește cateringului, prin părintele colector).
+- Plățile se înregistrează pe buzunarul lor (`categorie`): învățătoarea pe **cash**, colectorul pe **transfer**. O plată pe afterschool nu acoperă masa și invers; fiecare buzunar refuză sumele peste restul lui (corecțiile negative cer motiv).
+- Rapoartele (Facturi, Plăți, raportul clasei, print) afișează ambele totaluri și ambele resturi, plus totalul general.
 
 ## Rulare locală
 

@@ -33,7 +33,7 @@ Nu există rol de „catering" sau „afterschool". Nu există vizibilitate înt
 - **Implicit**: fiecare copil activ pornește pe fiecare zi de program ca **prezent**, **fără comandă**. Învățătoarea atinge doar excepțiile (absent, respectiv comandă).
 - **Factura lunară** se generează la „Închide luna" și se îngheață: modificările ulterioare de prezență nu mai schimbă o lună închisă (redeschiderea e o acțiune explicită, cu confirmare, și regenerează facturile neplătite).
 - **Totalul** = `zile_prezente × tarifAfterschoolZi + portii × pretMasaZi`, rotunjit la 2 zecimale, în RON.
-- **Plăți**: pe factură se înregistrează plăți individuale (sumă, metodă `cash` | `transfer`, cine a marcat, când). `rest = total − Σ plăți`. Astfel se acoperă și cazul „o parte cash la învățătoare, o parte transfer la colector", și plățile parțiale.
+- **Plăți**: pe factură se înregistrează plăți individuale (sumă, metodă `cash` | `transfer`, **categorie** `invatatoare` | `masa`, cine a marcat, când). Totalul copilului are două părți independente — afterschool (învățătoarei) și masă (cateringului, prin colector) — iar `rest = total − Σ plăți` se calculează **pe fiecare categorie**; totalul general e suma lor. Astfel se acoperă și „o parte cash la învățătoare, o parte transfer la colector", și plățile parțiale.
   - Învățătoarea marchează plățile **cash** primite de ea.
   - Părintele colector marchează plățile **transfer** primite de el.
   - Fiecare vede ce a marcat celălalt (istoric, cu autor și oră) — nu poate șterge marcajele altuia, doar adăuga o corecție (sumă negativă) cu motiv.
