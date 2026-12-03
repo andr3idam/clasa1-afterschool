@@ -452,7 +452,7 @@ test('ecranul de plăți al învățătoarei: cash doar pe afterschool, masa e p
   // un singur buton de încasare (afterschool), niciunul pe masă
   assert.strictEqual((pagina.text.match(/data-plata=/g) || []).length, 1);
   assert.ok(!pagina.text.includes('Cash masă'));
-  assert.ok(/Masă [\d,]+ lei: de plătit la colector/.test(pagina.text), 'masa trimisă la colector');
+  assert.ok(/class="pr pr-masa"[\s\S]*?la colector/.test(pagina.text), 'masa trimisă la colector');
   // dialogul propriu e disponibil, nu prompt() nativ
   assert.ok(!/prompt\(/.test(pagina.text));
   assert.ok(pagina.text.includes('app.js'));

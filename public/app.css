@@ -148,23 +148,48 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .banner.galben { background: var(--galben-bg); color: var(--portocaliu); border-color: transparent; }
 .banner.ascuns { display: none; }
 
-/* ---------- cardul de pe Plăți: „cât mai am de încasat?" ---------- */
-.plata-cap { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .35rem; }
+/* ---------- cardul de pe Plăți: stare dintr-o privire + rânduri aliniate ---------- */
+.plata { position: relative; padding: .7rem .8rem .55rem 1rem; overflow: hidden; }
+.plata::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--line); }
+.plata.stare-datorie::before { background: var(--miere); }
+.plata.stare-partial::before { background: var(--portocaliu); }
+.plata.stare-achitat::before { background: var(--verde); }
+.plata.stare-achitat { opacity: .82; }
+.plata-cap { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .45rem; }
 .plata-nume { font-size: 1.05rem; }
-.buzunar.principal { background: none; border: none; padding: 0; margin: 0; }
-.incasare { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.pastila { font-size: .72rem; font-weight: 800; padding: .18rem .55rem; border-radius: 999px; white-space: nowrap; letter-spacing: .02em; }
+.pastila.datorie { background: var(--miere-bg); color: var(--portocaliu); }
+.pastila.partial { background: var(--portocaliu-bg); color: var(--portocaliu); }
+.pastila.ok { background: var(--verde-bg); color: var(--verde); }
+.pastila.gol { background: var(--bg); color: var(--muted); }
+
+/* rândurile: etichetă | sumă | acțiune — aceleași coloane pe toate cardurile */
+.pr { display: grid; grid-template-columns: 1fr auto 104px; align-items: center; gap: .6rem; padding: .45rem 0; }
+.pr + .pr { border-top: 1px solid var(--line); }
+.pr.buzunar { margin: 0; padding: .45rem 0; background: none; border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; }
+.pr-et { display: flex; flex-direction: column; min-width: 0; }
+.pr-et span { font-weight: 700; font-size: .92rem; }
+.pr-et small, .pr-suma small { font-size: .74rem; color: var(--muted); line-height: 1.25; }
+.pr-suma { display: flex; flex-direction: column; align-items: flex-end; text-align: right; white-space: nowrap; }
+.pr-suma strong { font-size: 1.08rem; font-variant-numeric: tabular-nums; }
+.pr-inv .pr-suma strong { font-size: 1.25rem; }
+.stare-achitat .pr-inv .pr-suma strong { color: var(--verde); }
+.pr-masa .pr-et span, .pr-masa .pr-suma strong { color: var(--muted); font-weight: 600; }
+.pr-act { display: flex; justify-content: flex-end; }
+.pr-act .btn { width: 100%; min-height: 44px; padding: 0 .4rem; }
+.bifa { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-weight: 900; }
+.bifa.ok { background: var(--verde-bg); color: var(--verde); }
+.bifa.asteapta { background: var(--bg); color: var(--muted); }
+details.istoric { margin-top: .3rem; border-top: 1px dashed var(--line); padding-top: .2rem; font-size: .82rem; color: var(--muted); }
+details.istoric summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: 600; list-style-position: inside; }
+details.istoric ul { list-style: none; margin: 0; padding: 0; }
+details.istoric li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .2rem 0; }
+/* rezumatul de jos */
 .incasare-suma { display: flex; flex-direction: column; line-height: 1.15; }
 .incasare-suma span { font-size: .8rem; color: var(--muted); font-weight: 600; }
 .incasare-suma strong { font-size: 1.5rem; }
 .incasare-suma.ok span, .incasare-suma.ok strong { color: var(--verde); }
-.incasare-suma.gol strong { color: var(--muted); font-size: 1.1rem; }
-.incasare .btn { flex: none; min-width: 130px; }
-.detaliu-suma { margin-top: .25rem; }
 .linie-masa { margin-top: .5rem; padding-top: .45rem; border-top: 1px dashed var(--line); }
-details.istoric { margin-top: .45rem; font-size: .82rem; color: var(--muted); }
-details.istoric summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: 600; }
-details.istoric ul { list-style: none; margin: 0; padding: 0; }
-details.istoric li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .2rem 0; }
 
 /* totalul general: vizibil, dar secundar (banii învățătoarei sunt coloana Învățătoare) */
 .tabel .col-total { color: var(--muted); font-weight: 500; }

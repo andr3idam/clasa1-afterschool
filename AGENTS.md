@@ -71,10 +71,11 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
 - **Două teme**: `albinute` (implicită) și `clasic` (gri/albastru, cea dinainte). Comutator în subsolul fiecărei
   pagini → `GET /tema/<nume>?inapoi=<cale>` pune cookie-ul `c1tema` (1 an) și se întoarce doar în aplicație.
   Tema clasică e un bloc `html[data-tema="clasic"]` la finalul `app.css`, care suprascrie variabilele.
-- **Cardul de pe Plăți** (învățătoarea) răspunde la „cât mai am de încasat?": nume → „De încasat X lei" mare + butonul „Achitat" (dialog cu suma rămasă precompletată; se poate schimba pentru plată parțială)
-  (sau „✓ Achitat" verde); dedesubt „afterschool … + engleză … · a dat deja …"; masa pe o linie gri („de plătit la
-  colector"); istoricul strâns în `<details>` „Încasări (n)" cu dată. Totalul părintelui nu apare pe card. JS-ul de plată
-  depinde de `.plata[data-factura]`, `.buzunar[data-rest]`, `[data-plata]`, `[data-corectie]` — păstrează-le.
+- **Cardul de pe Plăți** (învățătoarea): bară colorată pe margine + pastilă de stare (`stare-datorie` „De încasat" /
+  `stare-partial` „Parțial" / `stare-achitat` „✓ Achitat"); dedesubt rânduri-grilă aliniate pe toate cardurile
+  (`.pr`: etichetă + detaliu | sumă | acțiune 104px): **Învățătoare** (afterschool + engleză, rest sau total, „Achitat")
+  și **Masă** (gri, „la colector", ✓ sau …); istoricul în `<details>` „Încasări (n)". JS-ul de plată depinde de
+  `.plata[data-factura]`, `.buzunar[data-rest]` (= rândul `.pr-inv`), `[data-plata]`, `[data-corectie]` — păstrează-le.
 - **Azi salvează printr-o coadă** (`public/coada.js`, testată în `test/coada.test.js`): fiecare atingere se trimite
   imediat; fără rețea rămâne în `localStorage` (`c1-coada`, max 12 h, doar ultima valoare per copil/zi/câmp) și se
   retrimite la `online`, la revenirea în aplicație și la 8 s. Indicator în bara de jos („Salvat ✓" / „Nesalvat (n)");
@@ -148,7 +149,7 @@ src/helpers.js  formatări, `adevar()` (parser boolean pentru formulare)
 src/routes/     auth, azi, luna, facturi, plati, copii, parinte
 views/          EJS (logica de ecran; butoane ≥48px, fallback fără JS prin POST normal)
 public/app.js   dialoguri proprii: cereSuma, cereCorectie, cereConfirmare, arataRezultat
-test/           node:test (138 de teste; `securitate.test.js` = reparațiile din 2026-12-03)
+test/           node:test (139 de teste; `securitate.test.js` = reparațiile din 2026-12-03)
 scripts/        operațiuni pe container: reset parolă, adaugă copii, stare, șterge plăți, verificări
 ```
 
@@ -169,7 +170,7 @@ v3 `plati.categorie`, v4 `zile.descriere`+`zile.sursa`, v5 `facturi.provizoriu`,
 npm install
 cp config/config.example.json config/config.json     # tarife, cod de clasă, cont învățătoare
 SESSION_SECRET=dev BASE_PATH='' PORT=8099 DB_PATH=./data/clasa1.db npm start
-npm test                                             # 138 de teste, node:test
+npm test                                             # 139 de teste, node:test
 ```
 
 `config/local.json` și `config/config.json` sunt în `.gitignore` — **nu le urca în git** (conțin codul

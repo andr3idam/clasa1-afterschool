@@ -25,31 +25,44 @@
 
   <div class="lista-plati">
   <% stare.randuri.forEach(function (r) { %>
-    <div class="plata" data-de-incasat="<%= r.restInvatatoare > 0 ? 1 : 0 %>" data-factura="<%= r.id %>" data-nume="<%= r.nume %>">
-      <div class="plata-cap"><strong class="plata-nume"><%= r.nume %></strong></div>
+    <%
+      var doarAfter = r.totalAfterschool - (r.totalEngleza || 0);
+      var nimic = r.totalAfterschool <= 0;
+      var achitat = !nimic && r.restInvatatoare <= 0;
+      var partial = !nimic && !achitat && r.platitInvatatoare > 0;
+      var stareCard = nimic ? 'gol' : achitat ? 'achitat' : partial ? 'partial' : 'datorie';
+      var masaOk = r.totalMancare > 0 && r.restMasa <= 0;
+    %>
+    <div class="plata stare-<%= stareCard %>" data-de-incasat="<%= r.restInvatatoare > 0 ? 1 : 0 %>" data-factura="<%= r.id %>" data-nume="<%= r.nume %>">
+      <div class="plata-cap">
+        <strong class="plata-nume"><%= r.nume %></strong>
+        <% if (achitat) { %><span class="pastila ok">✓ Achitat</span>
+        <% } else if (partial) { %><span class="pastila partial">Parțial</span>
+        <% } else if (!nimic) { %><span class="pastila datorie">De încasat</span>
+        <% } else { %><span class="pastila gol">Fără sume</span><% } %>
+      </div>
 
-      <%
-        var doarAfter = r.totalAfterschool - (r.totalEngleza || 0);
-        var achitat = r.restInvatatoare <= 0 && r.totalAfterschool > 0;
-      %>
-      <div class="buzunar principal" data-categorie="invatatoare" data-rest="<%= r.restInvatatoare %>" data-platit="<%= r.platitInvatatoare %>">
-        <div class="incasare">
-          <% if (achitat) { %>
-            <div class="incasare-suma ok"><span>✓ Achitat</span><strong><%= h.bani(r.totalAfterschool) %></strong></div>
-          <% } else if (r.totalAfterschool <= 0) { %>
-            <div class="incasare-suma gol"><span>Nimic de încasat</span><strong><%= h.bani(0) %></strong></div>
-          <% } else { %>
-            <div class="incasare-suma"><span>De încasat</span><strong><%= h.bani(r.restInvatatoare) %></strong></div>
-            <button class="btn" data-plata="cash" data-categorie="invatatoare">Achitat</button>
-          <% } %>
+      <div class="pr pr-inv buzunar" data-categorie="invatatoare" data-rest="<%= r.restInvatatoare %>" data-platit="<%= r.platitInvatatoare %>">
+        <div class="pr-et">
+          <span>Învățătoare</span>
+          <small>afterschool <%= h.bani(doarAfter) %><% if (r.totalEngleza) { %> + engleză <%= h.bani(r.totalEngleza) %><% } %></small>
         </div>
-        <% if (r.totalAfterschool > 0) { %>
-          <div class="mic detaliu-suma">afterschool <%= h.bani(doarAfter) %><% if (r.totalEngleza) { %> + engleză <%= h.bani(r.totalEngleza) %><% } %><% if (!achitat && r.platitInvatatoare > 0) { %> · a dat deja <%= h.bani(r.platitInvatatoare) %><% } %></div>
-        <% } %>
+        <div class="pr-suma">
+          <strong><%= h.bani(achitat || nimic ? r.totalAfterschool : r.restInvatatoare) %></strong>
+          <% if (partial) { %><small>a dat deja <%= h.bani(r.platitInvatatoare) %></small><% } %>
+        </div>
+        <div class="pr-act">
+          <% if (achitat) { %><span class="bifa ok" aria-label="achitat">✓</span>
+          <% } else if (!nimic) { %><button class="btn" data-plata="cash" data-categorie="invatatoare">Achitat</button><% } %>
+        </div>
       </div>
 
       <% if (r.totalMancare > 0) { %>
-        <div class="linie-masa mic">Masă <%= h.bani(r.totalMancare) %>: <%= r.restMasa <= 0 ? '✓ plătită la colector' : (r.platitMasa > 0 ? 'mai are ' + h.bani(r.restMasa) + ' de dat la colector' : 'de plătit la colector') %></div>
+      <div class="pr pr-masa">
+        <div class="pr-et"><span>Masă</span><small>la colector</small></div>
+        <div class="pr-suma"><strong><%= h.bani(masaOk ? r.totalMancare : r.restMasa) %></strong><% if (!masaOk && r.platitMasa > 0) { %><small>a dat <%= h.bani(r.platitMasa) %></small><% } %></div>
+        <div class="pr-act"><span class="bifa <%= masaOk ? 'ok' : 'asteapta' %>" title="<%= masaOk ? 'plătită la colector' : 'neplătită încă' %>"><%= masaOk ? '✓' : '…' %></span></div>
+      </div>
       <% } %>
 
       <% if (r.plati.length) { %>
