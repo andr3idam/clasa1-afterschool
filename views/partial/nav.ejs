@@ -15,12 +15,12 @@
     <% } %>
   <% } %>
   </div>
-  <%# un singur buton în dreapta sus: numele celui logat + ieșirea %>
-  <form method="post" action="<%= bp %>/logout" class="iesire">
+  <%# un singur buton în dreapta sus: numele celui logat; „Ieși" apare după o atingere %>
+  <form method="post" action="<%= bp %>/logout" class="iesire" data-iesire>
     <input type="hidden" name="_csrf" value="<%= csrf %>">
-    <button type="submit" class="cine" title="Ieși din cont (ești logat ca <%= user.nume %>)">
-      <span class="cine-nume"><%= String(user.nume || user.nume_utilizator || '').split(/\s+/)[0] %></span>
-      <span class="cine-ieși">Ieși</span>
+    <button type="submit" class="cine" aria-haspopup="dialog" title="Cont: <%= user.nume %>">
+      <span class="cine-nume"><%= etichetaUser %></span>
+      <span class="cine-sageata" aria-hidden="true">▾</span>
     </button>
   </form>
 </nav>

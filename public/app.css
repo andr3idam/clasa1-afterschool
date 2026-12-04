@@ -93,17 +93,17 @@ h1, h2 { margin: 0 0 .4rem; line-height: 1.2; }
   background: none; border: 1px solid var(--line); color: var(--muted);
   border-radius: 9px; padding: .45rem .7rem; font-size: .85rem;
 }
-/* un singur buton în dreapta sus: numele celui logat, cu „Ieși" dedesubt */
+/* un singur buton în dreapta sus: numele celui logat; „Ieși" apare abia după o atingere */
 .nav .iesire button.cine {
-  display: grid; justify-items: center; gap: 0;
+  display: inline-flex; align-items: center; gap: .3rem;
   background: var(--bg); color: var(--muted); border: 1px solid var(--line);
-  border-radius: 10px; padding: .22rem .45rem; line-height: 1.1;
+  border-radius: 10px; padding: .32rem .5rem; line-height: 1.1;
 }
 .nav .cine-nume {
   font-size: .72rem; font-weight: 600; max-width: 6.2rem;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.nav .cine-ieși { font-size: .62rem; opacity: .85; }
+.nav .cine-sageata { font-size: .6rem; opacity: .75; }
 
 /* ---------- headere ---------- */
 .zihead, .lunahead {
@@ -555,7 +555,7 @@ html[data-tema="clasic"] .oameni li, html[data-tema="clasic"] .tabel, html[data-
   .nav .navlinkuri { gap: 0; }
   .nav a:not(.stup) { padding: .5rem .4rem; font-size: .87rem; }
   .nav .cine-nume { max-width: 5.2rem; }
-  .nav .iesire button.cine { padding: .18rem .35rem; }
+  .nav .iesire button.cine { padding: .3rem .4rem; }
 }
 /* sub 360px nu mai încape și albinuța, o scoatem */
 @media (max-width: 359px) {

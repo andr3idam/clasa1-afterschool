@@ -72,10 +72,13 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
 
 ## Interfață (tema „Albinuțe")
 
-- **Cine e logat + ieșirea = un singur buton**, în dreapta sus (`.nav .iesire button.cine` în `views/partial/nav.ejs`):
-  numele pe primul rând (primul cuvânt din `utilizatori.nume`: „Popescu", „Învățătoarea"), „Ieși" dedesubt.
-  Formular POST cu CSRF, deci merge și fără JS. Sub 460px taburile se strâng, sub 360px albinuța din nav se
-  ascunde — regulile stau la **finalul** `app.css`, altfel le bat cele din blocul temei.
+- **Ce e logat = un singur buton**, în dreapta sus (`.nav .iesire button.cine` în `views/partial/nav.ejs`): scrie
+  doar numele, cu o săgeată mică. La atingere apare întrebarea „Ieși din cont?" și abia acolo „Ieși" —
+  ca să nu te scoată o atingere din greșeală. E un formular POST cu CSRF (fără JS iese direct, fără întrebare).
+  Ce se scrie acolo (`res.locals.etichetaUser`): la **învățătoare, numele de utilizator** („invatatoare"),
+  nu rolul; la părinți, primul cuvânt din nume („Popescu"), nu „popescu".
+  Sub 460px taburile se strâng, sub 360px albinuța se ascunde — regulile stau la **finalul** `app.css`,
+  altfel le bat cele din blocul temei.
 
 - Culori în `public/app.css` (`:root`): miere `--miere` pe butoanele principale (text închis pe ea, nu alb),
   chihlimbar `--accent` pentru linkuri, verde = prezent, roșu = absent, **albastru `--masa` = are masă** (ca să nu

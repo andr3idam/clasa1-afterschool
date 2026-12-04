@@ -372,3 +372,24 @@ window.c1 = (function () {
     });
   });
 })();
+
+/* Butonul cu numele utilizatorului (dreapta sus): la atingere apare întrebarea, apoi „Ieși".
+   Fără JS butonul e un simplu submit și scoate direct din cont. */
+(function () {
+  document.querySelectorAll('form[data-iesire]').forEach(function (f) {
+    f.addEventListener('submit', async function (ev) {
+      if (!window.c1 || !window.c1.cereConfirmare) return;
+      ev.preventDefault();
+      const el = f.querySelector('.cine-nume');
+      const nume = (el ? el.textContent : '').trim();
+      const da = await window.c1.cereConfirmare({
+        titlu: 'Ieși din cont?',
+        detaliu: nume ? 'Ești logat ca „' + nume + '".' : '',
+        etichetaButon: 'Ieși',
+      });
+      if (!da) return;
+      // trimitere normală, fără să mai treacă prin handler
+      HTMLFormElement.prototype.submit.call(f);
+    });
+  });
+})();

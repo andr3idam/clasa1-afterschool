@@ -156,6 +156,13 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
     req.csrf = req.user ? auth.csrfPentru(sessionSecret, tokenCurent) : '';
     res.locals.bp = bp;
     res.locals.user = req.user || null;
+    // Ce scrie în butonul din dreapta sus: la învățătoare, numele de utilizator („invatatoare");
+    // la părinți, primul cuvânt din nume („Popescu") — nu „popescu".
+    res.locals.etichetaUser = req.user
+      ? req.user.rol === 'invatatoare'
+        ? req.user.nume_utilizator
+        : String(req.user.nume || req.user.nume_utilizator || '').split(/\s+/)[0]
+      : '';
     res.locals.config = config;
     res.locals.csrf = req.csrf;
     res.locals.h = h;

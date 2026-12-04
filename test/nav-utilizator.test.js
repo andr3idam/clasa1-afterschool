@@ -27,14 +27,24 @@ async function lume() {
   return { db, config, app };
 }
 
-test('învățătoarea are un singur buton, cu numele și „Ieși"', async () => {
+test('învățătoarea vede numele de utilizator („invatatoare"), nu rolul', async () => {
   const { app } = await lume();
   const a = request.agent(app);
   await a.post('/login').type('form').send({ utilizator: 'invatatoare', parola: 'parola12345' });
   const r = await a.get('/azi');
-  assert.match(r.text, /<button type="submit" class="cine" title="Ieși din cont \(ești logat ca Învățătoarea\)">/);
-  assert.match(r.text, /<span class="cine-nume">Învățătoarea<\/span>\s*<span class="cine-ieși">Ieși<\/span>/);
+  assert.match(r.text, /<span class="cine-nume">invatatoare<\/span>/);
+  assert.ok(!/Învățătoarea<\/span>/.test(r.text), 'nu scrie rolul');
   assert.strictEqual((r.text.match(/class="iesire"/g) || []).length, 1, 'un singur formular de ieșire');
+});
+
+test('„Ieși" nu se vede până nu apeși pe nume', async () => {
+  const { app } = await lume();
+  const a = request.agent(app);
+  await a.post('/login').type('form').send({ utilizator: 'invatatoare', parola: 'parola12345' });
+  const r = await a.get('/azi');
+  const buton = /<button type="submit" class="cine"[^>]*>[\s\S]*?<\/button>/.exec(r.text)[0];
+  assert.ok(!/Ieși/.test(buton), 'butonul conține doar numele și săgeata');
+  assert.match(buton, /class="cine-sageata"/);
 });
 
 test('părintele vede numele de familie, nu numele de utilizator', async () => {
