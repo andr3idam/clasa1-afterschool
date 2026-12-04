@@ -114,12 +114,15 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
     if (req.user.rol !== 'parinte') return res.status(403).send('Acces interzis');
     next();
   };
+  // Sesiune glisantă: 30 de zile de la ULTIMA folosire. Cookie-ul se rescrie cel mult o dată pe
+  // oră (rotunjirea la oră face tokenul identic pentru toate cererile din același interval).
+  const ORA = 3600 * 1000;
+  const acum = () => clock().getTime();
+  const durataSesiune = () => Math.round(Number(config.zileSesiune || 30) * 24 * 3600 * 1000);
+
   ctx.autentifica = (res, user) => {
-    // Aceeași durată pentru ambele roluri: 30 de zile (config.zileSesiune).
-    // Absolută, socotită de la login; nu se reînnoiește la fiecare cerere. Cade imediat
-    // la schimbarea/resetarea parolei sau la dezactivare (sesiune_ver).
-    const ttl = Math.round(Number(config.zileSesiune || 30) * 24 * 3600 * 1000);
-    const token = auth.tokenSesiune(user.id, ttl, sessionSecret, user.sesiune_ver || 0);
+    const ttl = durataSesiune();
+    const token = auth.tokenSesiune(user.id, ttl, sessionSecret, user.sesiune_ver || 0, ORA, acum());
     res.cookie('c1sid', token, {
       httpOnly: true,
       sameSite: 'lax',
@@ -138,13 +141,19 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
     const cookies = parseCookies(req.headers.cookie);
     const token = cookies.c1sid || '';
     req.cookieToken = token;
-    const t = token ? auth.citesteToken(token, sessionSecret) : null;
+    const t = token ? auth.citesteToken(token, sessionSecret, acum()) : null;
+    let tokenCurent = token;
     if (t) {
       const u = db.prepare('SELECT * FROM utilizatori WHERE id = ?').get(t.userId);
       // sesiune_ver crește la schimbarea/resetarea parolei și la dezactivare → sesiunile vechi cad
       if (u && u.stare === 'activ' && t.versiune === (u.sesiune_ver || 0)) req.user = u;
     }
-    req.csrf = req.user ? auth.csrfPentru(sessionSecret, token) : '';
+    // Reînnoire glisantă: dacă din sesiune au trecut mai mult de o oră, o rescriem cu 30 de zile noi.
+    // `req.cookieToken` rămâne cel primit, pentru CSRF-ul acestei cereri; pagina primește CSRF-ul nou.
+    if (req.user && t && t.exp - acum() < durataSesiune() - ORA) {
+      tokenCurent = ctx.autentifica(res, req.user);
+    }
+    req.csrf = req.user ? auth.csrfPentru(sessionSecret, tokenCurent) : '';
     res.locals.bp = bp;
     res.locals.user = req.user || null;
     res.locals.config = config;

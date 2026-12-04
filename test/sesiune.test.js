@@ -3,6 +3,7 @@
 // Cât stă un utilizator logat: 30 de zile pentru ambele roluri, configurabil.
 // Politica e „cât mai rar login", nu „cât mai sigur": riscul e acoperit de ieșirea manuală
 // și de faptul că orice resetare de parolă / dezactivare invalidează instant sesiunile.
+// Durata e glisantă (de la ultima folosire) — vezi test/sesiune-glisanta.test.js.
 
 const test = require('node:test');
 const assert = require('node:assert');

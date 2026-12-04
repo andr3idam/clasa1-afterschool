@@ -25,14 +25,19 @@ function semneaza(secret, payload) {
  * Token de sesiune: `id.versiune.expirare.semnătură`. Versiunea vine din `utilizatori.sesiune_ver`
  * și crește la schimbarea/resetarea parolei și la dezactivare — toate sesiunile vechi cad.
  * Token-urile vechi `id.expirare.semnătură` (dinainte de versiuni) se citesc ca versiunea 0.
+ *
+ * `rotunjireMs` rotunjește expirarea în sus la un multiplu (ex. o oră). Folosit la reînnoirea
+ * glisantă: două cereri în același interval produc exact același token, deci nu se calcă pe
+ * cookie unul altuia (altfel o cerere paralelă ar putea schimba tokenul sub un POST în zbor).
  */
-function tokenSesiune(userId, ttlMs, secret, versiune = 0) {
-  const exp = Date.now() + ttlMs;
+function tokenSesiune(userId, ttlMs, secret, versiune = 0, rotunjireMs = 0, acum = Date.now()) {
+  let exp = acum + ttlMs;
+  if (rotunjireMs > 0) exp = Math.ceil(exp / rotunjireMs) * rotunjireMs;
   const base = `${userId}.${Number(versiune) || 0}.${exp}`;
   return `${base}.${semneaza(secret, base)}`;
 }
 
-function citesteToken(token, secret) {
+function citesteToken(token, secret, acum = Date.now()) {
   if (typeof token !== 'string') return null;
   const parts = token.split('.');
   if (parts.length !== 3 && parts.length !== 4) return null;
@@ -43,7 +48,7 @@ function citesteToken(token, secret) {
   const b = Buffer.from(expected);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
   const expN = Number(exp);
-  if (!Number.isFinite(expN) || expN < Date.now()) return null;
+  if (!Number.isFinite(expN) || expN < acum) return null;
   const userId = Number(id);
   if (!Number.isInteger(userId) || userId <= 0) return null;
   const versiune = Number(ver);
