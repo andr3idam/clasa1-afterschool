@@ -84,10 +84,11 @@ test('migrare v1 → v5: email → nume_utilizator, categorii la plăți, sursă
   migreaza(db);
   const rand = db.prepare('SELECT * FROM utilizatori').get();
   assert.strictEqual(rand.nume_utilizator, 'popescu');
-  assert.strictEqual(db.pragma('user_version')[0].user_version, 7);
+  assert.strictEqual(db.pragma('user_version')[0].user_version, 8);
   assert.ok(db.pragma('table_info(utilizatori)').some((c) => c.name === 'sesiune_ver'));
   const plata = db.prepare('SELECT * FROM plati').get();
   assert.strictEqual(plata.categorie, 'invatatoare'); // plățile vechi rămân pe afterschool
+  assert.ok(db.pragma('table_info(plati)').some((c) => c.name === 'marcat_de_nume'));
 
   migreaza(db); // idempotent
   assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM utilizatori').get().n, 1);

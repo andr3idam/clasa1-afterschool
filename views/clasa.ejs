@@ -88,7 +88,10 @@
     </div>
   </div>
 
-  <div class="actiuni"><a class="btn sec" href="<%= bp %>/clasa/print?luna=<%= stare.luna %>">Printează</a></div>
+  <div class="actiuni">
+    <a class="btn sec" href="<%= bp %>/clasa/print?luna=<%= stare.luna %>">Printează</a>
+    <button class="btn sec" type="button" data-rezumat data-luna="<%= stare.luna %>">Trimite rezumatul pe WhatsApp</button>
+  </div>
   <div id="banner" class="banner ascuns"></div>
 </main>
 <script>

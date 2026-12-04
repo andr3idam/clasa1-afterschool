@@ -10,7 +10,7 @@ services:
       BASE_PATH: "/clasa1"
       DB_PATH: "/app/data/clasa1.db"
       CONFIG_PATH: "/app/config/config.json"
-      SESSION_SECRET: "${SESSION_SECRET}"
+      SESSION_SECRET: "${SESSION_SECRET:?setează SESSION_SECRET în .env (openssl rand -hex 32)}"
       TZ: "Europe/Bucharest"
     volumes:
       - clasa1_data:/app/data

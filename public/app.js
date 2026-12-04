@@ -214,6 +214,9 @@ window.c1 = (function () {
       camp.value = '';
       camp.oninput = null;
       da.disabled = false;
+      // numele se scrie cu tastatură normală; AAAA-LL (luna) cu tastatură numerică
+      camp.setAttribute('inputmode', o.tipScrie === 'text' ? 'text' : 'numeric');
+      camp.setAttribute('autocapitalize', o.tipScrie === 'text' ? 'words' : 'none');
       if (o.scrie) {
         dlg.querySelector('.dlg-scrie-t').textContent = 'Scrie ' + o.scrie + ' ca să confirmi';
         da.disabled = true;
@@ -311,4 +314,61 @@ window.c1 = (function () {
   try { initial = sessionStorage.getItem(cheie) || 'rest'; } catch (e) { /* mod privat */ }
   if (!document.querySelector('.plata[data-de-incasat="1"]')) initial = 'toti';
   aplica(initial);
+})();
+
+/* „Copiază pentru WhatsApp": ia rezumatul lunii de la server și îl dă mai departe.
+   Pe telefon se deschide foaia de partajare (WhatsApp e acolo); pe desktop se copiază în clipboard. */
+(function () {
+  const butoane = document.querySelectorAll('[data-rezumat]');
+  if (!butoane.length) return;
+  const bp = document.body.dataset.bp || '';
+
+  function spune(txt, tip) {
+    if (window.c1 && window.c1.banner) window.c1.banner(txt, tip);
+  }
+
+  async function copiaza(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {
+      // clipboard-ul cere HTTPS + permisiune; fallback vechi, dar merge și pe http
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e2) { /* nimic */ }
+      ta.remove();
+    }
+    spune('Rezumatul e copiat — lipește-l în WhatsApp.', 'verde');
+  }
+
+  butoane.forEach(function (b) {
+    b.addEventListener('click', async function () {
+      b.disabled = true;
+      try {
+        const luna = b.dataset.luna ? '?luna=' + encodeURIComponent(b.dataset.luna) : '';
+        const r = await fetch(bp + '/api/rezumat' + luna);
+        const j = await r.json().catch(function () { return { ok: false, eroare: 'răspuns invalid' }; });
+        if (!r.ok || !j.ok) throw new Error(j.eroare || 'eroare ' + r.status);
+
+        if (navigator.share) {
+          try {
+            await navigator.share({ text: j.text });
+            return; // trimis (sau ales WhatsApp) — nimic de copiat
+          } catch (e) {
+            if (e && e.name === 'AbortError') return; // a închis foaia de partajare
+            // partajarea nu e disponibilă în acest context: rămâne copierea
+          }
+        }
+        await copiaza(j.text);
+      } catch (e) {
+        spune('Nu s-a putut pregăti rezumatul: ' + e.message, 'rosu');
+      } finally {
+        b.disabled = false;
+      }
+    });
+  });
 })();

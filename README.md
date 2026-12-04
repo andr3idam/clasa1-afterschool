@@ -10,6 +10,7 @@ Aplicație web pentru o clasă de afterschool: învățătoarea notează zilnic,
 - **Luna**: calendar; fiecare zi se poate edita retroactiv până la închidere; zilele libere nu se taxează.
 - **Facturi**: Afterschool · Engleză · **Învățătoare** (de încasat de ea) · Masă · Total. „Închide luna" îngheață sumele (cu confirmare dacă luna nu s-a terminat), „Redeschide luna" merge și cu plăți, „Resetează luna" șterge tot din luna aleasă (cu confirmare scrisă și copie de siguranță). Raport printabil A4.
 - **Plăți**: card per copil cu starea (De încasat / Parțial / ✓ Achitat) și butonul **Achitat** (cash la învățătoare). Masa apare doar informativ — se plătește la părintele colector.
+- **Rezumat pentru WhatsApp**: un buton pe Plăți (și pe raportul clasei, pentru colector) pregătește textul lunii — resturile pe fiecare copil, împărțite pe cele două buzunare — și îl dă foaiei de partajare a telefonului sau îl copiază. Nimic nu se trimite din aplicație.
 - **Părinte**: vede doar copilul lui — zile, porții, engleză, totalul lunii, istoric. Colectorul vede în plus raportul clasei și marchează plățile de masă.
 - **Copii & conturi**: învățătoarea adaugă copii, aprobă cererile de cont, creează conturi, resetează parole, desemnează colectorul.
 - **Înregistrare părinte**: întâi codul clasei, abia apoi lista copiilor (numele nu se văd fără cod); contul așteaptă aprobarea.
@@ -50,9 +51,12 @@ Contul învățătoarei se creează o singură dată, la primul start, din `conf
 | `pretMasaZi` | lei pe porție |
 | `pretEnglezaLectie` / `ziEngleza` | lei pe lecție (implicit 20; 0 = fără engleză) / ziua (0 = duminică … 3 = miercuri) |
 | `primaLuna` | prima lună cu facturi, `AAAA-LL` (implicit `2026-09`) |
+| `zileSesiune` | cât stă unul logat fără să mai intre, în zile (implicit `30`, pentru ambele roluri; se socotește de la ultima folosire) |
 | `invatatoare.utilizator` / `parolaInitiala` | contul de admin, creat la primul start |
 
-Variabile de mediu: `PORT`, `BASE_PATH` (ex. `/clasa1`), `DB_PATH`, `CONFIG_PATH`, `SESSION_SECRET` (obligatoriu în producție).
+Variabile de mediu: `PORT`, `BASE_PATH` (ex. `/clasa1`), `DB_PATH`, `CONFIG_PATH`, `SESSION_SECRET`, `TZ`.
+
+**`SESSION_SECRET` e obligatoriu**: aplicația nu pornește fără el, refuză valoarea implicită din cod, iar cu `NODE_ENV=production` cere minim 32 de caractere (`openssl rand -hex 32`). El semnează cookie-ul de sesiune — cu un secret cunoscut, oricine își fabrică o sesiune de învățătoare.
 
 ## Date & backup
 

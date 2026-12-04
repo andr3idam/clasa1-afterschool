@@ -149,6 +149,10 @@ function zileLuniiPentruCalcul(db, luna, acum = new Date()) {
   const azi = h.aziISO(acum);
   const esteCurenta = luna === azi.slice(0, 7);
   const notate = new Map(db.prepare('SELECT * FROM zile').all().map((z) => [z.data, z]));
+  // O zi e „notată" dacă i s-a scris ceva despre zi (școală/meniu, rând în `zile`) SAU dacă s-a
+  // marcat măcar un copil în ea (`prezenta`). Altfel avertismentul de dinaintea închiderii minte:
+  // învățătoarea marchează prezența din Azi/Oameni fără să atingă niciodată rândul `zile`.
+  const cuPrezenta = new Set(db.prepare('SELECT DISTINCT data FROM prezenta').all().map((r) => r.data));
   const incluse = [];
   const nenotate = [];
   const libere = [];
@@ -162,7 +166,7 @@ function zileLuniiPentruCalcul(db, luna, acum = new Date()) {
       continue;
     }
     incluse.push(d);
-    if (!z) nenotate.push(d);
+    if (!z && !cuPrezenta.has(d)) nenotate.push(d);
   }
   return { incluse, nenotate, libere };
 }
@@ -177,7 +181,7 @@ function zileRamase(db, luna, acum = new Date()) {
 function platiFactura(db, facturaId) {
   return db
     .prepare(
-      `SELECT p.*, u.nume AS autor FROM plati p
+      `SELECT p.*, COALESCE(p.marcat_de_nume, u.nume) AS autor FROM plati p
        LEFT JOIN utilizatori u ON u.id = p.marcat_de
        WHERE p.factura_id = ? ORDER BY p.marcata_la`
     )

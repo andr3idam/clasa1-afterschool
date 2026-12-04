@@ -2,6 +2,7 @@
 
 const d = require('../data');
 const { rest, resturi, sumePeCategorii } = require('../calc');
+const { textRezumat } = require('../rezumat');
 
 module.exports = function (r, ctx) {
   const { db, config, h } = ctx;
@@ -20,6 +21,31 @@ module.exports = function (r, ctx) {
       colectori,
       vecina: { trecut: h.vecinaLuna(luna, -1), viitor: h.vecinaLuna(luna, 1) },
     });
+  });
+
+  /**
+   * Textul de lipit în grupul de WhatsApp. Doar învățătoarea și părintele colector:
+   * conține sumele tuturor copiilor. Nu atinge nimic în baza de date.
+   */
+  r.get('/api/rezumat', (req, res) => {
+    if (!req.user) return res.status(401).json({ ok: false, eroare: 'neautentificat' });
+    const esteInvatatoare = req.user.rol === 'invatatoare';
+    const esteColector = req.user.rol === 'parinte' && !!req.user.colector;
+    if (!esteInvatatoare && !esteColector) return res.status(403).json({ ok: false, eroare: 'interzis' });
+
+    const luna = h.eLuna(req.query.luna) ? req.query.luna : h.lunaCurenta(ctx.clock());
+    if (!ctx.lunaFacturabila(luna)) return res.status(400).json({ ok: false, eroare: 'luna nu se poate factura' });
+
+    const stare = d.stareLuna(db, config, luna, ctx.clock());
+    const text = textRezumat({
+      randuri: stare.randuri,
+      titlu: [ctx.marca && ctx.marca.titlu, ctx.marca && ctx.marca.clasa, ctx.marca && ctx.marca.nume]
+        .filter(Boolean)
+        .join(' '),
+      numeLuna: h.numeLuna(luna),
+      inchisa: stare.inchisa,
+    });
+    res.json({ ok: true, luna, text });
   });
 
   r.post('/api/plata', (req, res) => {
@@ -81,7 +107,8 @@ module.exports = function (r, ctx) {
     }
 
     db.prepare(
-      `INSERT INTO plati(factura_id, suma, metoda, categorie, motiv, marcat_de, marcata_la) VALUES(?,?,?,?,?,?,?)`
+      `INSERT INTO plati(factura_id, suma, metoda, categorie, motiv, marcat_de, marcat_de_nume, marcata_la)
+       VALUES(?,?,?,?,?,?,?,?)`
     ).run(
       f.id,
       sumaN,
@@ -89,7 +116,8 @@ module.exports = function (r, ctx) {
       categorieCeruta,
       motiv ? String(motiv).slice(0, 200) : null,
       req.user.id,
-      new Date().toISOString()
+      req.user.nume || req.user.nume_utilizator || null,
+      ctx.clock().toISOString()
     );
 
     const dupa = d.platiFactura(db, f.id);

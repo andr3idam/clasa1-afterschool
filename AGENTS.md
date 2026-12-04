@@ -21,11 +21,11 @@ apoi secțiunile „Capcane" și „De făcut" de mai jos.
 | `/azi` | învățătoarea | un rând per copil, butoane mari Prezent/Absent + Masă; implicit toți prezenți, fără masă (se notează doar excepția); bara de jos: Toți prezenți / Toți absenți / 🍽 Masă toți / Fără masă / Zi liberă; salvare prin coadă offline + indicator „Salvat ✓"; în zi de vacanță doar „Am ținut program azi" |
 | `/luna` | învățătoarea | calendarul lunii, corectabil retroactiv până la închidere |
 | `/facturi` | învățătoarea | coloane Afterschool · Engleză · **Învățătoare** · Masă · Total (gri); „Închide luna" (cu confirmare dacă mai sunt zile de program), „Redeschide luna" (și cu plăți), „Resetează luna" (zona roșie, confirmare scrisă); raport A4 |
-| `/plati` | învățătoarea | card per copil: stare (De încasat / Parțial / ✓ Achitat), rândul **Învățătoare** cu butonul „Achitat" (cash), rândul **Masă** informativ (la colector); filtru „De încasat / Toți"; „Corectează" în istoric |
-| `/copii` | învățătoarea | adaugă copii, aprobă cereri de cont (sus, evidențiate), creează conturi, resetează parole, desemnează colectorul |
+| `/plati` | învățătoarea | card per copil: stare (De încasat / Parțial / ✓ Achitat), rândul **Învățătoare** cu butonul „Achitat" (cash), rândul **Masă** informativ (la colector); filtru „De încasat / Toți"; „Corectează" în istoric; „Trimite rezumatul pe WhatsApp" (text cu resturile, la foaia de partajare / clipboard) |
+| `/copii` | învățătoarea | adaugă copii, aprobă cereri de cont (sus, evidențiate), creează conturi, resetează parole, desemnează colectorul, **dezactivează / reactivează / șterge** conturi de părinte și **copii** (ștergerea unui copil ia prezența, facturile, plățile lui și conturile legate; cu plăți în istoric cere numele copilului scris) |
 | `/setari` | învățătoarea | tarifele (doar afișate) + calendarul școlar cu starea fiecărei zile |
 | `/parinte` | părintele | vede **doar** copilul lui: zile, porții, engleză, totalul lunii, istoric zilnic |
-| `/clasa` | părintele colector | raportul întregii clase + „Achitat" (transfer) pe masă |
+| `/clasa` | părintele colector | raportul întregii clase + „Achitat" (transfer) pe masă + același rezumat de WhatsApp |
 | `/inregistrare` | oricine | pas 1 codul clasei; pas 2 (doar cu cod corect) copilul + contul → așteaptă aprobarea |
 
 Login pe **nume de utilizator** (nu email). Părintele se poate înregistra singur la `/inregistrare` cu
@@ -53,6 +53,12 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
 - **Corecțiile** nu editează istoricul: se adaugă o linie **negativă** cu motiv obligatoriu, cel mult cât
   s-a încasat pe buzunarul respectiv, fiecare rol doar pe buzunarul lui.
 - Tarifele stau în configurație, nu în UI: `tarifAfterschoolZi`, `pretMasaZi`, `pretEnglezaLectie` (20), `ziEngleza` (3).
+- **Sesiunea ține 30 de zile**, `zileSesiune` în config, pentru ambele roluri — decizie luată de utilizator:
+  „nu vrem să se logheze prea des". E **glisantă**: se socotește de la ultima folosire, iar cookie-ul e
+  rescris cel mult o dată pe oră (expirarea se rotunjește la oră, ca două cereri paralele să nu-și calce
+  tokenul — vezi `test/sesiune-glisanta.test.js`). Altfel te-ai reloga la 30 de zile de la login, chiar dacă
+  ai intrat în fiecare zi. Siguranța stă în `sesiune_ver`: resetarea parolei și dezactivarea scot instant toate
+  sesiunile, indiferent de durată.
 - **Engleza**: o lecție în ziua `ziEngleza` (miercuri) pentru **fiecare copil prezent într-o zi cu program**; fără
   înscriere separată. Se adună la **afterschool** (cash la învățătoare, același buzunar). Miercuri liberă sau absent =
   nimic. Factura păstrează `lectii_engleza` + `total_engleza` (deja incluse în `total_afterschool`). `pretEnglezaLectie: 0`
@@ -167,16 +173,16 @@ test/           node:test (139 de teste; `securitate.test.js` = reparațiile din
 scripts/        operațiuni pe container: adaugă admin, reset parolă, adaugă copii, stare, șterge plăți, verificări
 ```
 
-### Schema (v7)
+### Schema (v8)
 
 `copii(id, nume, activ, creat_la)` · `utilizatori(id, nume_utilizator, parola_hash, nume, rol, copil_id,
 colector, stare, parola_temporara, sesiune_ver, creat_la)` · `zile(data PK, scoala, meniu, descriere, sursa, notat_de,
 notat_la)` · `prezenta(copil_id, data, prezent, comanda)` · `luni(luna PK, inchisa, inchisa_la, inchisa_de)` ·
 `facturi(id, luna, copil_id, zile_prezente, portii, total_afterschool, total_mancare, total, generata_la,
-provizoriu, lectii_engleza, total_engleza)` (`total_afterschool` include engleza) · `plati(id, factura_id, suma, metoda, categorie, motiv, marcat_de, marcata_la)`
+provizoriu, lectii_engleza, total_engleza)` (`total_afterschool` include engleza) · `plati(id, factura_id, suma, metoda, categorie, motiv, marcat_de, marcat_de_nume, marcata_la)`
 
 Migrări (în `src/db.js`, idempotente, la fiecare deschidere): v2 `email`→`nume_utilizator`,
-v3 `plati.categorie`, v4 `zile.descriere`+`zile.sursa`, v5 `facturi.provizoriu`, v6 `utilizatori.sesiune_ver`, v7 `facturi.lectii_engleza`+`total_engleza`.
+v3 `plati.categorie`, v4 `zile.descriere`+`zile.sursa`, v5 `facturi.provizoriu`, v6 `utilizatori.sesiune_ver`, v7 `facturi.lectii_engleza`+`total_engleza`, v8 `plati.marcat_de_nume` (numele autorului rămâne scris pe plată, ca ștergerea unui cont să nu lase istoricul fără „cine").
 
 ## Rulare locală / teste / verificări
 
@@ -228,6 +234,15 @@ Verificări pe o copie a bazei de producție (nu ating producția):
     de salvare, `beforeunload` blochează navigarea (dialogul trebuie acceptat cu `Page.handleJavaScriptDialog`).
 13. **Confidențialitate**: lista copiilor nu se trimite niciodată fără codul clasei (a fost o scurgere reală pe
     `/inregistrare`). Orice ecran nou fără login nu are voie să conțină nume.
+14. **`SESSION_SECRET` nu are valoare implicită**: fără el aplicația nu pornește, valoarea veche
+    `dev-secret-schimba-ma` e respinsă explicit, iar cu `NODE_ENV=production` cere minim 32 de caractere
+    (`src/app.js` → `verificaSecretSesiune`). Motivul: cookie-ul e `id.versiune.expirare.semnătură`, deci un
+    secret cunoscut = sesiune de învățătoare fabricabilă de oricine a citit repo-ul. `deploy/compose.yaml` are
+    `${SESSION_SECRET:?...}`, ca compose-ul să refuze să pornească fără `.env`.
+15. **Un cookie stricat nu mai dă 500**: `decodeURIComponent('c1tema=%')` arunca `URIError` și *fiecare* cerere
+    răspundea 500 — telefonul rămânea blocat până la ștergerea cookie-urilor, iar pe domeniul comun orice
+    aplicatie soră putea seta un cookie stricat. Acum `parseCookies` ignoră perechea invalidă; orice alt input
+    decodat din exterior trebuie tratat la fel.
 
 ## De făcut / în lucru
 

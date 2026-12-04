@@ -91,6 +91,9 @@
     </div>
     <div class="mic">încasat <%= h.bani(stare.totaluri.platitInvatatoare) %> din <%= h.bani(stare.totaluri.totalInvatatoare) %> (afterschool + engleză)</div>
     <div class="linie-masa mic">Masă, la colector: <%= h.bani(stare.totaluri.platitMasa) %> din <%= h.bani(stare.totaluri.totalMasa) %> · total lună pentru părinți <%= h.bani(stare.totaluri.total) %></div>
+    <div class="actiuni">
+      <button class="btn sec" type="button" data-rezumat data-luna="<%= stare.luna %>">Trimite rezumatul pe WhatsApp</button>
+    </div>
   </div>
 
   <div id="banner" class="banner ascuns"></div>

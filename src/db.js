@@ -76,6 +76,8 @@ CREATE TABLE IF NOT EXISTS plati(
   categorie TEXT NOT NULL DEFAULT 'invatatoare',
   motiv TEXT,
   marcat_de INTEGER REFERENCES utilizatori(id),
+  -- numele celui care a marcat, păstrat după ștergerea contului (istoricul plăților nu se pierde)
+  marcat_de_nume TEXT,
   marcata_la TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_plati_factura ON plati(factura_id);
@@ -122,7 +124,15 @@ function migreaza(db) {
   if (colFacturi.length && !colFacturi.includes('total_engleza')) {
     db.exec('ALTER TABLE facturi ADD COLUMN total_engleza REAL NOT NULL DEFAULT 0');
   }
-  db.pragma('user_version = 7');
+  // v7 → v8: plățile păstrează numele autorului, ca ștergerea unui cont să nu lase istoricul fără „cine"
+  if (areTabel('plati') && !db.pragma('table_info(plati)').some((c) => c.name === 'marcat_de_nume')) {
+    db.exec('ALTER TABLE plati ADD COLUMN marcat_de_nume TEXT');
+  }
+  if (areTabel('plati')) {
+    db.exec(`UPDATE plati SET marcat_de_nume = (SELECT nume FROM utilizatori WHERE id = plati.marcat_de)
+             WHERE marcat_de_nume IS NULL AND marcat_de IS NOT NULL`);
+  }
+  db.pragma('user_version = 8');
 }
 
 function openDb(file = ':memory:') {
