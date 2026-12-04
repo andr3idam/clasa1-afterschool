@@ -51,8 +51,13 @@ async function main() {
     console.log(`[clasa1]   zi din calendar păstrată ca notată manual: ${s.data} (${s.nume}) — program: ${s.scoala ? 'da' : 'nu'}`);
   }
 
-  const secret = process.env.SESSION_SECRET || 'dev-secret-schimba-ma';
-  if (secret === 'dev-secret-schimba-ma') console.warn('[clasa1] ATENȚIE: SESSION_SECRET nu e setat.');
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) {
+    console.error('[clasa1] SESSION_SECRET lipsește — aplicația nu pornește fără el.');
+    console.error('[clasa1] Generează unul:  openssl rand -hex 32');
+    console.error('[clasa1] Apoi pune-l în .env (pe server) sau în mediu, înainte de pornire.');
+    process.exit(1);
+  }
 
   const app = createApp({ db, config, basePath: BASE_PATH, sessionSecret: secret, secureCookie: true });
   app.listen(PORT, () => console.log(`[clasa1] http://127.0.0.1:${PORT}${BASE_PATH}/`));

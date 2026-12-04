@@ -11,7 +11,12 @@ function parseCookies(header) {
   for (const parte of header.split(';')) {
     const i = parte.indexOf('=');
     if (i < 0) continue;
-    out[parte.slice(0, i).trim()] = decodeURIComponent(parte.slice(i + 1).trim());
+    // Un cookie stricat („c1tema=%") nu trebuie să dea 500 pe fiecare cerere: îl ignorăm.
+    try {
+      out[parte.slice(0, i).trim()] = decodeURIComponent(parte.slice(i + 1).trim());
+    } catch {
+      /* valoare cu % invalidă: se sare peste cookie */
+    }
   }
   return out;
 }
@@ -57,8 +62,27 @@ const TEME = ['albinute', 'clasic'];
 
 const MARCA = { titlu: 'After School', clasa: '1C', nume: 'Albinuțe' };
 
+/** Valoarea de dezvoltare care a stat ani de zile în repo: dacă ajunge în producție, oricine a citit codul își fabrică sesiune. */
+const SECRET_INTERZIS = 'dev-secret-schimba-ma';
+
+/**
+ * Sesiunea e semnată cu SESSION_SECRET. Un secret lipsă sau cunoscut = cont de învățătoare
+ * fabricabil de oricine: cookie-ul e `id.versiune.expirare.semnătură`, fără nicio altă cheie.
+ * De aceea: fără secret nu pornim deloc, iar în producție cerem minim 32 de caractere.
+ */
+function verificaSecretSesiune(secret) {
+  const s = String(secret === undefined || secret === null ? '' : secret);
+  if (!s) throw new Error('SESSION_SECRET lipsește — aplicația nu pornește fără el');
+  if (s === SECRET_INTERZIS) {
+    throw new Error('SESSION_SECRET e valoarea implicită din repo (publică) — pune un secret propriu');
+  }
+  if (process.env.NODE_ENV === 'production' && s.length < 32) {
+    throw new Error('SESSION_SECRET trebuie să aibă minim 32 de caractere (ex.: openssl rand -hex 32)');
+  }
+}
+
 function createApp({ db, config, basePath = '', sessionSecret, clock = () => new Date(), secureCookie = false }) {
-  if (!sessionSecret) throw new Error('sessionSecret lipsă');
+  verificaSecretSesiune(sessionSecret);
 
   const app = express();
   app.set('view engine', 'ejs');
@@ -78,7 +102,7 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
   const r = express.Router();
   const bp = (basePath || '').replace(/\/+$/, '');
 
-  const ctx = { db, config, bp, sessionSecret, clock, h, auth };
+  const ctx = { db, config, bp, sessionSecret, clock, h, auth, marca: MARCA };
 
   ctx.cereInvatatoare = (req, res, next) => {
     if (!req.user) return res.redirect(bp + '/login');
@@ -193,4 +217,4 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
   return app;
 }
 
-module.exports = { createApp, seedInvatatoare, parseCookies, versiuneStatice, MARCA };
+module.exports = { createApp, seedInvatatoare, parseCookies, versiuneStatice, MARCA, verificaSecretSesiune };
