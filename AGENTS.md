@@ -72,10 +72,10 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
 
 ## Interfață (tema „Albinuțe")
 
-- **Cine e logat**: chip mic în dreapta sus, lângă „Ieși" (`.nav .cine` în `views/partial/nav.ejs`), cu primul
-  cuvânt din `utilizatori.nume` („Popescu", „Învățătoarea"). Sub 460px albinuța din nav se ascunde, ca să încapă
-  cele 5 taburi + numele + „Ieși" fără derulare orizontală; sub 380px taburile se mai strâng puțin.
-  Regulile stau la **finalul** `app.css`, altfel le bat cele din blocul temei.
+- **Cine e logat + ieșirea = un singur buton**, în dreapta sus (`.nav .iesire button.cine` în `views/partial/nav.ejs`):
+  numele pe primul rând (primul cuvânt din `utilizatori.nume`: „Popescu", „Învățătoarea"), „Ieși" dedesubt.
+  Formular POST cu CSRF, deci merge și fără JS. Sub 460px taburile se strâng, sub 360px albinuța din nav se
+  ascunde — regulile stau la **finalul** `app.css`, altfel le bat cele din blocul temei.
 
 - Culori în `public/app.css` (`:root`): miere `--miere` pe butoanele principale (text închis pe ea, nu alb),
   chihlimbar `--accent` pentru linkuri, verde = prezent, roșu = absent, **albastru `--masa` = are masă** (ca să nu

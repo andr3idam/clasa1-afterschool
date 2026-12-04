@@ -27,12 +27,14 @@ async function lume() {
   return { db, config, app };
 }
 
-test('învățătoarea vede „Învățătoarea" în dreapta sus', async () => {
+test('învățătoarea are un singur buton, cu numele și „Ieși"', async () => {
   const { app } = await lume();
   const a = request.agent(app);
   await a.post('/login').type('form').send({ utilizator: 'invatatoare', parola: 'parola12345' });
   const r = await a.get('/azi');
-  assert.match(r.text, /<span class="cine" title="Învățătoarea">Învățătoarea<\/span>/);
+  assert.match(r.text, /<button type="submit" class="cine" title="Ieși din cont \(ești logat ca Învățătoarea\)">/);
+  assert.match(r.text, /<span class="cine-nume">Învățătoarea<\/span>\s*<span class="cine-ieși">Ieși<\/span>/);
+  assert.strictEqual((r.text.match(/class="iesire"/g) || []).length, 1, 'un singur formular de ieșire');
 });
 
 test('părintele vede numele de familie, nu numele de utilizator', async () => {
@@ -40,8 +42,21 @@ test('părintele vede numele de familie, nu numele de utilizator', async () => {
   const a = request.agent(app);
   await a.post('/login').type('form').send({ utilizator: 'popescu', parola: 'parola12345' });
   const r = await a.get('/parinte');
-  assert.match(r.text, /<span class="cine" title="Popescu Ana">Popescu<\/span>/);
-  assert.ok(!/class="cine"[^>]*>popescu</.test(r.text), 'nu arată „popescu" tehnic');
+  assert.match(r.text, /<span class="cine-nume">Popescu<\/span>/);
+  assert.ok(!/<span class="cine-nume">popescu</.test(r.text), 'nu arată „popescu" tehnic');
+});
+
+test('butonul chiar scoate din cont', async () => {
+  const { app } = await lume();
+  const a = request.agent(app);
+  await a.post('/login').type('form').send({ utilizator: 'invatatoare', parola: 'parola12345' });
+  const pagina = await a.get('/azi');
+  const csrf = /name="_csrf" value="([^"]+)"/.exec(pagina.text)[1];
+  const delogare = await a.post('/logout').type('form').send({ _csrf: csrf });
+  assert.strictEqual(delogare.status, 302);
+  const dupa = await a.get('/azi');
+  assert.strictEqual(dupa.status, 302);
+  assert.match(dupa.headers.location, /\/login/);
 });
 
 test('fără sesiune nu apare nimic (navbar-ul nu se randează)', async () => {

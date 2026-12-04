@@ -93,12 +93,17 @@ h1, h2 { margin: 0 0 .4rem; line-height: 1.2; }
   background: none; border: 1px solid var(--line); color: var(--muted);
   border-radius: 9px; padding: .45rem .7rem; font-size: .85rem;
 }
-/* cine e logat — discret, dar mereu vizibil în dreapta sus */
-.nav .cine {
-  font-size: .72rem; color: var(--muted); white-space: nowrap;
-  max-width: 7rem; overflow: hidden; text-overflow: ellipsis;
-  padding: .25rem .4rem; border-radius: 8px; background: var(--bg);
+/* un singur buton în dreapta sus: numele celui logat, cu „Ieși" dedesubt */
+.nav .iesire button.cine {
+  display: grid; justify-items: center; gap: 0;
+  background: var(--bg); color: var(--muted); border: 1px solid var(--line);
+  border-radius: 10px; padding: .22rem .45rem; line-height: 1.1;
 }
+.nav .cine-nume {
+  font-size: .72rem; font-weight: 600; max-width: 6.2rem;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.nav .cine-ieși { font-size: .62rem; opacity: .85; }
 
 /* ---------- headere ---------- */
 .zihead, .lunahead {
@@ -547,13 +552,17 @@ html[data-tema="clasic"] .oameni li, html[data-tema="clasic"] .tabel, html[data-
    Regulile stau la final, ca să bată setările din tema „Albinuțe" de mai sus.
    ====================================================================== */
 @media (max-width: 460px) {
-  .nav a.stup { display: none; }
   .nav .navlinkuri { gap: 0; }
   .nav a:not(.stup) { padding: .5rem .4rem; font-size: .87rem; }
-  .nav .cine { max-width: 6rem; font-size: .7rem; padding: .2rem .3rem; }
+  .nav .cine-nume { max-width: 5.2rem; }
+  .nav .iesire button.cine { padding: .18rem .35rem; }
+}
+/* sub 360px nu mai încape și albinuța, o scoatem */
+@media (max-width: 359px) {
+  .nav a.stup { display: none; }
 }
 /* sub 380px mai strângem puțin, ca „Copii" să nu ceară derulare */
 @media (max-width: 380px) {
   .nav a:not(.stup) { padding: .5rem .3rem; font-size: .84rem; }
-  .nav .cine { max-width: 5rem; }
+  .nav .cine-nume { max-width: 4.4rem; }
 }
