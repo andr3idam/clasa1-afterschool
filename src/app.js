@@ -115,7 +115,10 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
     next();
   };
   ctx.autentifica = (res, user) => {
-    const ttl = user.rol === 'invatatoare' ? 12 * 3600 * 1000 : 30 * 24 * 3600 * 1000;
+    // Aceeași durată pentru ambele roluri: 30 de zile (config.zileSesiune).
+    // Absolută, socotită de la login; nu se reînnoiește la fiecare cerere. Cade imediat
+    // la schimbarea/resetarea parolei sau la dezactivare (sesiune_ver).
+    const ttl = Math.round(Number(config.zileSesiune || 30) * 24 * 3600 * 1000);
     const token = auth.tokenSesiune(user.id, ttl, sessionSecret, user.sesiune_ver || 0);
     res.cookie('c1sid', token, {
       httpOnly: true,

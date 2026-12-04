@@ -51,6 +51,7 @@ Contul învățătoarei se creează o singură dată, la primul start, din `conf
 | `pretMasaZi` | lei pe porție |
 | `pretEnglezaLectie` / `ziEngleza` | lei pe lecție (implicit 20; 0 = fără engleză) / ziua (0 = duminică … 3 = miercuri) |
 | `primaLuna` | prima lună cu facturi, `AAAA-LL` (implicit `2026-09`) |
+| `zileSesiune` | cât stă unul logat, în zile (implicit `30`, pentru ambele roluri; nu se reînnoiește la fiecare cerere) |
 | `invatatoare.utilizator` / `parolaInitiala` | contul de admin, creat la primul start |
 
 Variabile de mediu: `PORT`, `BASE_PATH` (ex. `/clasa1`), `DB_PATH`, `CONFIG_PATH`, `SESSION_SECRET`, `TZ`.

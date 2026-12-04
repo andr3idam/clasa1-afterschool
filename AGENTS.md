@@ -53,6 +53,10 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
 - **Corecțiile** nu editează istoricul: se adaugă o linie **negativă** cu motiv obligatoriu, cel mult cât
   s-a încasat pe buzunarul respectiv, fiecare rol doar pe buzunarul lui.
 - Tarifele stau în configurație, nu în UI: `tarifAfterschoolZi`, `pretMasaZi`, `pretEnglezaLectie` (20), `ziEngleza` (3).
+- **Sesiunea ține 30 de zile** (`zileSesiune` în config), pentru ambele roluri — decizie luată de utilizator:
+  „nu vrem să se logheze prea des". E absolută, de la login, fără reînnoire la fiecare cerere; cine vrea altfel
+  schimbă cifra în config. Siguranța stă în `sesiune_ver`: resetarea parolei și dezactivarea scot instant toate
+  sesiunile, indiferent de durată.
 - **Engleza**: o lecție în ziua `ziEngleza` (miercuri) pentru **fiecare copil prezent într-o zi cu program**; fără
   înscriere separată. Se adună la **afterschool** (cash la învățătoare, același buzunar). Miercuri liberă sau absent =
   nimic. Factura păstrează `lectii_engleza` + `total_engleza` (deja incluse în `total_afterschool`). `pretEnglezaLectie: 0`

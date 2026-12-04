@@ -13,6 +13,8 @@ const DEFAULTS = {
   ziEngleza: 3,
   // prima lună în care clasa ține program; nu se fac facturi pentru luni de dinainte
   primaLuna: '2026-09',
+  // cât stă un utilizator logat, în zile (absolut, de la login; nu se reînnoiește la fiecare cerere)
+  zileSesiune: 30,
   invatatoare: { utilizator: 'invatatoare', parolaInitiala: 'schimba-ma-acum' },
 };
 
@@ -35,7 +37,11 @@ function incarcaConfig(cale) {
     pretMasaZi: Number(dinFisier.pretMasaZi ?? DEFAULTS.pretMasaZi),
     pretEnglezaLectie: Number(dinFisier.pretEnglezaLectie ?? DEFAULTS.pretEnglezaLectie),
     ziEngleza: Number(dinFisier.ziEngleza ?? DEFAULTS.ziEngleza),
+    zileSesiune: Number(dinFisier.zileSesiune ?? DEFAULTS.zileSesiune),
   };
+  if (!Number.isInteger(cfg.zileSesiune) || cfg.zileSesiune < 1 || cfg.zileSesiune > 365) {
+    throw new Error('config: zileSesiune trebuie să fie un număr întreg de zile, 1–365');
+  }
   if (!Number.isInteger(cfg.ziEngleza) || cfg.ziEngleza < 0 || cfg.ziEngleza > 6) {
     throw new Error('config: ziEngleza trebuie să fie 0–6 (0 = duminică, 3 = miercuri)');
   }
