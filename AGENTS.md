@@ -73,12 +73,17 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
 ## Interfață (tema „Albinuțe")
 
 - **Ce e logat = un singur buton**, în dreapta sus (`.nav .iesire button.cine` în `views/partial/nav.ejs`): scrie
-  doar numele, cu o săgeată mică. La atingere apare întrebarea „Ieși din cont?" și abia acolo „Ieși" —
-  ca să nu te scoată o atingere din greșeală. E un formular POST cu CSRF (fără JS iese direct, fără întrebare).
+  doar numele, cu o săgeată mică. La atingere se deschide un **meniu mic sub el**, cu „Ieși din cont" (nu dialog,
+  nu întrebare în mijlocul ecranului). Meniul e construit în `public/app.js`, stă în `<body>` și e
+  `position: fixed` — altfel `overflow-x: auto` al navbar-ului l-ar tăia. Se închide la click în afară, Escape,
+  scroll și resize. Butonul e în continuare un formular POST cu CSRF, deci **fără JS iese direct**, fără meniu.
   Ce se scrie acolo (`res.locals.etichetaUser`): la **învățătoare, numele de utilizator** („invatatoare"),
   nu rolul; la părinți, primul cuvânt din nume („Popescu"), nu „popescu".
   Sub 460px taburile se strâng, sub 360px albinuța se ascunde — regulile stau la **finalul** `app.css`,
   altfel le bat cele din blocul temei.
+- **Capcană de CSS**: `dialog.dialog-suma label { display: block }` învinge atributul `hidden` (stilul autorului
+  bate stilul browserului). De aceea există `dialog.dialog-suma [hidden] { display: none !important }` — fără ea,
+  câmpul de confirmare scrisă apărea în orice dialog, chiar când nu era nevoie.
 
 - Culori în `public/app.css` (`:root`): miere `--miere` pe butoanele principale (text închis pe ea, nu alb),
   chihlimbar `--accent` pentru linkuri, verde = prezent, roșu = absent, **albastru `--masa` = are masă** (ca să nu

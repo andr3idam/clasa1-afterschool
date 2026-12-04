@@ -373,23 +373,67 @@ window.c1 = (function () {
   });
 })();
 
-/* Butonul cu numele utilizatorului (dreapta sus): la atingere apare întrebarea, apoi „Ieși".
-   Fără JS butonul e un simplu submit și scoate direct din cont. */
+/* Butonul cu numele utilizatorului (dreapta sus): la atingere se deschide un mic meniu sub el,
+   cu „Ieși din cont". Fără JS butonul e un simplu submit și scoate direct din cont.
+   Meniul stă în <body> și e `position: fixed`, altfel `overflow-x: auto` al navbar-ului l-ar tăia. */
 (function () {
-  document.querySelectorAll('form[data-iesire]').forEach(function (f) {
-    f.addEventListener('submit', async function (ev) {
-      if (!window.c1 || !window.c1.cereConfirmare) return;
-      ev.preventDefault();
-      const el = f.querySelector('.cine-nume');
-      const nume = (el ? el.textContent : '').trim();
-      const da = await window.c1.cereConfirmare({
-        titlu: 'Ieși din cont?',
-        detaliu: nume ? 'Ești logat ca „' + nume + '".' : '',
-        etichetaButon: 'Ieși',
-      });
-      if (!da) return;
-      // trimitere normală, fără să mai treacă prin handler
-      HTMLFormElement.prototype.submit.call(f);
-    });
+  const form = document.querySelector('form[data-iesire]');
+  if (!form) return;
+  const buton = form.querySelector('button.cine');
+  if (!buton) return;
+  let meniu = null;
+
+  function inchide() {
+    if (!meniu) return;
+    meniu.remove();
+    meniu = null;
+    document.removeEventListener('click', peAfara, true);
+    document.removeEventListener('keydown', peTasta, true);
+    window.removeEventListener('resize', inchide);
+    window.removeEventListener('scroll', inchide, true);
+  }
+
+  function peAfara(ev) {
+    if (meniu && !meniu.contains(ev.target) && !buton.contains(ev.target)) inchide();
+  }
+
+  function peTasta(ev) {
+    if (ev.key === 'Escape') inchide();
+  }
+
+  buton.addEventListener('click', function (ev) {
+    ev.preventDefault(); // nu trimitem formularul încă: întâi alegi din meniu
+    if (meniu) return inchide();
+
+    const campCsrf = form.querySelector('input[name="_csrf"]');
+    meniu = document.createElement('div');
+    meniu.className = 'meniu-user';
+    meniu.setAttribute('role', 'menu');
+
+    const f = document.createElement('form');
+    f.method = 'post';
+    f.action = form.getAttribute('action') || '';
+    const ascuns = document.createElement('input');
+    ascuns.type = 'hidden';
+    ascuns.name = '_csrf';
+    ascuns.value = campCsrf ? campCsrf.value : '';
+    const b = document.createElement('button');
+    b.type = 'submit';
+    b.textContent = 'Ieși din cont';
+    b.setAttribute('role', 'menuitem');
+    f.appendChild(ascuns);
+    f.appendChild(b);
+    meniu.appendChild(f);
+    document.body.appendChild(meniu);
+
+    // chiar sub buton, aliniat la dreapta lui
+    const drept = buton.getBoundingClientRect();
+    meniu.style.top = Math.round(drept.bottom + 6) + 'px';
+    meniu.style.right = Math.round(Math.max(8, window.innerWidth - drept.right)) + 'px';
+
+    document.addEventListener('click', peAfara, true);
+    document.addEventListener('keydown', peTasta, true);
+    window.addEventListener('resize', inchide);
+    window.addEventListener('scroll', inchide, true);
   });
 })();

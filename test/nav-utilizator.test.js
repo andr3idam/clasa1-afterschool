@@ -69,7 +69,18 @@ test('butonul chiar scoate din cont', async () => {
   assert.match(dupa.headers.location, /\/login/);
 });
 
-test('fără sesiune nu apare nimic (navbar-ul nu se randează)', async () => {
+test('ieșirea e un meniu sub buton, nu un dialog în mijlocul paginii', async () => {
+  const { app } = await lume();
+  const js = await request(app).get('/app.js');
+  assert.match(js.text, /meniu-user/, 'meniul de ieșire e construit în app.js');
+  const css = await request(app).get('/app.css');
+  assert.match(css.text, /\.meniu-user\s*\{[^}]*position:\s*fixed/);
+  // regresie: `[hidden]` trebuie să bată `display: block` din dialog, altfel câmpul de scris
+  // apare degeaba în orice confirmare (bug văzut în producție)
+  assert.match(css.text, /dialog\.dialog-suma \[hidden\]\s*\{\s*display:\s*none !important/);
+});
+
+test('fără sesiune nu apare butonul (navbar-ul nu se randează)', async () => {
   const { app } = await lume();
   const r = await request(app).get('/login');
   assert.ok(!/class="cine"/.test(r.text));
