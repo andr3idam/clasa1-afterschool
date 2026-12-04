@@ -93,6 +93,12 @@ h1, h2 { margin: 0 0 .4rem; line-height: 1.2; }
   background: none; border: 1px solid var(--line); color: var(--muted);
   border-radius: 9px; padding: .45rem .7rem; font-size: .85rem;
 }
+/* cine e logat — discret, dar mereu vizibil în dreapta sus */
+.nav .cine {
+  font-size: .72rem; color: var(--muted); white-space: nowrap;
+  max-width: 7rem; overflow: hidden; text-overflow: ellipsis;
+  padding: .25rem .4rem; border-radius: 8px; background: var(--bg);
+}
 
 /* ---------- headere ---------- */
 .zihead, .lunahead {
@@ -492,7 +498,7 @@ body { background: var(--bg) var(--fagure); background-attachment: fixed; }
 .dlg-scrie-l { margin-top: .6rem; }
 .dlg-scrie { font-size: 1.2rem; text-align: center; letter-spacing: .05em; }
 
-@media print { body { background: #fff; } .nav .stup { display: none; } }
+@media print { body { background: #fff; } .nav .stup { display: none; } .nav .cine { display: none; } }
 
 /* ======================================================================
    Tema „Clasic" (cea dinainte de Albinuțe): gri + albastru, fără faguri.
@@ -534,3 +540,20 @@ html[data-tema="clasic"] .oameni li, html[data-tema="clasic"] .tabel, html[data-
 .comutator-tema a { display: inline-block; padding: .6rem .5rem; color: var(--muted); }
 .comutator-tema a.activ { color: var(--text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 @media print { .comutator-tema { display: none; } }
+
+/* ======================================================================
+   Navigație pe telefon: trebuie să încapă și taburile, și numele logat,
+   și „Ieși". Albinuța e decorativă, o scoatem sub 460px și strângem taburile.
+   Regulile stau la final, ca să bată setările din tema „Albinuțe" de mai sus.
+   ====================================================================== */
+@media (max-width: 460px) {
+  .nav a.stup { display: none; }
+  .nav .navlinkuri { gap: 0; }
+  .nav a:not(.stup) { padding: .5rem .4rem; font-size: .87rem; }
+  .nav .cine { max-width: 6rem; font-size: .7rem; padding: .2rem .3rem; }
+}
+/* sub 380px mai strângem puțin, ca „Copii" să nu ceară derulare */
+@media (max-width: 380px) {
+  .nav a:not(.stup) { padding: .5rem .3rem; font-size: .84rem; }
+  .nav .cine { max-width: 5rem; }
+}

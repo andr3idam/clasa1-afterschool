@@ -1,0 +1,61 @@
+'use strict';
+
+// Cine e logat, în dreapta sus: prenumele/numele de familie pe care îl vede utilizatorul,
+// scurt (primul cuvânt), nu numele de utilizator tehnic.
+
+const test = require('node:test');
+const assert = require('node:assert');
+const request = require('supertest');
+const bcrypt = require('bcryptjs');
+const { createApp, seedInvatatoare } = require('../src/app');
+const { openDb } = require('../src/db');
+const { incarcaConfig } = require('../src/config');
+
+const CLOCK = () => new Date('2026-12-04T12:00:00Z');
+
+async function lume() {
+  const config = incarcaConfig(null);
+  config.invatatoare = { utilizator: 'invatatoare', parolaInitiala: 'parola12345' };
+  const db = openDb(':memory:');
+  await seedInvatatoare(db, config);
+  db.prepare('UPDATE utilizatori SET parola_temporara = 0').run();
+  db.prepare("INSERT INTO copii(nume, activ, creat_la) VALUES('Popescu Ana', 1, 'x')").run();
+  db.prepare(
+    "INSERT INTO utilizatori(nume_utilizator, parola_hash, nume, rol, copil_id, stare, creat_la) VALUES('popescu',?, 'Popescu Ana', 'parinte', 1, 'activ', 'x')"
+  ).run(await bcrypt.hash('parola12345', 4));
+  const app = createApp({ db, config, basePath: '', sessionSecret: 's', clock: CLOCK });
+  return { db, config, app };
+}
+
+test('învățătoarea vede „Învățătoarea" în dreapta sus', async () => {
+  const { app } = await lume();
+  const a = request.agent(app);
+  await a.post('/login').type('form').send({ utilizator: 'invatatoare', parola: 'parola12345' });
+  const r = await a.get('/azi');
+  assert.match(r.text, /<span class="cine" title="Învățătoarea">Învățătoarea<\/span>/);
+});
+
+test('părintele vede numele de familie, nu numele de utilizator', async () => {
+  const { app } = await lume();
+  const a = request.agent(app);
+  await a.post('/login').type('form').send({ utilizator: 'popescu', parola: 'parola12345' });
+  const r = await a.get('/parinte');
+  assert.match(r.text, /<span class="cine" title="Popescu Ana">Popescu<\/span>/);
+  assert.ok(!/class="cine"[^>]*>popescu</.test(r.text), 'nu arată „popescu" tehnic');
+});
+
+test('fără sesiune nu apare nimic (navbar-ul nu se randează)', async () => {
+  const { app } = await lume();
+  const r = await request(app).get('/login');
+  assert.ok(!/class="cine"/.test(r.text));
+});
+
+test('numele e escapat, nu injectat ca HTML', async () => {
+  const { db, app } = await lume();
+  db.prepare("UPDATE utilizatori SET nume = '<b>x</b> Ana' WHERE nume_utilizator = 'popescu'").run();
+  const a = request.agent(app);
+  await a.post('/login').type('form').send({ utilizator: 'popescu', parola: 'parola12345' });
+  const r = await a.get('/parinte');
+  assert.match(r.text, /&lt;b&gt;x&lt;\/b&gt;/);
+  assert.ok(!/<b>x<\/b> Ana/.test(r.text));
+});

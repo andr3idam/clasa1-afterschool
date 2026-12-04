@@ -72,6 +72,11 @@ codul clasei, iar învățătoarea aprobă contul. Învățătoarea poate crea c
 
 ## Interfață (tema „Albinuțe")
 
+- **Cine e logat**: chip mic în dreapta sus, lângă „Ieși" (`.nav .cine` în `views/partial/nav.ejs`), cu primul
+  cuvânt din `utilizatori.nume` („Popescu", „Învățătoarea"). Sub 460px albinuța din nav se ascunde, ca să încapă
+  cele 5 taburi + numele + „Ieși" fără derulare orizontală; sub 380px taburile se mai strâng puțin.
+  Regulile stau la **finalul** `app.css`, altfel le bat cele din blocul temei.
+
 - Culori în `public/app.css` (`:root`): miere `--miere` pe butoanele principale (text închis pe ea, nu alb),
   chihlimbar `--accent` pentru linkuri, verde = prezent, roșu = absent, **albastru `--masa` = are masă** (ca să nu
   se confunde cu mierea). Fundal cu faguri (`--fagure`, SVG inline). Mod întunecat prin `prefers-color-scheme`.
