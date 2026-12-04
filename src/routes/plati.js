@@ -107,7 +107,8 @@ module.exports = function (r, ctx) {
     }
 
     db.prepare(
-      `INSERT INTO plati(factura_id, suma, metoda, categorie, motiv, marcat_de, marcata_la) VALUES(?,?,?,?,?,?,?)`
+      `INSERT INTO plati(factura_id, suma, metoda, categorie, motiv, marcat_de, marcat_de_nume, marcata_la)
+       VALUES(?,?,?,?,?,?,?,?)`
     ).run(
       f.id,
       sumaN,
@@ -115,6 +116,7 @@ module.exports = function (r, ctx) {
       categorieCeruta,
       motiv ? String(motiv).slice(0, 200) : null,
       req.user.id,
+      req.user.nume || req.user.nume_utilizator || null,
       ctx.clock().toISOString()
     );
 

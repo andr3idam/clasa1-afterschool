@@ -24,6 +24,7 @@ module.exports = function (r, ctx) {
       parinti,
       inAsteptare: parinti.filter((p) => p.stare === 'in_asteptare'),
       activi: parinti.filter((p) => p.stare === 'activ'),
+      inactivi: parinti.filter((p) => p.stare === 'dezactivat'),
     });
   });
 
@@ -120,6 +121,22 @@ module.exports = function (r, ctx) {
       'UPDATE utilizatori SET stare = ?, sesiune_ver = sesiune_ver + (CASE WHEN ? = \'dezactivat\' THEN 1 ELSE 0 END) WHERE id = ?'
     ).run(stare, stare, u.id);
     res.json({ ok: true });
+  });
+
+  r.post('/api/utilizator/sterge', ctx.cereInvatatoare, (req, res) => {
+    const id = Number((req.body || {}).id);
+    const u = db.prepare('SELECT * FROM utilizatori WHERE id = ?').get(id);
+    if (!u) return res.status(404).json({ ok: false, eroare: 'cont inexistent' });
+    if (u.rol === 'invatatoare') {
+      return res.status(400).json({ ok: false, eroare: 'contul învățătoarei nu se poate șterge' });
+    }
+    // Plățile rămân: `marcat_de_nume` a fost scris la fiecare plată, deci istoricul păstrează
+    // „cine a marcat" și după ce contul dispare. Ștergem doar legătura cu rândul de utilizator.
+    db.transaction(() => {
+      db.prepare('UPDATE plati SET marcat_de = NULL WHERE marcat_de = ?').run(u.id);
+      db.prepare('DELETE FROM utilizatori WHERE id = ?').run(u.id);
+    })();
+    res.json({ ok: true, sters: u.nume_utilizator });
   });
 
   // setări vizibile în aplicație (tarifele sunt fixe, din config)

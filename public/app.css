@@ -370,6 +370,8 @@ dialog.dialog-suma input.suma-mare { font-size: 1.5rem; text-align: right; font-
   background: var(--card); border: 1px solid var(--line); border-radius: var(--raza); padding: .6rem .8rem;
 }
 .oameni li.inactiv { opacity: .55; }
+/* „Șterge" — acțiune ireversibilă, o facem vizibil altfel decât un buton obișnuit */
+.btn.ghost.periculos { color: var(--rosu); }
 .oameni .nume { font-weight: 600; }
 .oameni .mic { grid-column: 1; }
 .oameni .butoane { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: .3rem; flex-wrap: wrap; justify-content: flex-end; }

@@ -177,7 +177,7 @@ function zileRamase(db, luna, acum = new Date()) {
 function platiFactura(db, facturaId) {
   return db
     .prepare(
-      `SELECT p.*, u.nume AS autor FROM plati p
+      `SELECT p.*, COALESCE(p.marcat_de_nume, u.nume) AS autor FROM plati p
        LEFT JOIN utilizatori u ON u.id = p.marcat_de
        WHERE p.factura_id = ? ORDER BY p.marcata_la`
     )
