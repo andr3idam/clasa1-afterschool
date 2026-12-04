@@ -11,7 +11,10 @@ module.exports = function (r, ctx) {
       .prepare(
         `SELECT c.*,
            (SELECT COUNT(*) FROM utilizatori u WHERE u.copil_id = c.id AND u.stare = 'activ') AS parinti,
-           (SELECT COUNT(*) FROM utilizatori u WHERE u.copil_id = c.id AND u.stare = 'in_asteptare') AS cereri
+           (SELECT COUNT(*) FROM utilizatori u WHERE u.copil_id = c.id AND u.stare = 'in_asteptare') AS cereri,
+           (SELECT COUNT(*) FROM utilizatori u WHERE u.copil_id = c.id) AS conturi,
+           (SELECT COUNT(*) FROM plati p JOIN facturi f ON f.id = p.factura_id WHERE f.copil_id = c.id) AS plati,
+           (SELECT COALESCE(SUM(p.suma), 0) FROM plati p JOIN facturi f ON f.id = p.factura_id WHERE f.copil_id = c.id) AS suma
          FROM copii c ORDER BY c.activ DESC, c.nume COLLATE NOCASE`
       )
       .all();
@@ -35,6 +38,38 @@ module.exports = function (r, ctx) {
       .prepare('INSERT INTO copii(nume, activ, creat_la) VALUES(?,1,?)')
       .run(nume.slice(0, 80), new Date().toISOString());
     res.json({ ok: true, id: info.lastInsertRowid });
+  });
+
+  r.post('/api/copil/sterge', ctx.cereInvatatoare, (req, res) => {
+    const { id, confirmare } = req.body || {};
+    const c = db.prepare('SELECT * FROM copii WHERE id = ?').get(Number(id));
+    if (!c) return res.status(404).json({ ok: false, eroare: 'copil inexistent' });
+
+    const info = db
+      .prepare(
+        `SELECT COUNT(*) AS n, COALESCE(SUM(p.suma), 0) AS s
+         FROM plati p JOIN facturi f ON f.id = p.factura_id WHERE f.copil_id = ?`
+      )
+      .get(c.id);
+
+    // Fără plăți nu se pierde nimic financiar. Cu plăți, ștergerea ia cu ea istoricul:
+    // cerem numele copilului scris de mână, nu doar un „Da" din reflex.
+    if (info.n > 0 && String(confirmare || '').trim() !== c.nume.trim()) {
+      const cate = info.n === 1 ? 'o plată' : `${info.n} plăți`;
+      return res.status(400).json({
+        ok: false,
+        eroare: `„${c.nume}" are ${cate} în istoric (${info.s.toFixed(2)} lei). Scrie numele copilului ca să confirmi, sau dezactivează-l.`,
+      });
+    }
+
+    db.transaction(() => {
+      db.prepare('DELETE FROM plati WHERE factura_id IN (SELECT id FROM facturi WHERE copil_id = ?)').run(c.id);
+      db.prepare('DELETE FROM facturi WHERE copil_id = ?').run(c.id);
+      db.prepare('DELETE FROM prezenta WHERE copil_id = ?').run(c.id);
+      db.prepare('DELETE FROM utilizatori WHERE copil_id = ?').run(c.id);
+      db.prepare('DELETE FROM copii WHERE id = ?').run(c.id);
+    })();
+    res.json({ ok: true, sters: c.nume });
   });
 
   r.post('/api/copil/activ', ctx.cereInvatatoare, (req, res) => {

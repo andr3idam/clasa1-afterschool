@@ -22,7 +22,7 @@ apoi secțiunile „Capcane" și „De făcut" de mai jos.
 | `/luna` | învățătoarea | calendarul lunii, corectabil retroactiv până la închidere |
 | `/facturi` | învățătoarea | coloane Afterschool · Engleză · **Învățătoare** · Masă · Total (gri); „Închide luna" (cu confirmare dacă mai sunt zile de program), „Redeschide luna" (și cu plăți), „Resetează luna" (zona roșie, confirmare scrisă); raport A4 |
 | `/plati` | învățătoarea | card per copil: stare (De încasat / Parțial / ✓ Achitat), rândul **Învățătoare** cu butonul „Achitat" (cash), rândul **Masă** informativ (la colector); filtru „De încasat / Toți"; „Corectează" în istoric; „Trimite rezumatul pe WhatsApp" (text cu resturile, la foaia de partajare / clipboard) |
-| `/copii` | învățătoarea | adaugă copii, aprobă cereri de cont (sus, evidențiate), creează conturi, resetează parole, desemnează colectorul, **dezactivează / reactivează / șterge definitiv** conturi (ștergerea nu atinge copilul, facturile sau plățile) |
+| `/copii` | învățătoarea | adaugă copii, aprobă cereri de cont (sus, evidențiate), creează conturi, resetează parole, desemnează colectorul, **dezactivează / reactivează / șterge** conturi de părinte și **copii** (ștergerea unui copil ia prezența, facturile, plățile lui și conturile legate; cu plăți în istoric cere numele copilului scris) |
 | `/setari` | învățătoarea | tarifele (doar afișate) + calendarul școlar cu starea fiecărei zile |
 | `/parinte` | părintele | vede **doar** copilul lui: zile, porții, engleză, totalul lunii, istoric zilnic |
 | `/clasa` | părintele colector | raportul întregii clase + „Achitat" (transfer) pe masă + același rezumat de WhatsApp |

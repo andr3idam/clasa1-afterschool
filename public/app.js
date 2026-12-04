@@ -214,6 +214,9 @@ window.c1 = (function () {
       camp.value = '';
       camp.oninput = null;
       da.disabled = false;
+      // numele se scrie cu tastatură normală; AAAA-LL (luna) cu tastatură numerică
+      camp.setAttribute('inputmode', o.tipScrie === 'text' ? 'text' : 'numeric');
+      camp.setAttribute('autocapitalize', o.tipScrie === 'text' ? 'words' : 'none');
       if (o.scrie) {
         dlg.querySelector('.dlg-scrie-t').textContent = 'Scrie ' + o.scrie + ' ca să confirmi';
         da.disabled = true;
