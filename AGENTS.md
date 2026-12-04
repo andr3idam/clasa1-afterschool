@@ -24,6 +24,7 @@ apoi secțiunile „Capcane" și „De făcut" de mai jos.
 | `/plati` | învățătoarea | card per copil: stare (De încasat / Parțial / ✓ Achitat), rândul **Învățătoare** cu butonul „Achitat" (cash), rândul **Masă** informativ (la colector); filtru „De încasat / Toți"; „Corectează" în istoric; „Trimite rezumatul pe WhatsApp" (text cu resturile, la foaia de partajare / clipboard) |
 | `/copii` | învățătoarea | adaugă copii, aprobă cereri de cont (sus, evidențiate), creează conturi, resetează parole, desemnează colectorul, **dezactivează / reactivează / șterge** conturi de părinte și **copii** (ștergerea unui copil ia prezența, facturile, plățile lui și conturile legate; cu plăți în istoric cere numele copilului scris) |
 | `/setari` | învățătoarea | tarifele (doar afișate) + calendarul școlar cu starea fiecărei zile |
+| `/ajutor` | orice cont logat | „Cum se folosește" — pași scurți pe ecrane; linkul e **doar** în meniul de sub nume, deasupra „Ieși din cont" |
 | `/parinte` | părintele | vede **doar** copilul lui: zile, porții, engleză, totalul lunii, istoric zilnic |
 | `/clasa` | părintele colector | raportul întregii clase + „Achitat" (transfer) pe masă + același rezumat de WhatsApp |
 | `/inregistrare` | oricine | pas 1 codul clasei; pas 2 (doar cu cod corect) copilul + contul → așteaptă aprobarea |

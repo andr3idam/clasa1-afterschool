@@ -53,12 +53,13 @@ test('fără sesiune, ajutorul duce la login', async () => {
   assert.match(r.headers.location, /\/login/);
 });
 
-test('linkul e în subsolul fiecărei pagini și în meniul de sub nume', async () => {
+test('linkul e doar în meniul de sub nume, nu și în subsol', async () => {
   const { app } = await lume();
   const a = request.agent(app);
   await a.post('/login').type('form').send({ utilizator: 'invatatoare', parola: 'parola12345' });
   const pagina = await a.get('/azi');
-  assert.match(pagina.text, /<a href="\/ajutor">Cum se folosește<\/a>/);
+  assert.ok(!/Cum se folosește/.test(pagina.text), 'subsolul nu mai are linkul');
   const js = await request(app).get('/app.js');
   assert.match(js.text, /'\/ajutor'/, 'meniul construit în JS duce la /ajutor');
+  assert.match(js.text, /Cum se folosește/, 'meniul are intrarea „Cum se folosește"');
 });
