@@ -222,6 +222,7 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
   require('./routes/plati')(r, ctx);
   require('./routes/copii')(r, ctx);
   require('./routes/parinte')(r, ctx);
+  require('./routes/ajutor')(r, ctx);
 
   app.use(bp || '/', r);
 

@@ -583,3 +583,14 @@ html[data-tema="clasic"] .oameni li, html[data-tema="clasic"] .tabel, html[data-
   color: var(--text); font: inherit; font-size: .92rem; padding: .6rem .7rem; border-radius: 8px;
 }
 .meniu-user button:hover, .meniu-user button:focus { background: var(--bg); }
+.meniu-user a {
+  display: block; text-decoration: none; color: var(--text);
+  font-size: .92rem; padding: .6rem .7rem; border-radius: 8px;
+}
+.meniu-user a:hover, .meniu-user a:focus { background: var(--bg); }
+/* ieșirea stă sub o linie subțire, ca să nu fie atinsă din greșeală când vrei ajutorul */
+.meniu-user form { border-top: 1px solid var(--line); margin-top: .25rem; padding-top: .25rem; }
+
+/* lista de pași din „Cum se folosește" */
+.lista-ajutor { margin: .3rem 0 0; padding-left: 1.1rem; font-size: .92rem; line-height: 1.5; }
+.lista-ajutor li { margin-bottom: .35rem; }

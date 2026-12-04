@@ -423,6 +423,14 @@ window.c1 = (function () {
     b.setAttribute('role', 'menuitem');
     f.appendChild(ascuns);
     f.appendChild(b);
+
+    // „Cum se folosește" stă deasupra ieșirii din cont
+    const ajutor = document.createElement('a');
+    ajutor.href = (document.body.dataset.bp || '') + '/ajutor';
+    ajutor.textContent = 'Cum se folosește';
+    ajutor.setAttribute('role', 'menuitem');
+
+    meniu.appendChild(ajutor);
     meniu.appendChild(f);
     document.body.appendChild(meniu);
 
