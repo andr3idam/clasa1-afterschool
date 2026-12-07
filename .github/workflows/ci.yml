@@ -1,0 +1,34 @@
+# Gate-ul de CI: singurul lucru dintre un commit și `main`.
+# Fără el, `main` se urcă pe producție fără ca testele să fi rulat
+# (vezi "producția e mereu ultimul commit de pe main" în AGENTS.md).
+#
+# Regula ladder (SDLC Maturity Ladder, CI-1.1..1.3, TEST-1.1..1.2):
+# pipeline-ul rulează automat pe fiecare pull request și pe fiecare push în `main`,
+# iar un test căzut blochează merge-ul — asta cere și "Require status checks to pass"
+# pe branch protection, cu `teste` bifat ca check obligatoriu.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# CI-2.5: token-ul de workflow primește doar citire; nimic aici nu scrie în repo.
+permissions:
+  contents: read
+
+jobs:
+  teste:
+    name: teste
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # Aceeași versiune majoră ca imaginea de producție (Dockerfile: node:22-bookworm-slim).
+          node-version: 22
+          cache: npm
+      # `npm ci` respectă package-lock.json (CI-2.2): versiunile din lock, nu altele.
+      - run: npm ci
+      - run: npm test
