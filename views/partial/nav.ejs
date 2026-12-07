@@ -15,7 +15,7 @@
     <% } %>
   <% } %>
   </div>
-  <%# un singur buton în dreapta sus: numele celui logat; „Ieși" apare după o atingere %>
+  <%# a single button at the top right: the name of whoever is logged in; "Ieși" appears after a tap %>
   <form method="post" action="<%= bp %>/logout" class="iesire" data-iesire>
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <button type="submit" class="cine" aria-haspopup="dialog" title="Cont: <%= user.name %>">

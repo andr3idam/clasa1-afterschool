@@ -7,12 +7,12 @@ const MONTHS = [
 ];
 const DAYS = ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'];
 
-/** Data de azi în fusul clasei, format YYYY-MM-DD. */
+/** Today's date in the class time zone, YYYY-MM-DD format. */
 function todayISO(now = new Date()) {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }).format(now);
 }
 
-/** Are dată validă de tip YYYY-MM-DD. */
+/** Is a valid YYYY-MM-DD date. */
 function isDate(s) {
   return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + 'T12:00:00Z'));
 }
@@ -33,12 +33,12 @@ function daysOfMonth(month) {
   return out;
 }
 
-/** 0 = duminică … 6 = sâmbătă (calculat în UTC pe dată calendaristică). */
+/** 0 = Sunday … 6 = Saturday (computed in UTC on a calendar date). */
 function weekday(date) {
   return new Date(date + 'T12:00:00Z').getUTCDay();
 }
 
-/** Implicit: luni–vineri se ține afterschool, sâmbătă/duminică nu. */
+/** Default: afterschool runs Monday–Friday, not Saturday/Sunday. */
 function weekdayDefaultSchool(date) {
   const d = weekday(date);
   return d === 0 || d === 6 ? 0 : 1;
@@ -66,8 +66,8 @@ function money(n) {
 }
 
 /**
- * Citește un boolean din orice intrare: JSON (0/1, true/false) sau formular
- * (`application/x-www-form-urlencoded` trimite mereu text — „0" e adevărat ca string!).
+ * Reads a boolean from any input: JSON (0/1, true/false) or form
+ * (`application/x-www-form-urlencoded` always sends text: "0" is truthy as a string!).
  */
 function truthy(v) {
   if (typeof v === 'string') return v === '1' || v.toLowerCase() === 'true' || v === 'on';

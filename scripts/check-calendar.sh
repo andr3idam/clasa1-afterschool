@@ -1,6 +1,6 @@
 #!/bin/bash
-# Verifică, pe IMAGINEA deployată și o COPIE a bazei live, că zilele libere din calendarul
-# școlar sunt marcate, netaxate și blocabile/deblocabile. Producția nu e atinsă.
+# Checks, on the DEPLOYED IMAGE and a COPY of the live database, that the days off in the school
+# calendar are marked, not billed and lockable/unlockable. Production is not touched.
 set -e
 J=/tmp/c1c.jar
 C=c1verify
@@ -28,40 +28,40 @@ const auth = require('/app/src/auth');
   const db = openDb(process.env.DB_PATH);
   const h = await auth.hashParola('verific123x');
   db.prepare("UPDATE users SET password_hash = ?, temporary_password = 0 WHERE username = 'invatatoare'").run(h);
-  console.log('parolă de verificare setată');
+  console.log('verification password set');
 })();
 EOF
 docker exec -e NODE_PATH=/app/node_modules -w /app $C node /tmp/pw.js
 
 text() { curl -s -b $J "http://127.0.0.1:$PORT/clasa1/$1" | sed 's/<[^>]*>/ /g' | tr -s ' \n' ' \n'; }
 
-curl -s -c $J -o /dev/null -w "login: %{http_code}\n" -X POST -d "utilizator=invatatoare&parola=$PW" http://127.0.0.1:$PORT/clasa1/login
+curl -s -c $J -o /dev/null -w "login: %{http_code}\n" -X POST -d "username=invatatoare&password=$PW" http://127.0.0.1:$PORT/clasa1/login
 CSRF=$(curl -s -b $J "http://127.0.0.1:$PORT/clasa1/azi?data=2026-12-24" | sed -n 's/.*data-csrf="\([^"]*\)".*/\1/p' | head -1)
 
-echo "== Luna decembrie (calendar) =="
+echo "== December (calendar) =="
 text "luna?luna=2026-12" | grep -E "Vacanța de iarnă|Zi liberă|vacanță|undefined|NaN" | head -6
-echo "== zi de vacanță (24 decembrie) =="
+echo "== holiday day (24 December) =="
 text "azi?data=2026-12-24" | grep -E "Vacanța de iarnă|Am ținut program|liberă|prezenți|undefined|NaN" | head -8
-echo "   rânduri de copii afișate (trebuie 0): $(curl -s -b $J "http://127.0.0.1:$PORT/clasa1/azi?data=2026-12-24" | grep -c 'class="rind"')"
-echo "== sâmbătă (5 decembrie) =="
+echo "   child rows shown (must be 0): $(curl -s -b $J "http://127.0.0.1:$PORT/clasa1/azi?data=2026-12-24" | grep -c 'class="rind"')"
+echo "== Saturday (5 December) =="
 text "azi?data=2026-12-05" | grep -E "weekend|Am ținut program|prezenți" | head -4
-echo "   rânduri de copii afișate (trebuie 0): $(curl -s -b $J "http://127.0.0.1:$PORT/clasa1/azi?data=2026-12-05" | grep -c 'class="rind"')"
-echo "== zi de curs (3 decembrie) =="
-echo "   rânduri de copii afișate (trebuie 15): $(curl -s -b $J "http://127.0.0.1:$PORT/clasa1/azi?data=2026-12-03" | grep -c 'class="rind"')"
-echo "== încerc să notez prezență în vacanță =="
+echo "   child rows shown (must be 0): $(curl -s -b $J "http://127.0.0.1:$PORT/clasa1/azi?data=2026-12-05" | grep -c 'class="rind"')"
+echo "== class day (3 December) =="
+echo "   child rows shown (must be 15): $(curl -s -b $J "http://127.0.0.1:$PORT/clasa1/azi?data=2026-12-03" | grep -c 'class="rind"')"
+echo "== trying to record attendance on a holiday =="
 curl -s -b $J -H 'content-type: application/json' -H "x-csrf-token: $CSRF" \
   -d '{"date":"2026-12-24","childId":1,"field":"present","value":0}' \
   http://127.0.0.1:$PORT/clasa1/api/azi; echo
-echo "== deblochez ziua și notez masa =="
+echo "== unlocking the day and recording the meal =="
 curl -s -b $J -H 'content-type: application/json' -H "x-csrf-token: $CSRF" -d '{"data":"2026-12-24","scoala":1}' http://127.0.0.1:$PORT/clasa1/api/zi; echo
 curl -s -b $J -H 'content-type: application/json' -H "x-csrf-token: $CSRF" \
   -d '{"date":"2026-12-24","childId":1,"field":"meal_order","value":1}' \
   http://127.0.0.1:$PORT/clasa1/api/azi; echo
-echo "== Setări: calendarul anului =="
+echo "== Settings: the year calendar =="
 text "setari" | grep -E "Calendarul școlar|Vacanța|Zi liberă|zile|Cluj" | head -14
-echo "== noiembrie (ziua de 30 nov = Sfântul Andrei, notată manual de import) =="
+echo "== November (30 Nov = St. Andrew, recorded manually by the import) =="
 text "azi?data=2026-11-30" | grep -E "Sfântul Andrei|Zi fără program|E zi cu program|Zi liberă" | head -3
 
-echo "== curățenie =="
+echo "== cleanup =="
 docker rm -f $C >/dev/null; rm -rf /tmp/c1verify $J
-echo "   gata"
+echo "   done"

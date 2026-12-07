@@ -24,8 +24,8 @@ module.exports = function (r, ctx) {
   });
 
   /**
-   * Textul de lipit în grupul de WhatsApp. Doar învățătoarea și părintele colector:
-   * conține sumele tuturor copiilor. Nu atinge nimic în baza de date.
+   * The text to paste into the WhatsApp group. Only the teacher and the collector parent:
+   * it contains every child's amounts. Does not touch anything in the database.
    */
   r.get('/api/rezumat', (req, res) => {
     if (!req.user) return res.status(401).json({ ok: false, error: 'neautentificat' });
@@ -80,7 +80,7 @@ module.exports = function (r, ctx) {
       )
       .get(Number(invoiceId));
     if (!f) return res.status(404).json({ ok: false, error: 'factura nu există' });
-    // se poate plăti și pe o lună deschisă (factura provizorie), cât timp există factura
+    // payment is also possible on an open month (provisional invoice), as long as the invoice exists
     if (!f.closed && !ctx.billableMonth(f.month)) {
       return res.status(409).json({ ok: false, error: 'luna nu se poate plăti (e în viitor sau înainte de începutul clasei)' });
     }

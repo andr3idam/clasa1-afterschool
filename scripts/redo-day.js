@@ -1,24 +1,24 @@
 'use strict';
 /**
- * Curăță o zi din urmă: o trece pe liber (calendar) și șterge notările de prezență.
- * Folosit când un import automat a scris program într-o zi care e, de fapt, liberă.
+ * Cleans up a past day: marks it as a day off (calendar) and deletes the attendance entries.
+ * Used when an automatic import wrote a program on a day that is actually off.
  *
- * Rulare în container:
- *   docker exec -e NODE_PATH=/app/node_modules -w /app -e DATA=2026-11-30 clasa1 node /tmp/reface-zi.js
+ * Run in the container:
+ *   docker exec -e NODE_PATH=/app/node_modules -w /app -e DATA=2026-11-30 clasa1 node /tmp/redo-day.js
  */
 const { openDb } = require('/app/src/db');
 const cal = require('/app/src/calendar');
 
-const date = String(process.env.DATE || '').trim();
+const date = String(process.env.DATA || '').trim();
 if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-  console.error('Lipsește DATA (YYYY-MM-DD).');
+  console.error('DATA is missing (YYYY-MM-DD).');
   process.exit(1);
 }
 
 const db = openDb(process.env.DB_PATH || '/app/data/clasa1.db');
 const info = cal.nonworkingDays(cal.schoolYearFor(date) || '').get(date) || null;
 if (!info) {
-  console.error(`${date} nu este zi liberă în calendarul școlar — nu fac nimic.`);
+  console.error(`${date} is not a day off in the school calendar; doing nothing.`);
   process.exit(1);
 }
 

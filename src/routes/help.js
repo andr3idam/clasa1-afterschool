@@ -1,8 +1,8 @@
 'use strict';
 
 /**
- * „Cum se folosește" — o pagină scurtă, pe limba învățătoarei, pentru orice cont logat.
- * Nu atinge baza de date: doar șablonul.
+ * "How to use it": a short page, in the teacher's language, for any logged-in account.
+ * Does not touch the database: only the template.
  */
 module.exports = function (r, ctx) {
   const { bp } = ctx;

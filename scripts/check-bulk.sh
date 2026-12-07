@@ -1,6 +1,6 @@
 #!/bin/bash
-# Verificare cap-coadă a butonului „Toți absenți" pe IMAGINEA deployată,
-# rulată pe app01 peste o COPIE consistentă a bazei live (producția nu e atinsă).
+# End-to-end check of the "Toți absenți" button on the DEPLOYED IMAGE,
+# run on app01 over a consistent COPY of the live database (production is not touched).
 set -e
 D=2026-12-01
 J=/tmp/c1v.jar
@@ -8,10 +8,10 @@ C=c1verify
 PORT=8097
 
 rm -rf /tmp/c1verify; mkdir -p /tmp/c1verify/data
-# copie consistentă: db.backup() din containerul live (prinde și conținutul din WAL)
+# consistent copy: db.backup() from the live container (also captures the WAL content)
 docker exec -e NODE_PATH=/app/node_modules -w /app clasa1 node -e "
   const D=require('better-sqlite3');const db=new D('/app/data/clasa1.db');
-  db.backup('/tmp/verify-copy.db').then(()=>console.log('copie făcută')).catch(e=>{console.error(e);process.exit(1)});"
+  db.backup('/tmp/verify-copy.db').then(()=>console.log('copy made')).catch(e=>{console.error(e);process.exit(1)});"
 docker cp clasa1:/tmp/verify-copy.db /tmp/c1verify/data/clasa1.db
 docker exec clasa1 rm -f /tmp/verify-copy.db
 sudo chown -R 1000:1000 /tmp/c1verify
@@ -30,7 +30,7 @@ const auth = require('/app/src/auth');
   const db = openDb(process.env.DB_PATH);
   const h = await auth.hashParola('verific123x');
   const r = db.prepare("UPDATE users SET password_hash = ?, temporary_password = 0 WHERE username = 'invatatoare'").run(h);
-  console.log('parola de verificare setată (rânduri: ' + r.changes + ')');
+  console.log('verification password set (rows: ' + r.changes + ')');
 })();
 EOF
 docker exec -e NODE_PATH=/app/node_modules -w /app $C node /tmp/reset.js
@@ -39,7 +39,7 @@ interogare() {
   docker exec -e NODE_PATH=/app/node_modules -w /app $C node -e "
     const D=require('better-sqlite3');const db=new D('/app/data/clasa1.db');
     const r=db.prepare('select count(*) c, coalesce(sum(present),0) p from attendance where date=?').get('$D');
-    console.log('   in baza: randuri=' + r.c + ' prezente=' + r.p);"
+    console.log('   in db: rows=' + r.c + ' present=' + r.p);"
 }
 randuri_ecran() {
   curl -s -b $J "http://127.0.0.1:$PORT/clasa1/azi?data=$D" | grep -c 'class="rind"'
@@ -48,26 +48,26 @@ contor_ecran() {
   curl -s -b $J "http://127.0.0.1:$PORT/clasa1/azi?data=$D" | grep -o 'id="c-prezenti">[0-9]*' | head -1 | grep -o '[0-9]*'
 }
 
-echo "== 1. login pe copie =="
-STATUS=$(curl -s -c $J -o /dev/null -w '%{http_code}' -X POST -d "utilizator=invatatoare&parola=verific123x" http://127.0.0.1:$PORT/clasa1/login)
+echo "== 1. login on the copy =="
+STATUS=$(curl -s -c $J -o /dev/null -w '%{http_code}' -X POST -d "username=invatatoare&password=verific123x" http://127.0.0.1:$PORT/clasa1/login)
 echo "   login=$STATUS"
 CSRF=$(curl -s -b $J "http://127.0.0.1:$PORT/clasa1/azi?data=$D" | sed -n 's/.*data-csrf="\([^"]*\)".*/\1/p' | head -1)
-echo "   csrf lungime=${#CSRF} | copii pe ecran=$(randuri_ecran) | contor=$(contor_ecran)"
+echo "   csrf length=${#CSRF} | children on screen=$(randuri_ecran) | counter=$(contor_ecran)"
 
-echo "== 2. înainte de apăsare =="; interogare
+echo "== 2. before pressing =="; interogare
 
-echo "== 3. apăs \"Toți absenți\" =="
+echo "== 3. press \"Toți absenți\" =="
 STATUS=$(curl -s -b $J -o /dev/null -w '%{http_code}' -X POST -d "_csrf=$CSRF&date=$D&present=0" http://127.0.0.1:$PORT/clasa1/azi/bulk)
-echo "   POST /azi/bulk prezent=0 -> $STATUS"
+echo "   POST /azi/bulk present=0 -> $STATUS"
 interogare
-echo "   contor pe ecran dupa: $(contor_ecran)"
+echo "   counter on screen after: $(contor_ecran)"
 
-echo "== 4. apăs \"Toți prezenți\" =="
+echo "== 4. press \"Toți prezenți\" =="
 STATUS=$(curl -s -b $J -o /dev/null -w '%{http_code}' -X POST -d "_csrf=$CSRF&date=$D&present=1" http://127.0.0.1:$PORT/clasa1/azi/bulk)
-echo "   POST /azi/bulk prezent=1 -> $STATUS"
+echo "   POST /azi/bulk present=1 -> $STATUS"
 interogare
-echo "   contor pe ecran dupa: $(contor_ecran)"
+echo "   counter on screen after: $(contor_ecran)"
 
-echo "== 5. curățenie =="
+echo "== 5. cleanup =="
 docker rm -f $C >/dev/null; rm -rf /tmp/c1verify $J
-echo "   containerul de verificare și copia bazei au fost șterse"
+echo "   the verification container and the database copy were deleted"

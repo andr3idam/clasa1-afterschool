@@ -51,7 +51,7 @@ module.exports = function (r, ctx) {
     res.json({ ok: true, payments: result.payments });
   });
 
-  // Resetează luna: șterge tot ce ține de ea. Confirmarea = luna scrisă de mână (AAAA-LL).
+  // Reset the month: delete everything tied to it. Confirmation = the month typed by hand (YYYY-MM).
   r.post('/api/reseteaza-luna', ctx.requireTeacher, (req, res) => {
     const month = req.body && req.body.month;
     if (!h.isMonth(month)) return res.status(400).json({ ok: false, error: 'lună invalidă' });
@@ -59,24 +59,24 @@ module.exports = function (r, ctx) {
       return res.status(400).json({ ok: false, error: `scrie ${month} ca să confirmi` });
     }
     const result = d.resetMonth(db, month, req.user.id);
-    console.log(`[clasa1] luna ${month} resetată de ${req.user.username}:`, JSON.stringify(result.deleted), result.backupFile || '');
+    console.log(`[clasa1] month ${month} reset by ${req.user.username}:`, JSON.stringify(result.deleted), result.backupFile || '');
     res.json({ ok: true, ...result });
   });
 
-  // compat: /api/plati listă rapidă pentru ecranul de plăți
+  // compat: /api/plati quick list for the payments screen
   r.get('/api/stare-luna', ctx.requireTeacher, (req, res) => {
     const month = h.isMonth(req.query.luna) ? req.query.luna : h.currentMonth(ctx.clock());
     res.json({ ok: true, state: d.monthState(db, config, month, ctx.clock()) });
   });
 
-  // evidența zilelor lipsă, utilă înainte de închidere
+  // record of the missing days, useful before closing
   r.get('/api/zile-nenotate', ctx.requireTeacher, (req, res) => {
     const month = h.isMonth(req.query.luna) ? req.query.luna : h.currentMonth(ctx.clock());
     const { unrecorded } = d.daysForCalculation(db, month, ctx.clock());
     res.json({ ok: true, month, unrecorded });
   });
 
-  // folosit doar ca verificare rapidă a stării de închidere
+  // used only as a quick check of the closed state
   r.get('/api/luna-inchisa', ctx.requireTeacher, (req, res) => {
     const month = h.isMonth(req.query.luna) ? req.query.luna : h.currentMonth(ctx.clock());
     res.json({ ok: true, month, closed: isMonthClosed(db, month + '-01') });

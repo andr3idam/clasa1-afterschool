@@ -1,8 +1,8 @@
 'use strict';
 /**
- * Raport de stare (doar citire), util pentru verificări după deploy.
- * Rulare: docker exec -e NODE_PATH=/app/node_modules -w /app clasa1 node /tmp/stare.js
- * Opțional: -e LUNA=2026-11 pentru detalii pe o lună.
+ * Status report (read-only), useful for checks after a deploy.
+ * Rulare: docker exec -e NODE_PATH=/app/node_modules -w /app clasa1 node /tmp/status.js
+ * Optional: -e LUNA=2026-11 for details on one month.
  */
 const { openDb } = require('/app/src/db');
 const d = require('/app/src/data');
@@ -11,7 +11,7 @@ const { loadConfig } = require('/app/src/config');
 const db = openDb(process.env.DB_PATH || '/app/data/clasa1.db');
 const cfg = loadConfig(process.env.CONFIG_PATH || '/app/config/config.json');
 
-const month = process.env.MONTH || null;
+const month = process.env.LUNA || null;
 const output = {
   children: db.prepare('SELECT COUNT(*) AS c FROM children').get().c,
   active_children: d.listChildren(db).length,
@@ -34,9 +34,9 @@ if (month) {
     closed: monthInfo.closed,
     school_days: calc.included.length,
     unrecorded_days: calc.unrecorded.length,
-    free_days: calc.free.map((z) => z.description || (z.weekend ? 'weekend' : 'liberă')),
+    free_days: calc.free.map((z) => z.description || (z.weekend ? 'weekend' : 'day off')),
     totals: monthInfo.totals,
-    per_child: monthInfo.rows.map((r) => `${r.name}: ${r.daysPresent} zile, ${r.portions} porții, ${r.total} lei`),
+    per_child: monthInfo.rows.map((r) => `${r.name}: ${r.daysPresent} days, ${r.portions} portions, ${r.total} lei`),
   };
 }
 

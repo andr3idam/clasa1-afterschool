@@ -1,21 +1,21 @@
 'use strict';
 /**
- * Creează un cont de administrator (rol `invatatoare` = aceleași drepturi ca învățătoarea).
- * Idempotent: dacă numele de utilizator există, nu schimbă nimic și spune asta.
- * Parola e temporară: aplicația cere schimbarea ei la prima intrare.
+ * Creates an administrator account (role `teacher` = same rights as the teacher).
+ * Idempotent: if the username exists, changes nothing and says so.
+ * The password is temporary: the app asks for it to be changed at first sign-in.
  *
- * Rulare în container:
- *   docker exec -i clasa1 sh -c 'cat > /tmp/adauga-admin.js' < scripts/adauga-admin.js
+ * Run in the container:
+ *   docker exec -i clasa1 sh -c 'cat > /tmp/add-admin.js' < scripts/add-admin.js
  *   docker exec -e NODE_PATH=/app/node_modules -e UTILIZATOR=andrei -e NUME=Andrei \
- *     clasa1 node /tmp/adauga-admin.js
+ *     clasa1 node /tmp/add-admin.js
  */
 const { openDb } = require('/app/src/db');
 const auth = require('/app/src/auth');
 
-const username = String(process.env.USERNAME || '').trim();
-const name = String(process.env.NAME || username).trim();
+const username = String(process.env.UTILIZATOR || '').trim();
+const name = String(process.env.NUME || username).trim();
 if (!/^[a-zA-Z0-9._-]{3,20}$/.test(username)) {
-  console.error('UTILIZATOR lipsă sau invalid (3–20 caractere: litere, cifre, . _ -).');
+  console.error('UTILIZATOR missing or invalid (3–20 characters: letters, digits, . _ -).');
   process.exit(1);
 }
 

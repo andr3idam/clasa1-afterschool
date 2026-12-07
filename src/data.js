@@ -11,7 +11,7 @@ function listChildren(db, { onlyActive = true } = {}) {
   return db.prepare(sql).all();
 }
 
-/** Ziua: scoala (ține program?) + meniu + descrierea din calendar, dacă există. */
+/** The day: school (is there a program?) + menu + the calendar description, if any. */
 function dayInfo(db, date) {
   const z = db.prepare('SELECT * FROM days WHERE date = ?').get(date);
   const fromCalendar = cal.nonworkingDays(cal.schoolYearFor(date) || '') ;
@@ -29,8 +29,8 @@ function dayInfo(db, date) {
 }
 
 /**
- * Ține clasa program în ziua respectivă?
- * Ordinea: notarea învățătoarei → calendarul școlar → weekend → luni–vineri.
+ * Does the class run a program on that day?
+ * Order: the teacher's entry → school calendar → weekend → Monday–Friday.
  */
 function defaultSchoolFor(db, date) {
   const z = db.prepare('SELECT school FROM days WHERE date = ?').get(date);
@@ -60,7 +60,7 @@ function writeDay(db, childId, date, { present, meal_order }) {
 }
 
 /**
- * Scrie ziua. `sursa` = 'manual' implicit (decizia învățătoarei); 'calendar' doar la import.
+ * Writes the day. `source` = 'manual' by default (the teacher's decision); 'calendar' only on import.
  */
 function setDay(db, date, { school, source, description, menu } = {}, userId) {
   const info = dayInfo(db, date);
@@ -95,9 +95,9 @@ function setMenu(db, date, menu, userId) {
 }
 
 /**
- * Importă calendarul școlar: adaugă zilele fără cursuri care nu au nicio notare și
- * reîmprospătează descrierile pentru cele venite din calendar. Nu atinge niciodată
- * o zi pe care învățătoarea a notat-o manual — acelea se raportează ca „sărite".
+ * Imports the school calendar: adds the days without classes that have no entry and
+ * refreshes the descriptions of those that came from the calendar. Never touches
+ * a day the teacher recorded manually; those are reported as "skipped".
  */
 function applyCalendar(db, now = new Date()) {
   const year = cal.schoolYearFor(h.todayISO(now)) || '2026-2027';
@@ -127,7 +127,7 @@ function applyCalendar(db, now = new Date()) {
   return report;
 }
 
-/** Calendarul anului școlar + starea fiecărei zile în aplicație (pentru ecranul Setări). */
+/** The school-year calendar + the state of each day in the app (for the Settings screen). */
 function calendarWithState(db, schoolYear) {
   const list = cal.calendarList(schoolYear);
   const read = db.prepare('SELECT * FROM days WHERE date = ?');
@@ -144,14 +144,14 @@ function calendarWithState(db, schoolYear) {
   };
 }
 
-/** Zilele lunii care intră în calcul + cele cu program dar fără nicio notare. */
+/** The days of the month that count toward the calculation + those with a program but no entry. */
 function daysForCalculation(db, month, now = new Date()) {
   const today = h.todayISO(now);
   const isCurrent = month === today.slice(0, 7);
   const recorded = new Map(db.prepare('SELECT * FROM days').all().map((z) => [z.date, z]));
-  // O zi e „notată" dacă i s-a scris ceva despre zi (școală/meniu, rând în `zile`) SAU dacă s-a
-  // marcat măcar un copil în ea (`prezenta`). Altfel avertismentul de dinaintea închiderii minte:
-  // învățătoarea marchează prezența din Azi/Oameni fără să atingă niciodată rândul `zile`.
+  // A day is "recorded" if something was written about the day (school/menu, a row in `days`) OR if at
+  // least one child was marked in it (`attendance`). Otherwise the warning before closing lies:
+  // the teacher marks attendance from Today/People without ever touching the `days` row.
   const withAttendance = new Set(db.prepare('SELECT DISTINCT date FROM attendance').all().map((r) => r.date));
   const included = [];
   const unrecorded = [];
@@ -171,7 +171,7 @@ function daysForCalculation(db, month, now = new Date()) {
   return { included, unrecorded, free };
 }
 
-/** Zilele de program din luna curentă care urmează după azi (pentru confirmarea închiderii). */
+/** The program days of the current month that come after today (for the closing confirmation). */
 function remainingDays(db, month, now = new Date()) {
   const today = h.todayISO(now);
   if (month !== today.slice(0, 7)) return [];
@@ -189,8 +189,8 @@ function invoicePayments(db, invoiceId) {
 }
 
 /**
- * Starea unei luni: dacă e închisă, citește facturile înghețate;
- * altfel calculează în timp real din prezență.
+ * The state of a month: if closed, reads the frozen invoices;
+ * otherwise computes in real time from attendance.
  */
 function monthState(db, cfg, month, now = new Date()) {
   const l = db.prepare('SELECT * FROM months WHERE month = ?').get(month);
@@ -252,8 +252,8 @@ function monthState(db, cfg, month, now = new Date()) {
 }
 
 /**
- * Rândurile unei luni deschise: totalul se calculează în timp real din prezență, iar plățile
- * se citesc de pe factura provizorie a copilului (dacă există deja una).
+ * The rows of an open month: the total is computed in real time from attendance, and the payments
+ * are read from the child's provisional invoice (if one already exists).
  */
 function openMonthRows(db, cfg, month, now, included) {
   if (!included) included = daysForCalculation(db, month, now).included;
@@ -289,7 +289,7 @@ function openMonthRows(db, cfg, month, now, included) {
     };
   });
 
-  // un copil dezactivat după ce i s-a făcut factura nu dispare din listă
+  // a child deactivated after their invoice was made does not disappear from the list
   const active = new Set(children.map((c) => c.id));
   const others = db
     .prepare('SELECT f.*, c.name, c.active FROM invoices f JOIN children c ON c.id = f.child_id WHERE f.month = ?')
@@ -323,9 +323,9 @@ function openMonthRows(db, cfg, month, now, included) {
 }
 
 /**
- * Facturi provizorii pentru o lună deschisă: se creează/actualizează din prezența de până acum,
- * ca părintele colector să poată marca banii primiți în timpul lunii, nu doar după închidere.
- * Nu se atinge nimic dacă luna e închisă și nu se șterge niciodată o plată.
+ * Provisional invoices for an open month: created/updated from the attendance so far,
+ * so the collector parent can mark money received during the month, not only after closing.
+ * Nothing is touched if the month is closed, and a payment is never deleted.
  */
 function ensureProvisionalInvoices(db, cfg, month, now = new Date()) {
   const l = db.prepare('SELECT closed FROM months WHERE month = ?').get(month);
@@ -374,11 +374,11 @@ function totals(rows) {
     t.teacherBalance = round2(t.teacherBalance + (r.teacherBalance || 0));
     t.mealBalance = round2(t.mealBalance + (r.mealBalance || 0));
   }
-  t.totalAfterschoolOnly = round2(t.teacherTotal - t.totalEnglish); // fără engleză, pentru coloana separată
+  t.totalAfterschoolOnly = round2(t.teacherTotal - t.totalEnglish); // without English, for the separate column
   return t;
 }
 
-/** Închide luna: generează/actualizează facturile și îngheață. */
+/** Closes the month: generates/updates the invoices and freezes them. */
 function closeMonth(db, cfg, month, userId, now = new Date()) {
   const state = monthState(db, cfg, month, now);
   if (state.closed) return { already: true, state };
@@ -416,8 +416,8 @@ function closeMonth(db, cfg, month, userId, now = new Date()) {
 }
 
 /**
- * Redeschide luna, și cu plăți: facturile NU se șterg (plățile sunt legate de ele), ci redevin
- * provizorii și se recalculează din prezență; „Închide luna" le îngheață din nou cu aceleași id-uri.
+ * Reopens the month, even with payments: invoices are NOT deleted (payments are linked to them); they become
+ * provisional again and are recalculated from attendance; "Close month" freezes them again with the same ids.
  */
 function reopenMonth(db, month) {
   const l = db.prepare('SELECT closed FROM months WHERE month = ?').get(month);
@@ -436,9 +436,9 @@ function reopenMonth(db, month) {
 }
 
 /**
- * Șterge tot ce ține de o lună: plăți, facturi, starea de închidere, prezența și notițele zilelor
- * (meniu, „zi liberă", deblocări). Rămân: zilele din calendarul școlar, copiii, conturile, alte luni.
- * Înainte de ștergere scrie o copie JSON în `<dir bază>/backups/` (nu și pentru baza în memorie).
+ * Deletes everything tied to a month: payments, invoices, the closed state, attendance and the day notes
+ * (menu, "day off", unlocks). What stays: school calendar days, children, accounts, other months.
+ * Before deleting, writes a JSON copy in `<base dir>/backups/` (not for the in-memory database).
  */
 function resetMonth(db, month, userId) {
   const pattern = month + '-%';

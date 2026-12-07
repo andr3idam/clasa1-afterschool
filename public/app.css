@@ -1,14 +1,14 @@
-/* Tema „Albinuțe": miere + chihlimbar + cărbune, faguri hexagonali discreți. */
+/* "Albinuțe" (little bees) theme: honey + amber + charcoal, subtle hexagonal honeycomb. */
 :root {
-  --bg: #fffaf0;            /* ceară de albine, foarte deschis */
+  --bg: #fffaf0;            /* beeswax, very light */
   --card: #ffffff;
-  --text: #2b2118;          /* maro-cărbune (dunga albinei) */
+  --text: #2b2118;          /* charcoal brown (the bee's stripe) */
   --muted: #74685a;
   --line: #f0e4c8;
-  --miere: #f6b500;         /* fundal butoane principale (text închis pe el) */
+  --miere: #f6b500;         /* main buttons background (dark text on it) */
   --miere-inchis: #d99a00;
   --miere-bg: #fff3cc;
-  --accent: #9a5a00;        /* linkuri, contur focus: chihlimbar închis, contrast bun pe alb */
+  --accent: #9a5a00;        /* links, focus outline: dark amber, good contrast on white */
   --pe-miere: #2b2118;
   --verde: #3f7a14;
   --verde-bg: #e9f5dc;
@@ -17,7 +17,7 @@
   --galben-bg: #fff3cc;
   --portocaliu: #8a5300;
   --portocaliu-bg: #fff0d6;
-  --masa: #1f5f8f;          /* masa se deosebește clar de miere și de verdele prezenței */
+  --masa: #1f5f8f;          /* meals clearly differ from honey and from the attendance green */
   --masa-bg: #e3f0fb;
   --raza: 14px;
   --font-titlu: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI Rounded", system-ui, sans-serif;
@@ -74,7 +74,7 @@ h1, h2 { margin: 0 0 .4rem; line-height: 1.2; }
 .ecran { max-width: 760px; margin: 0 auto; padding: 0 .7rem 6rem; }
 .ecran.ingust { max-width: 420px; padding-top: .6rem; }
 
-/* ---------- navigație ---------- */
+/* ---------- navigation ---------- */
 .nav {
   position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; gap: .5rem;
@@ -93,7 +93,7 @@ h1, h2 { margin: 0 0 .4rem; line-height: 1.2; }
   background: none; border: 1px solid var(--line); color: var(--muted);
   border-radius: 9px; padding: .45rem .7rem; font-size: .85rem;
 }
-/* un singur buton în dreapta sus: numele celui logat; „Ieși" apare abia după o atingere */
+/* a single button at the top right: the name of whoever is logged in; "Ieși" appears only after a tap */
 .nav .iesire button.cine {
   display: inline-flex; align-items: center; gap: .3rem;
   background: var(--bg); color: var(--muted); border: 1px solid var(--line);
@@ -159,7 +159,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .banner.galben { background: var(--galben-bg); color: var(--portocaliu); border-color: transparent; }
 .banner.ascuns { display: none; }
 
-/* ---------- cardul de pe Plăți: stare dintr-o privire + rânduri aliniate ---------- */
+/* ---------- the Payments card: state at a glance + aligned rows ---------- */
 .plata { position: relative; padding: .7rem .8rem .55rem 1rem; overflow: hidden; }
 .plata::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--line); }
 .plata.stare-datorie::before { background: var(--miere); }
@@ -174,7 +174,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .pastila.ok { background: var(--verde-bg); color: var(--verde); }
 .pastila.gol { background: var(--bg); color: var(--muted); }
 
-/* rândurile: etichetă | sumă | acțiune — aceleași coloane pe toate cardurile */
+/* rows: label | amount | action: the same columns on all cards */
 .pr { display: grid; grid-template-columns: 1fr auto 104px; align-items: center; gap: .6rem; padding: .45rem 0; }
 .pr + .pr { border-top: 1px solid var(--line); }
 .pr.buzunar { margin: 0; padding: .45rem 0; background: none; border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; }
@@ -195,18 +195,18 @@ details.istoric { margin-top: .3rem; border-top: 1px dashed var(--line); padding
 details.istoric summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: 600; list-style-position: inside; }
 details.istoric ul { list-style: none; margin: 0; padding: 0; }
 details.istoric li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .2rem 0; }
-/* rezumatul de jos */
+/* the summary at the bottom */
 .incasare-suma { display: flex; flex-direction: column; line-height: 1.15; }
 .incasare-suma span { font-size: .8rem; color: var(--muted); font-weight: 600; }
 .incasare-suma strong { font-size: 1.5rem; }
 .incasare-suma.ok span, .incasare-suma.ok strong { color: var(--verde); }
 .linie-masa { margin-top: .5rem; padding-top: .45rem; border-top: 1px dashed var(--line); }
 
-/* totalul general: vizibil, dar secundar (banii învățătoarei sunt coloana Învățătoare) */
+/* the grand total: visible but secondary (the teacher's money is the Învățătoare column) */
 .tabel .col-total { color: var(--muted); font-weight: 500; }
 .totaluri .secundar strong { color: var(--muted); font-weight: 600; }
 
-/* ---------- starea salvării pe „Azi" ---------- */
+/* ---------- the save state on "Azi" ---------- */
 .stare-salvare { font-weight: 700; white-space: nowrap; }
 .stare-salvare[data-stare="salvat"] { color: var(--verde); }
 .stare-salvare[data-stare="se-salveaza"] { color: var(--muted); }
@@ -234,7 +234,7 @@ details.istoric li { display: flex; justify-content: space-between; align-items:
 .tap.masa.are { background: var(--masa-bg); color: var(--masa); border: 1px solid transparent; font-weight: 700; }
 .tap:disabled { opacity: .35; }
 
-/* ---------- bara lipită ---------- */
+/* ---------- the sticky bar ---------- */
 .baralipita {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
   background: color-mix(in srgb, var(--card) 94%, transparent);
@@ -246,7 +246,7 @@ details.istoric li { display: flex; justify-content: space-between; align-items:
 .rand-butoane { display: flex; gap: .35rem; }
 .rand-butoane form { flex: 1; }
 .rand-butoane .btn { width: 100%; font-size: .82rem; padding: 0 .4rem; }
-/* bara de jos pe un rând: 5 butoane compacte, eticheta pe două rânduri */
+/* the bottom bar on one row: 5 compact buttons, label on two lines */
 .bara-5 { gap: .3rem; }
 .bara-5 .btn.compact {
   flex-direction: column; gap: 0; min-height: 52px; padding: .25rem .15rem;
@@ -295,7 +295,7 @@ details.istoric li { display: flex; justify-content: space-between; align-items:
 .calendar-lista li.modificata { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .actiune-banner { margin-top: .4rem; }
 
-/* ---------- dialog pentru sumă (înlocuiește prompt() alb al browserului) ---------- */
+/* ---------- amount dialog (replaces the browser's plain prompt()) ---------- */
 dialog.dialog-suma {
   width: min(92vw, 380px); border: 1px solid var(--line); border-radius: 16px;
   background: var(--card); color: var(--text); padding: 1rem 1.1rem;
@@ -308,8 +308,8 @@ dialog.dialog-suma input {
   font-size: 1rem; width: 100%; margin-top: .3rem; padding: .6rem .7rem;
 }
 dialog.dialog-suma input.suma-mare { font-size: 1.5rem; text-align: right; font-weight: 700; padding: .7rem .8rem; }
-/* `[hidden]` trebuie să bată regulile de display de mai sus (altfel câmpul de scris
-   și mesajul de eroare apar degeaba în dialog) */
+/* `[hidden]` must beat the display rules above (otherwise the input field
+   and the error message show up needlessly in the dialog) */
 dialog.dialog-suma [hidden] { display: none !important; }
 .dialog-butoane { display: flex; gap: .5rem; margin-top: .9rem; }
 .dialog-butoane .btn { flex: 1; }
@@ -344,7 +344,7 @@ dialog.dialog-suma [hidden] { display: none !important; }
 .actiuni { display: flex; gap: .5rem; margin: 1rem 0; flex-wrap: wrap; }
 .actiuni .btn { flex: 1; }
 
-/* ---------- plăți ---------- */
+/* ---------- payments ---------- */
 .lista-plati { display: flex; flex-direction: column; gap: .45rem; }
 .plata { background: var(--card); border: 1px solid var(--line); border-radius: var(--raza); padding: .65rem .8rem; }
 .plata-sus { display: flex; justify-content: space-between; align-items: baseline; }
@@ -354,7 +354,7 @@ dialog.dialog-suma [hidden] { display: none !important; }
 .istoric { margin: .4rem 0 0; padding-left: 1rem; font-size: .78rem; color: var(--muted); }
 .istoric li { margin: .1rem 0; }
 
-/* cele două „buzunare": afterschool (învățătoare) și masă (catering) */
+/* the two "pockets": afterschool (teacher) and meals (catering) */
 .buzunar {
   margin-top: .45rem; padding: .45rem .6rem; border-radius: 10px;
   background: var(--bg); border: 1px solid var(--line);
@@ -384,7 +384,7 @@ dialog.dialog-suma [hidden] { display: none !important; }
   background: var(--card); border: 1px solid var(--line); border-radius: var(--raza); padding: .6rem .8rem;
 }
 .oameni li.inactiv { opacity: .55; }
-/* „Șterge" — acțiune ireversibilă, o facem vizibil altfel decât un buton obișnuit */
+/* "Șterge" (Delete): irreversible action, made visibly different from an ordinary button */
 .btn.ghost.periculos { color: var(--rosu); }
 .oameni .nume { font-weight: 600; }
 .oameni .mic { grid-column: 1; }
@@ -392,7 +392,7 @@ dialog.dialog-suma [hidden] { display: none !important; }
 .eticheta-verde { font-size: .7rem; background: var(--verde-bg); color: var(--verde); padding: .1rem .4rem; border-radius: 6px; font-weight: 700; }
 .eticheta-gri { font-size: .7rem; background: var(--bg); color: var(--muted); padding: .1rem .4rem; border-radius: 6px; }
 
-/* ---------- părinte ---------- */
+/* ---------- parent ---------- */
 .copilhead { margin: .6rem 0 .8rem; }
 .copilhead h1 { font-size: 1.5rem; }
 .lunanav { display: flex; justify-content: space-between; align-items: center; font-size: .82rem; margin: .4rem 0; gap: .4rem; }
@@ -421,7 +421,7 @@ h1, h2, .marca, .data, .zititlu .data { font-family: var(--font-titlu); letter-s
 body { background: var(--bg) var(--fagure); background-attachment: fixed; }
 .card, .plata, .rind, .oameni li, .tabel, .calendar-lista li, .zi { box-shadow: 0 1px 0 rgba(120, 90, 20, .06); }
 
-/* navigație: ținte ≥44px, tab activ pe miere */
+/* navigation: targets >= 44px, active tab on honey */
 .nav { gap: .35rem; padding-left: .4rem; padding-right: .4rem; }
 .nav .stup {
   flex: none; display: grid; place-items: center; width: 40px; height: 40px;
@@ -435,7 +435,7 @@ body { background: var(--bg) var(--fagure); background-attachment: fixed; }
 .nav a.activ { background: var(--miere-bg); color: var(--text); box-shadow: inset 0 -3px 0 var(--miere); }
 .iesire button { min-height: 44px; padding: 0 .6rem; }
 
-/* marca „After School 1C Albinuțe": albină + text, fără imagine */
+/* the "After School 1C Albinuțe" brand: bee + text, no image */
 .intrare-titlu { text-align: center; }
 .marca-bloc { display: flex; flex-direction: column; align-items: center; gap: .35rem; margin: 1.6rem 0 1.1rem; text-align: center; }
 .marca-albina { width: 76px; height: 76px; filter: drop-shadow(0 4px 10px rgba(246, 181, 0, .35)); }
@@ -453,7 +453,7 @@ body { background: var(--bg) var(--fagure); background-attachment: fixed; }
 .marca-clasa {
   display: inline-grid; place-items: center; min-width: 2.4em; height: 1.75em; padding: 0 .35em;
   background: var(--pe-miere); color: var(--miere); font-weight: 900; font-size: .95em;
-  clip-path: polygon(14% 0, 86% 0, 100% 50%, 86% 100%, 14% 100%, 0 50%);  /* hexagon de fagure */
+  clip-path: polygon(14% 0, 86% 0, 100% 50%, 86% 100%, 14% 100%, 0 50%);  /* honeycomb hexagon */
 }
 .marca-bloc.mic { margin: .8rem 0 .4rem; }
 .marca-bloc.mic .marca-albina { width: 52px; height: 52px; }
@@ -464,15 +464,15 @@ body { background: var(--bg) var(--fagure); background-attachment: fixed; }
   .marca-clasa { background: var(--miere); color: #1a1408; }
 }
 
-/* lista „Azi": nume pe două rânduri în loc de „Constantinescu …" */
+/* the "Azi" list: names on two lines instead of "Constantinescu …" */
 .rind .nume { white-space: normal; line-height: 1.2; overflow-wrap: anywhere; }
 .tap { min-width: 92px; }
 
-/* bara de jos pe miere */
+/* the bottom bar on honey */
 .baralipita { border-top: 2px solid var(--miere); }
 .contor span { color: var(--text); }
 
-/* Copii: acțiunile periculoase mici, cererile sus */
+/* Children: dangerous actions small, requests on top */
 .oameni li > .btn.ghost.mic {
   grid-column: 2; grid-row: 1 / span 2; min-height: 40px; font-size: .8rem;
   border-color: transparent; color: var(--muted); text-decoration: underline;
@@ -480,7 +480,7 @@ body { background: var(--bg) var(--fagure); background-attachment: fixed; }
 .cereri-sus { border: 2px solid var(--miere); background: var(--miere-bg); }
 .cereri-sus h2 { color: var(--portocaliu); }
 
-/* Plăți: filtru „de încasat" */
+/* Payments: "de încasat" filter */
 .filtre { display: flex; gap: .4rem; margin: .5rem 0 .7rem; }
 .filtre button {
   flex: 1; min-height: 44px; border-radius: 999px; border: 1px solid var(--line);
@@ -488,7 +488,7 @@ body { background: var(--bg) var(--fagure); background-attachment: fixed; }
 }
 .filtre button[aria-pressed="true"] { background: var(--miere); border-color: var(--miere-inchis); color: var(--pe-miere); }
 .plata.ascunsa { display: none; }
-/* buzunarul pe care rolul curent nu-l încasează: doar informativ, pe un rând */
+/* the pocket the current role does not collect: informational only, on one line */
 .buzunar.info {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .6rem;
   background: none; border-style: dashed; padding: .3rem .6rem; margin-top: .35rem;
@@ -496,10 +496,10 @@ body { background: var(--bg) var(--fagure); background-attachment: fixed; }
 .buzunar.info .buzunar-sus { flex: 1 1 auto; }
 .buzunar.info .buzunar-sus .suma { font-size: .9rem; font-weight: 600; color: var(--muted); }
 .buzunar.info .plata-jos { margin: 0; flex: 1 1 100%; }
-.buzunar.info .plata-jos span.mic + span.mic { display: none; } /* „se plătește prin transfer" — explicat o dată, sus */
+.buzunar.info .plata-jos span.mic + span.mic { display: none; } /* "se plătește prin transfer": explained once, at the top */
 .suma.achitat::after { content: " ✓"; }
 
-/* zona periculoasă de pe Facturi (resetarea lunii), închisă implicit */
+/* the danger zone on Invoices (month reset), closed by default */
 .zona-pericol { margin: 1.6rem 0 1rem; border: 1px dashed var(--rosu); border-radius: var(--raza); padding: .2rem .8rem; }
 .zona-pericol summary { min-height: 44px; display: flex; align-items: center; color: var(--rosu); font-weight: 700; cursor: pointer; }
 .zona-pericol .btn { width: 100%; margin: .3rem 0 .7rem; }
@@ -543,7 +543,7 @@ html[data-tema="clasic"] .tap.masa { border-style: solid; }
 html[data-tema="clasic"] .card, html[data-tema="clasic"] .plata, html[data-tema="clasic"] .rind,
 html[data-tema="clasic"] .oameni li, html[data-tema="clasic"] .tabel, html[data-tema="clasic"] .zi { box-shadow: none; }
 
-/* comutatorul de temă din subsol */
+/* the theme switcher in the footer */
 .comutator-tema { text-align: center; font-size: .82rem; color: var(--muted); margin: 1.5rem 0 7rem; }
 .comutator-tema a { display: inline-block; padding: .6rem .5rem; color: var(--muted); }
 .comutator-tema a.activ { color: var(--text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
@@ -560,18 +560,18 @@ html[data-tema="clasic"] .oameni li, html[data-tema="clasic"] .tabel, html[data-
   .nav .cine-nume { max-width: 5.2rem; }
   .nav .iesire button.cine { padding: .3rem .4rem; }
 }
-/* sub 360px nu mai încape și albinuța, o scoatem */
+/* under 360px the little bee no longer fits, remove it */
 @media (max-width: 359px) {
   .nav a.stup { display: none; }
 }
-/* sub 380px mai strângem puțin, ca „Copii" să nu ceară derulare */
+/* under 380px tighten a bit more, so "Copii" does not need scrolling */
 @media (max-width: 380px) {
   .nav a:not(.stup) { padding: .5rem .3rem; font-size: .84rem; }
   .nav .cine-nume { max-width: 4.4rem; }
 }
 
-/* Meniul de sub numele utilizatorului (dreapta sus): „Ieși din cont".
-   E `position: fixed` și mutat în <body>, ca să nu-l taie `overflow-x: auto` al navbar-ului. */
+/* The menu under the user's name (top right): "Ieși din cont".
+   It is `position: fixed` and moved into <body>, so the navbar's `overflow-x: auto` does not clip it. */
 .meniu-user {
   position: fixed; z-index: 60; min-width: 10rem; padding: .25rem;
   background: var(--card); border: 1px solid var(--line); border-radius: 12px;
@@ -588,9 +588,9 @@ html[data-tema="clasic"] .oameni li, html[data-tema="clasic"] .tabel, html[data-
   font-size: .92rem; padding: .6rem .7rem; border-radius: 8px;
 }
 .meniu-user a:hover, .meniu-user a:focus { background: var(--bg); }
-/* ieșirea stă sub o linie subțire, ca să nu fie atinsă din greșeală când vrei ajutorul */
+/* logout sits under a thin line, so it is not tapped by mistake when you want help */
 .meniu-user form { border-top: 1px solid var(--line); margin-top: .25rem; padding-top: .25rem; }
 
-/* lista de pași din „Cum se folosește" */
+/* the steps list in "Cum se folosește" */
 .lista-ajutor { margin: .3rem 0 0; padding-left: 1.1rem; font-size: .92rem; line-height: 1.5; }
 .lista-ajutor li { margin-bottom: .35rem; }

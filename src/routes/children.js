@@ -52,8 +52,8 @@ module.exports = function (r, ctx) {
       )
       .get(c.id);
 
-    // Fără plăți nu se pierde nimic financiar. Cu plăți, ștergerea ia cu ea istoricul:
-    // cerem numele copilului scris de mână, nu doar un „Da" din reflex.
+    // Without payments nothing financial is lost. With payments, deleting takes the history with it:
+    // we ask for the child's name typed by hand, not just a reflex "Yes".
     if (info.n > 0 && String(confirmation || '').trim() !== c.name.trim()) {
       const countLabel = info.n === 1 ? 'o plată' : `${info.n} plăți`;
       return res.status(400).json({
@@ -110,7 +110,7 @@ module.exports = function (r, ctx) {
     res.json({ ok: true, password, username: u.username });
   });
 
-  // Învățătoarea poate crea direct un cont de părinte, pe numele de familie al copilului.
+  // The teacher can directly create a parent account, under the child's family name.
   r.post('/api/utilizator/creaza', ctx.requireTeacher, async (req, res) => {
     const { childId } = req.body || {};
     const username = String((req.body && req.body.username) || '').trim();
@@ -151,7 +151,7 @@ module.exports = function (r, ctx) {
     if (!['active', 'disabled'].includes(state)) return res.status(400).json({ ok: false, error: 'stare invalidă' });
     const u = db.prepare('SELECT * FROM users WHERE id = ?').get(Number(id));
     if (!u) return res.status(404).json({ ok: false, error: 'cont inexistent' });
-    // dezactivarea scoate și sesiunile: o reactivare ulterioară cere o autentificare nouă
+    // deactivation also kills the sessions: a later reactivation requires a fresh sign-in
     db.prepare(
       'UPDATE users SET state = ?, session_version = session_version + (CASE WHEN ? = \'disabled\' THEN 1 ELSE 0 END) WHERE id = ?'
     ).run(state, state, u.id);
@@ -165,8 +165,8 @@ module.exports = function (r, ctx) {
     if (u.role === 'teacher') {
       return res.status(400).json({ ok: false, error: 'contul învățătoarei nu se poate șterge' });
     }
-    // Plățile rămân: `marcat_de_nume` a fost scris la fiecare plată, deci istoricul păstrează
-    // „cine a marcat" și după ce contul dispare. Ștergem doar legătura cu rândul de utilizator.
+    // Payments stay: `marked_by_name` was written on every payment, so the history keeps
+    // "who marked it" even after the account is gone. We only delete the link to the user row.
     db.transaction(() => {
       db.prepare('UPDATE payments SET marked_by = NULL WHERE marked_by = ?').run(u.id);
       db.prepare('DELETE FROM users WHERE id = ?').run(u.id);
@@ -174,7 +174,7 @@ module.exports = function (r, ctx) {
     res.json({ ok: true, deleted: u.username });
   });
 
-  // setări vizibile în aplicație (tarifele sunt fixe, din config)
+  // settings visible in the app (rates are fixed, from the config)
   r.get('/setari', ctx.requireTeacher, (req, res) => {
     const currentYear = require('../calendar').schoolYearFor(ctx.h.todayISO(ctx.clock())) || '2026-2027';
     res.render('setari', { title: 'Setări', config, calendar: d.calendarWithState(db, currentYear) });

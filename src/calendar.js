@@ -1,12 +1,12 @@
 'use strict';
 
 /**
- * Calendarul școlar — zile fără cursuri, pe an școlar.
+ * School calendar: days without classes, per school year.
  *
- * Sursa: structura anului școlar 2026-2027 (Ordinul M.E. nr. 3.194/2026) + pagina
- * județului Cluj (https://calendarscolar.ro/judet/cluj, Grupa A la vacanța intersemestrială).
- * Când se schimbă ceva în calendar, se corectează aici și aplicația reîmprospătează zilele
- * pe care nu le-a notat învățătoarea (vezi `aplicaCalendar` în src/data.js).
+ * Source: the 2026-2027 school year structure (Ministry of Education Order no. 3.194/2026) + the
+ * Cluj county page (https://calendarscolar.ro/judet/cluj, Group A for the mid-year break).
+ * When something changes in the calendar, fix it here and the app refreshes the days
+ * the teacher has not recorded herself (see `applyCalendar` in src/data.js).
  */
 
 const SCHOOL_YEARS = {
@@ -43,7 +43,7 @@ function addDays(out, from, to, name, type) {
   }
 }
 
-/** Map: 'YYYY-MM-DD' → { nume, tip } pentru toate zilele fără cursuri. */
+/** Map: 'YYYY-MM-DD' → { nume, tip } for all days without classes. */
 function nonworkingDays(schoolYear = '2026-2027') {
   const year = SCHOOL_YEARS[schoolYear];
   const out = new Map();
@@ -53,7 +53,7 @@ function nonworkingDays(schoolYear = '2026-2027') {
   return out;
 }
 
-/** Listă ordonată, pentru afișare: [{ de, pana, nume, tip, zile }]. */
+/** Ordered list, for display: [{ from, to, name, type, days }]. */
 function calendarList(schoolYear = '2026-2027') {
   const year = SCHOOL_YEARS[schoolYear];
   if (!year) return { schoolYear, county: '', source: '', items: [] };
@@ -75,7 +75,7 @@ function dayCount(from, to) {
   return Math.round((b - a) / 86400000) + 1;
 }
 
-/** Anul școlar căruia îi aparține o dată (1 septembrie → 31 august). */
+/** The school year a date belongs to (1 September → 31 August). */
 function schoolYearFor(date) {
   const [year, month] = date.split('-').map(Number);
   const start = month >= 9 ? year : year - 1;

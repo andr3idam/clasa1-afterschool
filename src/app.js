@@ -11,11 +11,11 @@ function parseCookies(header) {
   for (const part of header.split(';')) {
     const i = part.indexOf('=');
     if (i < 0) continue;
-    // Un cookie stricat („c1tema=%") nu trebuie să dea 500 pe fiecare cerere: îl ignorăm.
+    // A broken cookie ("c1tema=%") must not give a 500 on every request: ignore it.
     try {
       out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
     } catch {
-      /* valoare cu % invalidă: se sare peste cookie */
+      /* invalid % value: skip the cookie */
     }
   }
   return out;
@@ -41,8 +41,8 @@ async function seedTeacher(db, config) {
 }
 
 /**
- * Versiunea fișierelor statice = hash din CSS + JS. Intră în URL (`app.css?v=...`), ca telefoanele
- * să ia stilul nou imediat după un deploy (altfel țin app.css vechi în cache până la o oră).
+ * Static files version = hash of CSS + JS. It goes into the URL (`app.css?v=...`) so phones
+ * pick up the new style right after a deploy (otherwise they keep the old app.css cached for up to an hour).
  */
 let _version = null;
 function staticVersion({ fresh = false } = {}) {
@@ -52,7 +52,7 @@ function staticVersion({ fresh = false } = {}) {
   const pub = path.join(__dirname, '..', 'public');
   const hash = crypto.createHash('sha256');
   for (const f of ['app.css', 'app.js', 'azi.js', 'coada.js']) {
-    try { hash.update(fs.readFileSync(path.join(pub, f))); } catch { /* lipsește */ }
+    try { hash.update(fs.readFileSync(path.join(pub, f))); } catch { /* missing */ }
   }
   _version = hash.digest('hex').slice(0, 10);
   return _version;
@@ -62,13 +62,13 @@ const THEMES = ['albinute', 'clasic'];
 
 const BRAND = { title: 'After School', classroom: '1C', name: 'Albinuțe' };
 
-/** Valoarea de dezvoltare care a stat ani de zile în repo: dacă ajunge în producție, oricine a citit codul își fabrică sesiune. */
+/** The development value that sat in the repo for years: if it reaches production, anyone who has read the code can forge a session. */
 const REJECTED_PLACEHOLDER = 'dev-secret-schimba-ma';
 
 /**
- * Sesiunea e semnată cu SESSION_SECRET. Un secret lipsă sau cunoscut = cont de învățătoare
- * fabricabil de oricine: cookie-ul e `id.versiune.expirare.semnătură`, fără nicio altă cheie.
- * De aceea: fără secret nu pornim deloc, iar în producție cerem minim 32 de caractere.
+ * The session is signed with SESSION_SECRET. A missing or known secret means a teacher account
+ * anyone can forge: the cookie is `id.version.expiry.signature`, with no other key.
+ * Hence: without a secret we do not start at all, and in production we require at least 32 characters.
  */
 function checkSessionSecret(secret) {
   const s = String(secret === undefined || secret === null ? '' : secret);
@@ -114,8 +114,8 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
     if (req.user.role !== 'parent') return res.status(403).send('Acces interzis');
     next();
   };
-  // Sesiune glisantă: 30 de zile de la ULTIMA folosire. Cookie-ul se rescrie cel mult o dată pe
-  // oră (rotunjirea la oră face tokenul identic pentru toate cererile din același interval).
+  // Sliding session: 30 days from the LAST use. The cookie is rewritten at most once per
+  // hour (rounding to the hour makes the token identical for all requests in the same interval).
   const HOUR = 3600 * 1000;
   const now = () => clock().getTime();
   const sessionDuration = () => Math.round(Number(config.sessionDays || 30) * 24 * 3600 * 1000);
@@ -136,7 +136,7 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
 
   r.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '1h' }));
 
-  // sesiune + context pentru șabloane
+  // session + template context
   r.use((req, res, next) => {
     const cookies = parseCookies(req.headers.cookie);
     const token = cookies.c1sid || '';
@@ -145,19 +145,19 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
     let currentToken = token;
     if (t) {
       const u = db.prepare('SELECT * FROM users WHERE id = ?').get(t.userId);
-      // sesiune_ver crește la schimbarea/resetarea parolei și la dezactivare → sesiunile vechi cad
+      // session_version is incremented on password change/reset and on deactivation → old sessions die
       if (u && u.state === 'active' && t.version === (u.session_version || 0)) req.user = u;
     }
-    // Reînnoire glisantă: dacă din sesiune au trecut mai mult de o oră, o rescriem cu 30 de zile noi.
-    // `req.cookieToken` rămâne cel primit, pentru CSRF-ul acestei cereri; pagina primește CSRF-ul nou.
+    // Sliding renewal: if more than an hour has passed since the session was written, rewrite it with 30 fresh days.
+    // `req.cookieToken` stays the one received, for this request's CSRF; the page gets the new CSRF.
     if (req.user && t && t.exp - now() < sessionDuration() - HOUR) {
       currentToken = ctx.authenticate(res, req.user);
     }
     req.csrf = req.user ? auth.csrfFor(sessionSecret, currentToken) : '';
     res.locals.bp = bp;
     res.locals.user = req.user || null;
-    // Ce scrie în butonul din dreapta sus: la învățătoare, numele de utilizator („invatatoare");
-    // la părinți, primul cuvânt din nume („Popescu") — nu „popescu".
+    // What the top-right button shows: for the teacher, the username ("invatatoare");
+    // for parents, the first word of the name ("Popescu"), not "popescu".
     res.locals.userLabel = req.user
       ? req.user.role === 'teacher'
         ? req.user.username
@@ -175,13 +175,13 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
     next();
   });
 
-  // CSRF pe orice POST autentificat (login/înregistrare sunt exceptate: nu au încă sesiune)
+  // CSRF on every authenticated POST (login/registration are exempt: no session yet)
   r.use((req, res, next) => {
     if (req.method === 'GET' || req.method === 'HEAD') return next();
     if (req.path === '/login' || req.path === '/inregistrare') return next();
     const sent = (req.body && req.body._csrf) || req.get('x-csrf-token');
     if (req.user && auth.csrfValid(sessionSecret, req.cookieToken, sent)) return next();
-    // API-ul (fetch din app.js) primește JSON; formularele clasice (fără JS) primesc o pagină
+    // The API (fetch from app.js) gets JSON; classic forms (no JS) get a page
     if (req.path.startsWith('/api/') || req.is('json') || req.get('x-csrf-token')) {
       return res.status(403).json({ ok: false, error: 'csrf' });
     }
@@ -196,7 +196,7 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
       );
   });
 
-  // parolă temporară: nimic altceva până nu o schimbă
+  // temporary password: nothing else until it is changed
   r.use((req, res, next) => {
     if (!req.user || !req.user.temporary_password) return next();
     if (req.path === '/schimba-parola' || req.path === '/logout' || req.path === '/healthz') return next();
@@ -204,10 +204,10 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
     return res.status(403).json({ ok: false, error: 'schimba-parola' });
   });
 
-  /** Luna poate avea facturi (provizorii, închidere, plăți): între primaLuna din config și luna curentă. */
+  /** The month can have invoices (provisional, closing, payments): between `firstMonth` from the config and the current month. */
   ctx.billableMonth = (month) => h.isMonth(month) && month >= config.firstMonth && month <= h.currentMonth(clock());
 
-  // tema e doar cosmetică: GET care pune un cookie și se întoarce (doar în aplicație, fără open redirect)
+  // the theme is cosmetic only: a GET that sets a cookie and redirects back (inside the app only, no open redirect)
   r.get('/tema/:nume', (req, res) => {
     if (!THEMES.includes(req.params.nume)) return res.status(404).send('Temă necunoscută.');
     res.cookie('c1tema', req.params.nume, { maxAge: 365 * 24 * 3600 * 1000, sameSite: 'lax', path: '/', httpOnly: true });

@@ -1,4 +1,4 @@
-/* Utilități comune. Fără dependințe, fără build. */
+/* Common utilities. No dependencies, no build. */
 window.c1 = (function () {
   const body = document.body;
   const bp = body.dataset.bp || '';
@@ -26,7 +26,7 @@ window.c1 = (function () {
     timer = setTimeout(function () { el.classList.add('ascuns'); }, 6000);
   }
 
-  /** „1.234,5" / „1234,50" / „1234.5" → 1234.5 ; orice altceva → NaN */
+  /** „1.234,5" / „1234,50" / „1234.5" → 1234.5 ; anything else → NaN */
   function amountFromText(txt) {
     const clean = String(txt || '')
       .replace(/\s|lei/gi, '')
@@ -41,11 +41,11 @@ window.c1 = (function () {
   }
 
   /**
-   * Dialog de sumă construit de aplicație: temă proprie, tastatură numerică, validare inline.
+   * Amount dialog built by the app: own theme, numeric keyboard, inline validation.
    *
-   * ATENȚIE: promisiunea se rezolvă exclusiv din propriii handleri (butoane, Esc). NU ne bazăm
-   * pe evenimentul `close` al <dialog>: unele build-uri (Chromium fără interfață, WebView) nu îl
-   * emit deloc la `close()` chemat din cod — dialogul se închide și suma se pierde în tăcere.
+   * WARNING: the promise is resolved exclusively from our own handlers (buttons, Esc). We do NOT rely
+   * on the `close` event of <dialog>: some builds (headless Chromium, WebView) do not
+   * emit it at all for a `close()` called from code; the dialog closes and the amount is silently lost.
    */
   function amountDialog(options) {
     const o = options || {};
@@ -103,7 +103,7 @@ window.c1 = (function () {
         try {
           dlg.close();
         } catch (e) {
-          /* dialogul poate fi deja închis */
+          /* the dialog may already be closed */
         }
         resolve(value);
       }
@@ -137,7 +137,7 @@ window.c1 = (function () {
       dlg.querySelector('.dlg-anuleaza').onclick = function () {
         finish(null);
       };
-      // Esc închide dialogul fără să treacă prin butoane: prindem și cazul acesta
+      // Esc closes the dialog without going through the buttons: we handle that case too
       dlg.oncancel = function (ev) {
         if (ev && ev.preventDefault) ev.preventDefault();
         finish(null);
@@ -166,19 +166,19 @@ window.c1 = (function () {
     });
   }
 
-  /** Cere o sumă: întoarce numărul, sau null dacă s-a anulat. */
+  /** Asks for an amount: returns the number, or null if cancelled. */
   function askAmount(opts) {
     return amountDialog(Object.assign({}, opts, { id: 'dlg-suma', reason: false }));
   }
 
-  /** Corecție de plată: sumă + motiv obligatoriu. Întoarce { suma, motiv }, sau null. */
+  /** Payment correction: amount + mandatory reason. Returns { amount, reason }, or null. */
   function askCorrection(opts) {
     return amountDialog(Object.assign({}, opts, { id: 'dlg-corectie', reason: true }));
   }
 
   /**
-   * Confirmare în stilul aplicației (nu `confirm()` alb al browserului).
-   * Întoarce true/false.
+   * Confirmation in the app's style (not the browser's plain `confirm()`).
+   * Returns true/false.
    */
   function askConfirmation(opts) {
     const o = opts || {};
@@ -206,7 +206,7 @@ window.c1 = (function () {
       dlg.querySelector('.dlg-detaliu').textContent = o.detail || '';
       dlg.querySelector('.dlg-da').textContent = o.buttonLabel || 'Da';
       dlg.querySelector('.dlg-da').className = 'btn dlg-da' + (o.dangerous ? ' rosu' : '');
-      // confirmare scrisă (pentru ștergeri): butonul se activează doar când textul e exact `o.scrie`
+      // typed confirmation (for deletions): the button is enabled only when the text is exactly `o.write`
       const field = dlg.querySelector('.dlg-scrie');
       const label = dlg.querySelector('.dlg-scrie-l');
       const yes = dlg.querySelector('.dlg-da');
@@ -214,7 +214,7 @@ window.c1 = (function () {
       field.value = '';
       field.oninput = null;
       yes.disabled = false;
-      // numele se scrie cu tastatură normală; AAAA-LL (luna) cu tastatură numerică
+      // names are typed on a normal keyboard; YYYY-MM (the month) on a numeric keyboard
       field.setAttribute('inputmode', o.inputType === 'text' ? 'text' : 'numeric');
       field.setAttribute('autocapitalize', o.inputType === 'text' ? 'words' : 'none');
       if (o.write) {
@@ -225,7 +225,7 @@ window.c1 = (function () {
       function finish(v) {
         if (done) return;
         done = true;
-        try { dlg.close(); } catch (e) { /* deja închis */ }
+        try { dlg.close(); } catch (e) { /* already closed */ }
         resolve(v);
       }
       dlg.querySelector('.dlg-da').onclick = function () {
@@ -240,8 +240,8 @@ window.c1 = (function () {
   }
 
   /**
-   * Arată ceva ce trebuie notat (ex. utilizator + parolă temporară) în câmpuri selectabile —
-   * un `alert()` nu se poate copia pe telefon.
+   * Shows something that must be written down (e.g. username + temporary password) in selectable fields:
+   * an `alert()` cannot be copied on a phone.
    */
   function showResult(opts) {
     const o = opts || {};
@@ -279,7 +279,7 @@ window.c1 = (function () {
       function finish() {
         if (done) return;
         done = true;
-        try { dlg.close(); } catch (e) { /* deja închis */ }
+        try { dlg.close(); } catch (e) { /* already closed */ }
         resolve(true);
       }
       dlg.querySelector('.dlg-ok').onclick = finish;
@@ -296,7 +296,7 @@ window.c1 = (function () {
   return { bp, csrf, post, banner, askAmount, askCorrection, askConfirmation, showResult, amountFromText, lei };
 })();
 
-/* Filtrul „De încasat / Toți" de pe Plăți și Raportul clasei. Fără JS se văd toți. */
+/* The "De încasat / Toți" filter on Payments and the Class report. Without JS everyone is shown. */
 (function () {
   const group = document.querySelector('.filtre');
   if (!group) return;
@@ -307,17 +307,17 @@ window.c1 = (function () {
     document.querySelectorAll('.plata[data-de-incasat]').forEach(function (el) {
       el.classList.toggle('ascunsa', f === 'rest' && el.dataset.deIncasat !== '1');
     });
-    try { sessionStorage.setItem(key, f); } catch (e) { /* mod privat */ }
+    try { sessionStorage.setItem(key, f); } catch (e) { /* private mode */ }
   }
   buttons.forEach(function (b) { b.addEventListener('click', function () { apply(b.dataset.filtru); }); });
   let initial = 'rest';
-  try { initial = sessionStorage.getItem(key) || 'rest'; } catch (e) { /* mod privat */ }
+  try { initial = sessionStorage.getItem(key) || 'rest'; } catch (e) { /* private mode */ }
   if (!document.querySelector('.plata[data-de-incasat="1"]')) initial = 'toti';
   apply(initial);
 })();
 
-/* „Copiază pentru WhatsApp": ia rezumatul lunii de la server și îl dă mai departe.
-   Pe telefon se deschide foaia de partajare (WhatsApp e acolo); pe desktop se copiază în clipboard. */
+/* "Copiază pentru WhatsApp": fetches the month summary from the server and passes it on.
+   On a phone the share sheet opens (WhatsApp is there); on desktop it is copied to the clipboard. */
 (function () {
   const buttons = document.querySelectorAll('[data-rezumat]');
   if (!buttons.length) return;
@@ -331,7 +331,7 @@ window.c1 = (function () {
     try {
       await navigator.clipboard.writeText(text);
     } catch (e) {
-      // clipboard-ul cere HTTPS + permisiune; fallback vechi, dar merge și pe http
+      // the clipboard needs HTTPS + permission; old fallback, but it works on http too
       const textarea = document.createElement('textarea');
       textarea.value = text;
       textarea.setAttribute('readonly', '');
@@ -339,7 +339,7 @@ window.c1 = (function () {
       textarea.style.top = '-1000px';
       document.body.appendChild(textarea);
       textarea.select();
-      try { document.execCommand('copy'); } catch (e2) { /* nimic */ }
+      try { document.execCommand('copy'); } catch (e2) { /* nothing */ }
       textarea.remove();
     }
     say('Rezumatul e copiat — lipește-l în WhatsApp.', 'verde');
@@ -357,10 +357,10 @@ window.c1 = (function () {
         if (navigator.share) {
           try {
             await navigator.share({ text: j.text });
-            return; // trimis (sau ales WhatsApp) — nimic de copiat
+            return; // sent (or WhatsApp chosen): nothing to copy
           } catch (e) {
-            if (e && e.name === 'AbortError') return; // a închis foaia de partajare
-            // partajarea nu e disponibilă în acest context: rămâne copierea
+            if (e && e.name === 'AbortError') return; // closed the share sheet
+            // sharing is not available in this context: fall back to copying
           }
         }
         await copy(j.text);
@@ -373,9 +373,9 @@ window.c1 = (function () {
   });
 })();
 
-/* Butonul cu numele utilizatorului (dreapta sus): la atingere se deschide un mic meniu sub el,
-   cu „Ieși din cont". Fără JS butonul e un simplu submit și scoate direct din cont.
-   Meniul stă în <body> și e `position: fixed`, altfel `overflow-x: auto` al navbar-ului l-ar tăia. */
+/* The button with the user's name (top right): on tap a small menu opens under it,
+   with "Ieși din cont". Without JS the button is a plain submit and logs out directly.
+   The menu lives in <body> and is `position: fixed`, otherwise the navbar's `overflow-x: auto` would clip it. */
 (function () {
   const form = document.querySelector('form[data-iesire]');
   if (!form) return;
@@ -402,7 +402,7 @@ window.c1 = (function () {
   }
 
   button.addEventListener('click', function (ev) {
-    ev.preventDefault(); // nu trimitem formularul încă: întâi alegi din meniu
+    ev.preventDefault(); // do not submit the form yet: first choose from the menu
     if (menu) return close();
 
     const csrfField = form.querySelector('input[name="_csrf"]');
@@ -424,7 +424,7 @@ window.c1 = (function () {
     f.appendChild(hidden);
     f.appendChild(b);
 
-    // „Cum se folosește" stă deasupra ieșirii din cont
+    // "Cum se folosește" sits above the logout
     const help = document.createElement('a');
     help.href = (document.body.dataset.bp || '') + '/ajutor';
     help.textContent = 'Cum se folosește';
@@ -434,7 +434,7 @@ window.c1 = (function () {
     menu.appendChild(f);
     document.body.appendChild(menu);
 
-    // chiar sub buton, aliniat la dreapta lui
+    // right under the button, aligned to its right
     const right = button.getBoundingClientRect();
     menu.style.top = Math.round(right.bottom + 6) + 'px';
     menu.style.right = Math.round(Math.max(8, window.innerWidth - right.right)) + 'px';

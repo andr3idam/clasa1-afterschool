@@ -12,7 +12,7 @@ const BASE_PATH = process.env.BASE_PATH || '/clasa1';
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'clasa1.db');
 const CONFIG_PATH = defaultConfigPath();
 
-/** Copie zilnică a bazei, păstrată 14 zile. */
+/** Daily database copy, kept for 14 days. */
 function scheduleBackup(db, dbPath) {
   if (!dbPath || dbPath === ':memory:') return;
   const dir = path.join(path.dirname(dbPath), 'backups');
@@ -24,7 +24,7 @@ function scheduleBackup(db, dbPath) {
         const old = fs.readdirSync(dir).filter((f) => f.endsWith('.db')).sort();
         while (old.length > 14) fs.unlinkSync(path.join(dir, old.shift()));
       })
-      .catch((e) => console.error('[clasa1] backup eșuat:', e.message));
+      .catch((e) => console.error('[clasa1] backup failed:', e.message));
   };
   runBackup();
   setInterval(runBackup, 24 * 3600 * 1000).unref();
@@ -38,24 +38,24 @@ async function main() {
 
   const seeded = await seedTeacher(db, config);
   if (seeded) {
-    console.log(`[clasa1] cont învățătoare creat: ${config.teacher.username} (schimbă parola la prima intrare)`);
+    console.log(`[clasa1] teacher account created: ${config.teacher.username} (change the password at first sign-in)`);
   }
 
-  // calendarul școlar: adaugă zilele fără cursuri care nu au fost notate de învățătoare
+  // school calendar: add the days without classes that the teacher has not recorded
   const cal = d.applyCalendar(db);
   console.log(
-    `[clasa1] calendar ${cal.year}: +${cal.added.length} zile libere adăugate, ` +
-      `${cal.updated.length} reîmprospătate, ${cal.skipped.length} lăsate cum le-a notat învățătoarea`
+    `[clasa1] calendar ${cal.year}: +${cal.added.length} days off added, ` +
+      `${cal.updated.length} refreshed, ${cal.skipped.length} left as the teacher recorded them`
   );
   for (const s of cal.skipped.slice(0, 10)) {
-    console.log(`[clasa1]   zi din calendar păstrată ca notată manual: ${s.date} (${s.name}) — program: ${s.school ? 'da' : 'nu'}`);
+    console.log(`[clasa1]   calendar day kept as manually recorded: ${s.date} (${s.name}) — program: ${s.school ? 'yes' : 'no'}`);
   }
 
   const secret = process.env.SESSION_SECRET;
   if (!secret) {
-    console.error('[clasa1] SESSION_SECRET lipsește — aplicația nu pornește fără el.');
-    console.error('[clasa1] Generează unul:  openssl rand -hex 32');
-    console.error('[clasa1] Apoi pune-l în .env (pe server) sau în mediu, înainte de pornire.');
+    console.error('[clasa1] SESSION_SECRET is missing — the app does not start without it.');
+    console.error('[clasa1] Generate one:  openssl rand -hex 32');
+    console.error('[clasa1] Then put it in .env (on the server) or in the environment, before starting.');
     process.exit(1);
   }
 

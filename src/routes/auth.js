@@ -76,13 +76,13 @@ module.exports = function (r, ctx) {
     db.prepare(
       'UPDATE users SET password_hash = ?, temporary_password = 0, session_version = session_version + 1 WHERE id = ?'
     ).run(hash, req.user.id);
-    // celelalte dispozitive ies; acesta primește un cookie nou, cu versiunea nouă
+    // the other devices are signed out; this one gets a new cookie with the new version
     ctx.authenticate(res, db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id));
     res.redirect(bp + (req.user.role === 'teacher' ? '/azi' : '/parinte'));
   });
 
-  // Înregistrarea are doi pași: întâi codul clasei, abia apoi lista copiilor.
-  // Numele copiilor nu ajung niciodată într-un răspuns fără cod corect.
+  // Registration has two steps: first the class code, only then the list of children.
+  // The children's names never reach a response without the correct code.
   const codeLimiter = limiter({ max: 10, windowMs: 15 * 60 * 1000 });
   const childrenWithPlaces = () =>
     d.listChildren(db).map((c) => {
@@ -109,7 +109,7 @@ module.exports = function (r, ctx) {
       return codeStep(res, 'Codul clasei nu e corect.', 400);
     }
     const children = childrenWithPlaces();
-    // pasul 1 trimis doar cu codul: arată formularul complet
+    // step 1 submitted with the code only: show the full form
     if (req.body.username === undefined && req.body.child_id === undefined) {
       return res.render('inregistrare', { title: 'Înregistrare părinte', step: 'date', code, children, error: null, ok: false });
     }

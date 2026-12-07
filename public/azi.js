@@ -1,10 +1,10 @@
-/* Ecranul „Azi": comutare instantă, salvare prin coadă (rezistă la rețea slabă), fără reload.
-   Fără JS, butoanele fac POST normal. */
+/* "Azi" (Today) screen: instant toggling, saving through a queue (survives a weak network), no reload.
+   Without JS, the buttons do a normal POST. */
 (function () {
   const { bp, csrf, banner } = window.c1;
   const state = document.getElementById('stare-salvare');
 
-  // trimite o modificare; erorile de rețea (și 5xx) sunt marcate ca reîncercabile
+  // send a change; network errors (and 5xx) are marked as retryable
   async function send(m) {
     let r;
     try {
@@ -57,7 +57,7 @@
     bMeal.disabled = !present;
   }
 
-  // modificări rămase nesalvate de data trecută (alt tab / telefonul s-a închis): arată-le pe ecran
+  // changes left unsaved last time (another tab / the phone was closed): show them on screen
   function applyFromQueue() {
     for (const m of queue.all()) {
       const form = document.querySelector('.rind[data-copil="' + m.childId + '"]');
@@ -84,7 +84,7 @@
       const bMeal = form.querySelector('[data-camp=meal_order]');
       const before = { present: bPresent.dataset.activ === '1', meal_order: bMeal.dataset.activ === '1' };
       const after = { ...before, [field]: !!fresh };
-      paint(form, after.present, after.meal_order); // optimist
+      paint(form, after.present, after.meal_order); // optimistic
 
       queue.add({ date: date, childId: childId, field: field, value: fresh }).then(function (result) {
         if (result.state === 'salvat') {
@@ -95,19 +95,19 @@
           paint(form, before.present, before.meal_order);
           banner('Nu s-a salvat: ' + result.error, 'rosu');
         }
-        // 'in-coada': rămâne afișat, se trimite când revine rețeaua
+        // 'in-coada' (queued): stays displayed, sent when the network returns
       });
     });
   });
 
-  // reîncercări: când revine rețeaua, când revii în aplicație și periodic
+  // retries: when the network returns, when you come back to the app, and periodically
   window.addEventListener('online', function () { queue.retry(); });
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') queue.retry();
   });
   setInterval(function () { if (queue.unsaved()) queue.retry(); }, 8000);
 
-  // avertisment la plecarea de pe pagină cu modificări nesalvate
+  // warning when leaving the page with unsaved changes
   window.addEventListener('beforeunload', function (ev) {
     if (queue.unsaved() || queue.busy()) {
       ev.preventDefault();

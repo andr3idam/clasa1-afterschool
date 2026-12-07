@@ -1,8 +1,8 @@
 'use strict';
 
 /**
- * Funcții pure de bani. Nicio dependință, niciun side effect.
- * Toate sumele sunt în RON, rotunjite la 2 zecimale.
+ * Pure money functions. No dependencies, no side effects.
+ * All amounts are in RON, rounded to 2 decimals.
  */
 
 function round2(x) {
@@ -11,11 +11,11 @@ function round2(x) {
 }
 
 /**
- * @param {Array<{scoala:0|1|boolean, prezent:0|1|boolean, comanda:0|1|boolean}>} zile
- * @param {number} tarifZi   tarif afterschool / zi prezentă
- * @param {number} pretMasa  preț / porție
- * @param {{pret:number, ziSaptamana:number}} [engleza]  lecția de engleză: în ziua `ziSaptamana`
- *        (0 = duminică … 3 = miercuri), pentru fiecare copil prezent într-o zi cu program; intră la afterschool.
+ * @param {Array<{school:0|1|boolean, present:0|1|boolean, meal_order:0|1|boolean}>} days
+ * @param {number} dayRate   afterschool rate / day present
+ * @param {number} mealPrice  price / portion
+ * @param {{price:number, weekday:number}} [english]  English lesson: on weekday `weekday`
+ *        (0 = Sunday … 3 = Wednesday), for each child present on a school day; counts toward afterschool.
  */
 function calculateInvoice(days, dayRate, mealPrice, english) {
   const dayRateNum = Number(dayRate) || 0;
@@ -57,7 +57,7 @@ function calculateInvoice(days, dayRate, mealPrice, english) {
   };
 }
 
-/** @param {number} total @param {Array<{suma:number}|number>} plati */
+/** @param {number} total @param {Array<{amount:number}|number>} payments */
 function balance(total, payments) {
   const amount = (payments || []).reduce((acc, p) => acc + Number((p && p.amount !== undefined ? p.amount : p) || 0), 0);
   return round2(Number(total || 0) - amount);
@@ -67,12 +67,12 @@ function totalPaid(payments) {
   return round2((payments || []).reduce((acc, p) => acc + Number((p && p.amount !== undefined ? p.amount : p) || 0), 0));
 }
 
-/** Categoria unei plăți: 'invatatoare' (afterschool) sau 'masa' (catering). */
+/** Category of a payment: 'teacher' (afterschool) or 'meal' (catering). */
 function category(payment) {
   return payment && payment.category === 'meal' ? 'meal' : 'teacher';
 }
 
-/** Suma încasată pe fiecare categorie. */
+/** Amount collected per category. */
 function amountsByCategory(payments) {
   const out = { teacher: 0, meal: 0 };
   for (const p of payments || []) {
@@ -82,8 +82,8 @@ function amountsByCategory(payments) {
 }
 
 /**
- * Restul pe fiecare categorie — cele două „buzunare" se urmăresc separat:
- * afterschool-ul se dă învățătoarei, masa se plătește cateringului (prin colector).
+ * Balance per category: the two "pockets" are tracked separately:
+ * afterschool is paid to the teacher, meals are paid to the caterer (through the collector).
  */
 function balances(totalAfterschool, totalFood, payments) {
   const s = amountsByCategory(payments);

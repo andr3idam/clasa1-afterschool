@@ -22,13 +22,13 @@ function sign(secret, payload) {
 }
 
 /**
- * Token de sesiune: `id.versiune.expirare.semnătură`. Versiunea vine din `utilizatori.sesiune_ver`
- * și crește la schimbarea/resetarea parolei și la dezactivare — toate sesiunile vechi cad.
- * Token-urile vechi `id.expirare.semnătură` (dinainte de versiuni) se citesc ca versiunea 0.
+ * Session token: `id.version.expiry.signature`. The version comes from `users.session_version`
+ * and is incremented when the password is changed/reset and on deactivation, so all old sessions die.
+ * Old `id.expiry.signature` tokens (from before versions) are read as version 0.
  *
- * `rotunjireMs` rotunjește expirarea în sus la un multiplu (ex. o oră). Folosit la reînnoirea
- * glisantă: două cereri în același interval produc exact același token, deci nu se calcă pe
- * cookie unul altuia (altfel o cerere paralelă ar putea schimba tokenul sub un POST în zbor).
+ * `rotunjireMs` rounds the expiry up to a multiple (e.g. one hour). Used for sliding
+ * renewal: two requests in the same interval produce exactly the same token, so they do not
+ * overwrite each other's cookie (otherwise a parallel request could change the token under an in-flight POST).
  */
 function sessionToken(userId, ttlMs, secret, version = 0, roundingMs = 0, now = Date.now()) {
   let exp = now + ttlMs;
@@ -85,7 +85,7 @@ function limiter({ max = 10, windowMs = 15 * 60 * 1000 } = {}) {
     reset(key) {
       map.delete(key);
     },
-    /** Blocat acum, fără să numere o încercare nouă. */
+    /** Locked now, without counting a new attempt. */
     blocked(key) {
       const e = map.get(key);
       if (!e || e.reset < Date.now() || e.count < max) return null;

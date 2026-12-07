@@ -7,7 +7,7 @@ function isMonthClosed(db, date) {
   return !!(l && l.closed);
 }
 
-/** Zi liberă din calendarul școlar, pe care învățătoarea nu a deblocat-o: nu se notează. */
+/** A day off from the school calendar that the teacher has not unlocked: it cannot be recorded. */
 function isDayBlocked(db, date) {
   const info = d.dayInfo(db, date);
   return info.blocked && info.school === 0;
@@ -37,11 +37,11 @@ function counter(db, date) {
 }
 
 /**
- * Acțiune în bloc pe o zi, pentru toți copiii activi. Exact unul dintre câmpuri:
- * - `prezent`: toți prezenți / toți absenți (masa rămâne cum era);
- * - `comanda`: masă pentru toți cei prezenți / fără masă pentru nimeni (prezența rămâne cum era).
- * Valorile vin ca text din formulare („0" e adevărat ca string) — de aceea `h.adevar`.
- * Întoarce null dacă cererea nu spune ce să schimbe.
+ * Bulk action on a day, for all active children. Exactly one of the fields:
+ * - `present`: everyone present / everyone absent (meals stay as they were);
+ * - `meal_order`: a meal for everyone present / no meal for anyone (attendance stays as it was).
+ * Values come as text from forms ("0" is truthy as a string), hence `h.truthy`.
+ * Returns null if the request does not say what to change.
  */
 function applyBulk(db, date, body, h) {
   const hasPresent = body.present !== undefined && body.present !== '';
@@ -168,7 +168,7 @@ module.exports = function (r, ctx) {
     });
   });
 
-  // ---- variante de formular (funcționează și fără JS) ----
+  // ---- form variants (they work without JS too) ----
   r.post('/azi/toggle', ctx.requireTeacher, (req, res) => {
     const { date, childId, a } = req.body || {};
     if (!h.isDate(date)) return res.status(400).send('dată invalidă');

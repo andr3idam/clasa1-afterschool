@@ -1,14 +1,14 @@
 'use strict';
 
 /**
- * Rezumatul lunii ca text pentru grupul de WhatsApp.
+ * The month summary as text for the WhatsApp group.
  *
- * Pur: primește rândurile deja calculate de `stareLuna` și întoarce un string.
- * Fără DB, fără ceas. Formatarea e cea pe care o înțelege WhatsApp:
- * `*bold*`, `_italic_`, „•" la început de rând.
+ * Pure: takes the rows already computed by `monthState` and returns a string.
+ * No DB, no clock. The formatting is what WhatsApp understands:
+ * `*bold*`, `_italic_`, "•" at the start of a line.
  *
- * Se trimit doar resturile (ce mai are fiecare de dat), nu totalurile lunii:
- * într-un grup de părinți întrebarea e mereu „cât mai am de plătit?".
+ * Only the balances are sent (what each one still owes), not the month totals:
+ * in a parents' group the question is always "how much do I still have to pay?".
  */
 
 const THRESHOLD = 0.005;
@@ -21,7 +21,7 @@ function plural(n, one, many) {
   return n === 1 ? one : many;
 }
 
-/** Numele intră în text cu `*`/`_`: le scoatem ca să nu strice formatarea WhatsApp. */
+/** Names go into the text with `*`/`_`: we strip them so they do not break the WhatsApp formatting. */
 function cleanName(name) {
   return String(name || '').replace(/[*_~`]/g, '').trim();
 }
@@ -42,10 +42,10 @@ function mealRow(r) {
 
 /**
  * @param {object} o
- * @param {Array} o.randuri   rândurile lunii (ca din `stareLuna`)
- * @param {string} o.titlu    ex. „After School 1C Albinuțe"
- * @param {string} o.numeLuna ex. „decembrie 2026"
- * @param {boolean} o.inchisa luna e închisă (altfel textul spune „provizoriu")
+ * @param {Array} o.rows       the month rows (as from `monthState`)
+ * @param {string} o.title      e.g. "After School 1C Albinuțe"
+ * @param {string} o.monthName e.g. "decembrie 2026"
+ * @param {boolean} o.closed    the month is closed (otherwise the text says "provizoriu")
  */
 function summaryText({ rows, title, monthName, closed }) {
   const list = Array.isArray(rows) ? rows : [];

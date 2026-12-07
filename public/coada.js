@@ -1,9 +1,9 @@
 /*
- * Coada de salvare pentru „Azi". Fiecare atingere devine o modificare {data, copilId, camp, valoare};
- * se trimite imediat, iar dacă rețeaua cade rămâne în localStorage și se retrimite automat.
- * Cheia (data|copil|câmp) păstrează doar ultima valoare: API-ul primește valori absolute, deci e sigur.
- * Erorile de la server (luna închisă, zi blocată) nu se reîncearcă — se raportează.
- * Merge și în Node (pentru teste) și în browser (window.c1Coada).
+ * The save queue for "Azi" (Today). Each tap becomes a change {date, childId, field, value};
+ * it is sent immediately, and if the network drops it stays in localStorage and is resent automatically.
+ * The key (date|child|field) keeps only the last value: the API receives absolute values, so this is safe.
+ * Server errors (month closed, day blocked) are not retried; they are reported.
+ * Works in Node (for tests) and in the browser (window.c1Coada).
  */
 (function (root) {
   'use strict';
@@ -26,14 +26,14 @@
       try {
         if (Object.keys(o).length) storage.setItem(KEY, JSON.stringify(o));
         else storage.removeItem(KEY);
-      } catch (e) { /* stocare plină / mod privat: rămâne doar în memorie */ }
+      } catch (e) { /* storage full / private mode: stays in memory only */ }
     }
     const key = (m) => m.date + '|' + m.childId + '|' + m.field;
     const unsaved = () => Object.keys(read()).length;
 
     function announce(state) {
       const s = { state, unsaved: unsaved() };
-      for (const f of listeners) { try { f(s); } catch (e) { /* ignoră */ } }
+      for (const f of listeners) { try { f(s); } catch (e) { /* ignore */ } }
     }
 
     async function sendOne(m) {
@@ -41,7 +41,7 @@
       try {
         const resp = await send(m);
         const o = read();
-        // scoate doar dacă între timp nu a apărut o valoare mai nouă pentru aceeași celulă
+        // remove only if no newer value for the same cell appeared in the meantime
         if (o[key(m)] && o[key(m)].at === m.at) { delete o[key(m)]; write(o); }
         return { state: 'salvat', response: resp };
       } catch (e) {
@@ -71,7 +71,7 @@
       announce('se-salveaza');
       for (const m of all) {
         const r = await sendOne(m);
-        if (r.state === 'in-coada') break; // tot fără rețea: nu insista acum
+        if (r.state === 'in-coada') break; // still no network: do not insist now
       }
       announce(unsaved() ? 'nesalvat' : 'salvat');
     }

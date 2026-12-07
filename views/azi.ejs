@@ -2,8 +2,8 @@
 <%- include('partial/nav') %>
 
 <%
-  var blocked = isMonthClosed || day.blocked;   // nu se poate nota deloc
-  var noSchool = day.school === 0;        // zi liberă (calendar sau notată așa)
+  var blocked = isMonthClosed || day.blocked;   // nothing can be recorded at all
+  var noSchool = day.school === 0;        // day off (calendar or recorded as such)
 %>
 <main class="ecran azi">
   <header class="zihead">
