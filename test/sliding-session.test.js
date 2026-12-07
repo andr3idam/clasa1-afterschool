@@ -35,7 +35,7 @@ async function makeWorld({ sessionDays } = {}) {
   return { app, db, clock, user };
 }
 
-/** The cookie of a session issued `varstaMs` ago (in the past). */
+/** The cookie of a session issued `ageMs` ago (in the past). */
 function oldCookie(user, now, ageMs, ttl = 30 * DAY) {
   const issued = now - ageMs;
   return 'c1sid=' + auth.sessionToken(user.id, ttl, SECRET, user.session_version || 0, 0, issued);
