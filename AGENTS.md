@@ -226,6 +226,7 @@ and `-w /app`. They read these environment variables (their messages are English
 | `clear-attendance.js` | deletes all attendance + day menus, after a `.db` backup | `RAD`, `DB`, `CONFIG`, `DIR_COPII` |
 | `redo-day.js` | turns a calendar day off again and deletes its attendance | `DATA` (`YYYY-MM-DD`) |
 | `reset-password.js` | resets an account's password (temporary) | `UTILIZATOR`, optional `PAROLA` |
+| `set-all-passwords.js` | sets the **same** password on every account, signs out the old sessions, backup first; **run with the container stopped** (else the WAL unlink trap) | `PAROLA` (required), optional `SCHIMBA_LA_PRIMA=1` |
 | `status.js` | read-only status report | optional `LUNA` for one month's details |
 | `delete-payments.js` | deletes test payments (dry run by default) | flags `--da` (really delete), `--pana-la <id>` (only ids <= id) |
 | `check-bulk.sh`, `check-calendar.sh`, `check-separate.sh` | checks on a copy of the production DB (see below) | — |
