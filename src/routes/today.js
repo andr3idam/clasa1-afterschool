@@ -139,6 +139,19 @@ module.exports = function (r, ctx) {
     for (const row of db.prepare('SELECT date, SUM(meal_order) AS p FROM attendance WHERE date LIKE ? GROUP BY date').all(month + '-%')) {
       cnt.set(row.date, row.p);
     }
+    // Presentation counts: a child with no row counts as present (the app's default), so the
+    // per-day figure is active children minus the rows that say "absent".
+    const totalChildren = d.listChildren(db).length;
+    const absent = new Map();
+    for (const row of db
+      .prepare(
+        `SELECT a.date AS date, SUM(CASE WHEN a.present = 0 THEN 1 ELSE 0 END) AS absent
+           FROM attendance a JOIN children c ON c.id = a.child_id AND c.active = 1
+          WHERE a.date LIKE ? GROUP BY a.date`
+      )
+      .all(month + '-%')) {
+      absent.set(row.date, row.absent);
+    }
     const days = h.daysOfMonth(month).map((date) => {
       const z = recorded.get(date);
       const info = d.dayInfo(db, date);
@@ -149,6 +162,8 @@ module.exports = function (r, ctx) {
         school: info.school,
         recorded: !!z,
         portions: cnt.get(date) || 0,
+        present: totalChildren - (absent.get(date) || 0),
+        counted: cnt.has(date), // the teacher actually marked this day (attendance rows exist)
         future: date > today,
         today: date === today,
         description: info.description,

@@ -32,7 +32,9 @@
          title="<%= z.description ? z.description : (z.weekend ? 'weekend' : (z.school ? 'cu program' : 'liberă')) %>"
          class="zi <%= z.school ? '' : 'libera' %> <%= z.today ? 'azi' : '' %> <%= z.fromCalendar ? 'vacanta' : (z.weekend && !z.school ? 'weekend' : '') %> <%= z.recorded ? 'notata' : (z.future ? 'viitoare' : '') %>">
         <span class="numar"><%= z.number %></span>
-        <% if (z.school && z.portions) { %><span class="por"><%= z.portions %></span><% } %>
+        <% if (z.school && z.counted) { %>
+          <span class="cifre" title="<%= z.present %> copii prezenți · <%= z.portions %> porții"><span class="copii"><%= z.present %></span><span class="sep">·</span><span class="por"><%= z.portions %></span></span>
+        <% } %>
         <% if (z.fromCalendar) { %><span class="insigna">V</span><% } %>
       </a>
     <% }) %>
@@ -41,7 +43,7 @@
   <p class="legend">
     <span class="ch notata"></span> notată · <span class="ch libera"></span> liberă ·
     <span class="ch weekend"></span> weekend · <span class="ch vacanta"></span> vacanță/zi liberă școlară ·
-    numărul = porții
+    zilele notate: <b>copii prezenți</b> · <b class="por">porții</b>
   </p>
 
   <div class="actiuni">

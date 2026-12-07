@@ -273,7 +273,15 @@ details.istoric li { display: flex; justify-content: space-between; align-items:
 .zi.libera { color: var(--muted); background: none; border-style: dashed; }
 .zi.notata { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .zi.azi { outline: 2px solid var(--miere-inchis); outline-offset: -2px; background: var(--miere-bg); }
-.zi .por { font-size: .65rem; font-weight: 700; color: var(--masa); }
+.zi .cifre {
+  display: inline-flex; align-items: baseline; gap: .16rem; margin-top: .05rem;
+  font-size: .68rem; font-weight: 700; line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.zi .copii { color: var(--text); }
+.zi .cifre .sep { color: var(--muted); font-weight: 400; font-size: .58rem; }
+.zi .por { font-weight: 700; color: var(--masa); }
+.legend .por { color: var(--masa); font-weight: 700; }
 .zi.vacanta { background: var(--galben-bg); border-color: transparent; border-style: solid; color: var(--portocaliu); }
 .zi.weekend { opacity: .7; }
 .zi .insigna {
