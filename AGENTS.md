@@ -161,17 +161,21 @@ code, and the teacher approves the account. The teacher can create accounts dire
 
 ## Where it runs (production)
 
-- Public URL: `https://myflix.go.ro/clasa1/` — a **sub-path**, not a subdomain (the domain has no wildcard DNS).
+- Public URL: **`https://albinute.labflix.cfd/`** — its own hostname since 2026-12-07, `BASE_PATH=""`
+  (own cookie, not shared with `myflix.go.ro`). `albinute.labflix.cfd` is a CNAME to `myflix.go.ro`, so it
+  follows Digi's dynamic IP. The old path `myflix.go.ro/clasa1/*` answers **301** to the same path here.
 - Container `clasa1` on **app01 (`dam@192.168.1.12`)**, internal port `8099`.
 - Source on the server: `/opt/clasa1/app`; config: `/opt/clasa1/config/config.json` (bind, read-only);
   data: the Docker volume `clasa1_clasa1_data` → `/app/data/clasa1.db` (+ WAL, + `data/backups/`).
-- Variables in the container: `BASE_PATH=/clasa1`, `DB_PATH=/app/data/clasa1.db`,
+- Variables in the container: `BASE_PATH=""` (root of the hostname; `server.js` uses `??`, so an empty value
+  must not fall back to `/clasa1`), `DB_PATH=/app/data/clasa1.db`,
   `CONFIG_PATH=/app/config/config.json`, `SESSION_SECRET` (in `.env`, **never in git**), `TZ=Europe/Bucharest`,
   `PORT=8099`.
-- The compose file lives in the volume `dockhand_data`, at `/app/data/stacks/clasa1/docker-compose.yml`
+- The compose file lives in the volume `dockhand_data`, at `/app/data/stacks/clasa1/compose.yaml`
   (a stack managed with Dockhand; see the skill `dockhand-stacks` and
   `homelab-stacks/app01/stacks/clasa1/README.md`).
-- The Caddy route: `myflix.go.ro/clasa1/*` → `app01:8099`, without prefix strip — in the `homelab-stacks` repo.
+- The Caddy route: a site block `albinute.labflix.cfd` → `app01:8099` (no prefix, no strip) in
+  `/root/homelab-stacks/public/caddy/Caddyfile`; the `/clasa1` handles are now only a redirect.
 
 ### How to publish a change
 
@@ -189,7 +193,7 @@ ssh dam@192.168.1.12 'docker run --rm -v dockhand_data:/app/data -v /var/run/doc
 ssh dam@192.168.1.12 'docker ps --filter name=clasa1 --format "{{.Status}}"'   # expected: Up (... healthy)
 ```
 
-After publishing, check: `curl -s https://myflix.go.ro/clasa1/healthz` → `{"ok":true,"app":"clasa1"}`.
+After publishing, check: `curl -s https://albinute.labflix.cfd/healthz` → `{"ok":true,"app":"clasa1"}`.
 
 **The first deploy of the English-named code migrates the production database to schema v9** (see "Schema (v9)"
 below). The migration writes `data/backups/pre-v9-<ts>.db` first; keep the previous image tag
@@ -398,11 +402,12 @@ Checks on a copy of the production database (they do not touch production):
 ### Decisions taken (do not reopen them without reason)
 - Hosting stays on **app01** (at home), not on OCI: OCI is the bastion/WireGuard/NetBird/offsite backup; a public
   application with parent accounts does not go there. Reevaluate only if power/internet outages become a problem.
-- Planned move to **`1c.labflix.cfd`** (its own subdomain → a cookie isolated from the rest of `myflix.go.ro`),
-  but **after mid-December 2026** (the domain bought on 2026-11-16 is "newly registered", blocked by filters for
-  ~30 days). Steps: CNAME `1c` → `myflix.go.ro` at Spaceship (it now resolves only on the LAN, to 192.168.1.80),
-  a Caddy block on CT 111 → `192.168.1.12:8099`, `BASE_PATH=""`, a 301 redirect from `myflix.go.ro/clasa1/*`.
-  Everyone logs in again once.
+- **Done 2026-12-07: the app moved to its own subdomain `albinute.labflix.cfd`** (a cookie isolated from the
+  rest of `myflix.go.ro`, which was the reason for the move). `albinute` is a CNAME → `myflix.go.ro` at
+  Spaceship, a Caddy site block on CT 111 proxies `:8099` without a prefix, `BASE_PATH=""`, and
+  `myflix.go.ro/clasa1/*` answers 301. Everyone logged in again once. (`1c.labflix.cfd` was the original
+  idea; `albinute` won.) Still true until mid-December: the domain `labflix.cfd` (bought 2026-11-16) counts as
+  "newly registered" for ~30 days, so school/corporate filters may block it; mobile data and home are fine.
 - English: 20 lei/lesson, on Wednesdays, automatically for those present, in the same payment as afterschool.
 - The grand total stays visible, but discreet — for the teacher the "Învățătoare" column matters.
 - Code, schema, config keys and docs are English (schema v9); the UI, URLs, cookies, env vars, CSS/HTML
