@@ -13,7 +13,7 @@ function withFile(obj, fn) {
   try { return fn(f); } finally { fs.unlinkSync(f); }
 }
 
-test('config cu chei englezești', () => {
+test('config with English keys', () => {
   const c = withFile({
     classroomName: 'Clasa 2', classroomCode: 'COD-NOU', afterschoolDayRate: 35, mealPriceDay: 25,
     englishLessonPrice: 15, englishDay: 2, firstMonth: '2026-10', sessionDays: 7,
@@ -30,7 +30,7 @@ test('config cu chei englezești', () => {
   assert.deepStrictEqual(c.teacher, { username: 'profa', initialPassword: 'parola-noua' });
 });
 
-test('config veche, cu chei românești (fișierul din producție), se citește la fel', () => {
+test('old config, with Romanian keys (the production file), is read the same way', () => {
   const c = withFile({
     numeClasa: 'Clasa 1', codClasa: 'ALBINE7', tarifAfterschoolZi: 31, pretMasaZi: 22, pretEnglezaLectie: 18,
     ziEngleza: 4, primaLuna: '2026-09', zileSesiune: 14,
@@ -50,13 +50,13 @@ test('config veche, cu chei românești (fișierul din producție), se citește 
   assert.strictEqual(c.invatatoare, undefined);
 });
 
-test('config veche: cheia "email" a învățătoarei și valorile greșite sunt tratate la fel', () => {
+test('old config: the "email" key of the teacher and wrong values are handled the same way', () => {
   const c = withFile({ codClasa: 'ALBINE7', invatatoare: { email: 'profa' } }, loadConfig);
   assert.strictEqual(c.teacher.username, 'profa');
   assert.throws(() => withFile({ codClasa: 'ALBINE7', ziEngleza: 9 }, loadConfig), /englishDay/);
 });
 
-test('cheia nouă are prioritate față de cea veche; lipsa fișierului dă valorile implicite', () => {
+test('the new key takes priority over the old one; a missing file gives the defaults', () => {
   const c = withFile({ classroomCode: 'NOU-COD', codClasa: 'VECHI-COD' }, loadConfig);
   assert.strictEqual(c.classroomCode, 'NOU-COD');
   const d = loadConfig(null);

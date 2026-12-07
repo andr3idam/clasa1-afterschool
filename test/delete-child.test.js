@@ -1,7 +1,7 @@
 'use strict';
 
-// Ștergerea unui copil din listă. Fără plăți = simplu. Cu plăți în istoric, serverul cere numele
-// copilului scris de mână, ca ștergerea să nu fie o atingere din greșeală pe telefon.
+// Deleting a child from the list. Without payments = simple. With payments in the history, the server asks for the
+// child's name typed by hand, so that deletion is not an accidental tap on the phone.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -42,21 +42,21 @@ async function csrf(agent) {
     const m = /data-csrf="([^"]+)"/.exec(r.text);
     if (m) return m[1];
   }
-  throw new Error('fără data-csrf');
+  throw new Error('no data-csrf');
 }
 
-test('un copil fără plăți se șterge cu prezența și conturile lui', async () => {
+test('a child without payments is deleted along with attendance and accounts', async () => {
   const { db, prof } = await makeWorld();
   const r = await prof.post('/api/copil/sterge').set('x-csrf-token', await csrf(prof)).send({ id: 1 });
   assert.strictEqual(r.status, 200, JSON.stringify(r.body));
   assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM children WHERE id = 1').get().c, 0);
   assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM attendance WHERE child_id = 1').get().c, 0);
   assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM users WHERE child_id = 1').get().c, 0);
-  assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM children').get().c, 1, 'celălalt copil rămâne');
+  assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM children').get().c, 1, 'the other child stays');
   assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM attendance WHERE child_id = 2').get().c, 1);
 });
 
-test('cu plăți în istoric, ștergerea fără numele scris e refuzată (400)', async () => {
+test('with payments in the history, deletion without the typed name is refused (400)', async () => {
   const { db, prof, config } = await makeWorld();
   d.ensureProvisionalInvoices(db, config, '2026-12', CLOCK());
   const f = db.prepare('SELECT * FROM invoices WHERE child_id = 1').get();
@@ -65,7 +65,7 @@ test('cu plăți în istoric, ștergerea fără numele scris e refuzată (400)',
   const r = await prof.post('/api/copil/sterge').set('x-csrf-token', await csrf(prof)).send({ id: 1 });
   assert.strictEqual(r.status, 400);
   assert.match(r.body.error, /are o plată/);
-  assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM children WHERE id = 1').get().c, 1, 'rămâne neatins');
+  assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM children WHERE id = 1').get().c, 1, 'stays untouched');
 
   const r2 = await prof
     .post('/api/copil/sterge')
@@ -74,7 +74,7 @@ test('cu plăți în istoric, ștergerea fără numele scris e refuzată (400)',
   assert.strictEqual(r2.status, 400, 'alt nume nu ajunge');
 });
 
-test('cu numele scris corect, copilul dispare împreună cu facturile și plățile lui', async () => {
+test('with the name typed correctly, the child disappears together with invoices and payments', async () => {
   const { db, prof, config } = await makeWorld();
   d.ensureProvisionalInvoices(db, config, '2026-12', CLOCK());
   const invoices = db.prepare('SELECT * FROM invoices').all();
@@ -89,10 +89,10 @@ test('cu numele scris corect, copilul dispare împreună cu facturile și plăț
   assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM children WHERE id = 1').get().c, 0);
   assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM invoices WHERE child_id = 1').get().c, 0);
   assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM payments').get().c, 0);
-  assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM invoices').get().c, 1, 'factura celuilalt copil rămâne');
+  assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM invoices').get().c, 1, 'the other child\'s invoice stays');
 });
 
-test('un părinte nu poate șterge un copil', async () => {
+test('a parent cannot delete a child', async () => {
   const { db, app } = await makeWorld();
   const p = request.agent(app);
   await p.post('/login').type('form').send({ username: 'popescu', password: 'parola12345' });
@@ -101,13 +101,13 @@ test('un părinte nu poate șterge un copil', async () => {
   assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM children WHERE id = 1').get().c, 1);
 });
 
-test('copil inexistent → 404', async () => {
+test('nonexistent child → 404', async () => {
   const { prof } = await makeWorld();
   const r = await prof.post('/api/copil/sterge').set('x-csrf-token', await csrf(prof)).send({ id: 999 });
   assert.strictEqual(r.status, 404);
 });
 
-test('/copii arată butonul de ștergere și numărul de plăți', async () => {
+test('/copii shows the delete button and the number of payments', async () => {
   const { db, prof, config } = await makeWorld();
   d.ensureProvisionalInvoices(db, config, '2026-12', CLOCK());
   const f = db.prepare('SELECT * FROM invoices WHERE child_id = 1').get();

@@ -12,13 +12,13 @@ const CONFIG = loadConfig(null);
 CONFIG.teacher = { username: 'invatatoare', initialPassword: 'parola12345' };
 CONFIG.afterschoolDayRate = 30;
 CONFIG.mealPriceDay = 20;
-CONFIG.englishLessonPrice = 0; // testele de aici verifică plăți/buzunare; engleza are test/engleza.test.js
+CONFIG.englishLessonPrice = 0; // the tests here check payments/pockets; English has test/english.test.js
 const CLOCK = () => new Date('2026-12-03T12:00:00Z'); // joi, 3 decembrie 2026
 
 async function build({ children = [], parents = [], temporary = false } = {}) {
   const db = openDb(':memory:');
   await seedTeacher(db, CONFIG);
-  // învățătoarea și-a schimbat deja parola temporară (fluxul primei intrări e testat separat)
+  // the teacher has already changed the temporary password (the first-login flow is tested separately)
   if (!temporary) db.prepare("UPDATE users SET temporary_password = 0 WHERE role = 'teacher'").run();
   for (const name of children) {
     db.prepare('INSERT INTO children(name, active, created_at) VALUES(?,1,?)').run(name, new Date().toISOString());
@@ -41,7 +41,7 @@ async function loginTeacher(agent) {
   return { csrf: m ? m[1] : '', page };
 }
 
-test('învățătoarea e creată la primul start și se poate autentifica pe nume de utilizator', async () => {
+test('the teacher is created on first start and can log in by username', async () => {
   const { db, app } = await build({ temporary: true });
   const agent = request.agent(app);
   const page = await agent.get('/login');
@@ -54,13 +54,13 @@ test('învățătoarea e creată la primul start și se poate autentifica pe num
 
   const ok = await agent.post('/login').type('form').send({ username: 'invatatoare', password: 'parola12345' });
   assert.strictEqual(ok.status, 302);
-  assert.ok(ok.headers.location.endsWith('/schimba-parola')); // parolă temporară la prima intrare
+  assert.ok(ok.headers.location.endsWith('/schimba-parola')); // temporary password on first login
 
   const row = db.prepare('SELECT * FROM users').get();
   assert.strictEqual(row.username, 'invatatoare');
 });
 
-test('fără sesiune, /azi redirect la login; părintele primește 403', async () => {
+test('without a session, /azi redirects to login; the parent gets 403', async () => {
   const { app } = await build({ children: ['Ana'], parents: [{ username: 'popescu', password: 'parola12345', childId: 1 }] });
   const anon = await request(app).get('/azi');
   assert.strictEqual(anon.status, 302);
@@ -71,12 +71,12 @@ test('fără sesiune, /azi redirect la login; părintele primește 403', async (
   assert.strictEqual(r.status, 403);
 });
 
-test('prezență: toggle absent și comandă, calcul corect', async () => {
+test('attendance: toggle absent and order, correct calculation', async () => {
   const { db, app } = await build({ children: ['Ana'] });
   const agent = request.agent(app);
   const { csrf } = await loginTeacher(agent);
 
-  // fără csrf → 403
+  // without csrf → 403
   const noCsrf = await agent.post('/api/azi').send({ date: '2026-12-02', childId: 1, field: 'present', value: 0 });
   assert.strictEqual(noCsrf.status, 403);
 
@@ -92,7 +92,7 @@ test('prezență: toggle absent și comandă, calcul corect', async () => {
   assert.ok(month.length >= 2);
 });
 
-test('închidere lună: total corect, idempotentă, blocare editare', async () => {
+test('month close: correct total, idempotent, editing blocked', async () => {
   const { db, app } = await build({ children: ['Ana'] });
   const agent = request.agent(app);
   const { csrf } = await loginTeacher(agent);
@@ -102,29 +102,29 @@ test('închidere lună: total corect, idempotentă, blocare editare', async () =
 
   const close = await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ month: '2026-12', confirmRemainingDays: 1 });
   assert.strictEqual(close.status, 200);
-  // 1 decembrie e zi liberă (Ziua Națională) → rămân 2 și 3 decembrie: o absență + o masă
+  // 1 December is a day off (National Day) → 2 and 3 December remain: one absence + one meal
   assert.strictEqual(close.body.totals.total, 50);
 
   const again = await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ month: '2026-12', confirmRemainingDays: 1 });
   assert.strictEqual(again.body.already, true);
 
-  // facturile închise se citesc corect în UI (mapare snake_case → camelCase)
+  // closed invoices are read correctly in the UI (snake_case → camelCase mapping)
   const page = await agent.get('/facturi?luna=2026-12');
   assert.strictEqual(page.status, 200);
   assert.ok(!/undefined|NaN/.test(page.text));
-  // la învățătoare nu apare totalul general (doar la părinte): învățătoare 30 + masă 20
+  // the teacher does not see the grand total (only the parent does): teacher 30 + meal 20
   assert.ok(page.text.includes('30,00') && page.text.includes('20,00'));
   const print = await agent.get('/facturi/print?luna=2026-12');
   assert.ok(!/undefined|NaN/.test(print.text));
 
-  // editarea după închidere e refuzată și nu schimbă factura
+  // editing after close is refused and does not change the invoice
   const edit = await agent.post('/api/azi').set('x-csrf-token', csrf).send({ date: '2026-12-03', childId: 1, field: 'present', value: 0 });
   assert.strictEqual(edit.status, 409);
   const f = db.prepare("SELECT * FROM invoices WHERE month = '2026-12'").get();
   assert.strictEqual(f.total, 50);
 });
 
-test('plăți: cash parțial, depășire respinsă, părinte nu poate marca cash', async () => {
+test('payments: partial cash, overpayment rejected, parent cannot mark cash', async () => {
   const { db, app } = await build({
     children: ['Ana'],
     parents: [{ username: 'popescu', password: 'parola12345', childId: 1 }],
@@ -133,7 +133,7 @@ test('plăți: cash parțial, depășire respinsă, părinte nu poate marca cash
   const { csrf } = await loginTeacher(agent);
   await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ month: '2026-12', confirmRemainingDays: 1 });
   const invoice = db.prepare("SELECT * FROM invoices WHERE month = '2026-12'").get();
-  assert.strictEqual(invoice.total, 60); // 2 zile de curs (1 decembrie e liberă) × 30
+  assert.strictEqual(invoice.total, 60); // 2 school days (1 December is a day off) × 30
 
   const p1 = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: invoice.id, amount: 50, method: 'cash' });
   assert.strictEqual(p1.status, 200);
@@ -146,13 +146,13 @@ test('plăți: cash parțial, depășire respinsă, părinte nu poate marca cash
   assert.strictEqual(p2.body.balance, 0);
 
   const negative = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: invoice.id, amount: -10, method: 'cash' });
-  assert.strictEqual(negative.status, 400); // corecție fără motiv
+  assert.strictEqual(negative.status, 400); // correction without a reason
 
   const negativeOk = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: invoice.id, amount: -10, method: 'cash', reason: 'greșeală' });
   assert.strictEqual(negativeOk.status, 200);
   assert.strictEqual(negativeOk.body.balance, 10);
 
-  // părintele nu are voie la cash
+  // the parent is not allowed to pay cash
   const parent = request.agent(app);
   await parent.post('/login').type('form').send({ username: 'popescu', password: 'parola12345' });
   const page = await parent.get('/parinte');
@@ -162,7 +162,7 @@ test('plăți: cash parțial, depășire respinsă, părinte nu poate marca cash
   assert.strictEqual(cashParent.status, 403);
 });
 
-test('redeschiderea lunii e permisă și cu plăți; plata rămâne', async () => {
+test('reopening the month is allowed even with payments; the payment stays', async () => {
   const { db, app } = await build({ children: ['Ana'] });
   const agent = request.agent(app);
   const { csrf } = await loginTeacher(agent);
@@ -174,7 +174,7 @@ test('redeschiderea lunii e permisă și cu plăți; plata rămâne', async () =
   assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM payments WHERE invoice_id = ?').get(f.id).n, 1);
 });
 
-test('părintele vede doar copilul lui; colectorul vede clasa', async () => {
+test('the parent sees only their own child; the collector sees the class', async () => {
   const { app } = await build({
     children: ['Ana Popescu', 'Bogdan Ionescu'],
     parents: [
@@ -197,7 +197,7 @@ test('părintele vede doar copilul lui; colectorul vede clasa', async () => {
   assert.ok(classPage.text.includes('Ana Popescu') && classPage.text.includes('Bogdan Ionescu'));
 });
 
-test('înregistrare părinte: cod greșit, cod bun → în așteptare → aprobare → login', async () => {
+test('parent registration: wrong code, good code → pending → approval → login', async () => {
   const { db, app } = await build({ children: ['Ana Popescu'] });
 
   const wrong = await request(app).post('/inregistrare').type('form').send({
@@ -234,7 +234,7 @@ test('înregistrare părinte: cod greșit, cod bun → în așteptare → aproba
   assert.strictEqual(ok.status, 302);
 });
 
-test('învățătoarea creează cont direct, cu parolă temporară (fără email)', async () => {
+test('the teacher creates an account directly, with a temporary password (no email)', async () => {
   const { app } = await build({ children: ['Ana Popescu'] });
   const agent = request.agent(app);
   const { csrf } = await loginTeacher(agent);
@@ -251,7 +251,7 @@ test('învățătoarea creează cont direct, cu parolă temporară (fără email
   const double = await agent.post('/api/utilizator/creaza').set('x-csrf-token', csrf).send({ childId: 1, username: 'popescu' });
   assert.strictEqual(double.status, 409);
 
-  // contul creat se poate autentifica direct și e forțat să schimbe parola
+  // the created account can log in directly and is forced to change the password
   const entry = await request(app)
     .post('/login')
     .type('form')
@@ -259,13 +259,13 @@ test('învățătoarea creează cont direct, cu parolă temporară (fără email
   assert.strictEqual(entry.status, 302);
   assert.ok(entry.headers.location.endsWith('/schimba-parola'));
 
-  // ecranul Copii & conturi se randează curat
+  // the Copii & conturi screen renders cleanly
   const page = await agent.get('/copii');
   assert.ok(!/undefined|NaN/.test(page.text));
   assert.ok(page.text.includes('popescu'));
 });
 
-test('al treilea părinte al aceluiași copil e refuzat', async () => {
+test('a third parent of the same child is refused', async () => {
   const { app } = await build({
     children: ['Ana Popescu'],
     parents: [
@@ -280,7 +280,7 @@ test('al treilea părinte al aceluiași copil e refuzat', async () => {
   assert.ok(r.text.includes('maxim 2'));
 });
 
-test('nume de utilizator duplicat la înregistrare e refuzat', async () => {
+test('duplicate username at registration is refused', async () => {
   const { app } = await build({
     children: ['Ana Popescu', 'Bogdan Ionescu'],
     parents: [{ username: 'ionescu', password: 'parola12345', childId: 2 }],
@@ -292,13 +292,13 @@ test('nume de utilizator duplicat la înregistrare e refuzat', async () => {
   assert.ok(r.text.includes('luat'));
 });
 
-test('„Toți absenți" din bara de jos (formular, valoare text "0") chiar îi face absenți', async () => {
+test('„Toți absenți" from the bottom bar (form, text value "0") really makes them absent', async () => {
   const { db, app } = await build({ children: ['Ana Popescu', 'Bogdan Ionescu'] });
   const agent = request.agent(app);
   const { csrf } = await loginTeacher(agent);
   const date = '2026-12-02';
 
-  // un copil notat prezent explicit, ca să se vadă diferența
+  // a child explicitly marked present, so the difference is visible
   await agent.post('/api/azi').set('x-csrf-token', csrf).send({ date, childId: 1, field: 'present', value: 1 });
 
   const r = await agent
@@ -309,23 +309,23 @@ test('„Toți absenți" din bara de jos (formular, valoare text "0") chiar îi 
 
   const rows = db.prepare('SELECT * FROM attendance WHERE date = ?').all(date);
   assert.strictEqual(rows.length, 2);
-  assert.ok(rows.every((x) => x.present === 0), 'toți trebuie să fie absenți');
+  assert.ok(rows.every((x) => x.present === 0), 'all must be absent');
 
   const page = await agent.get('/azi?data=' + date);
   assert.ok(page.text.includes('0 prezenți') || /<span id="c-prezenti">0<\/span>/.test(page.text));
 
-  // și invers: "Toți prezenți"
+  // and the reverse: "Toți prezenți"
   await agent.post('/azi/bulk').type('form').send({ _csrf: csrf, date, present: '1' });
   const after = db.prepare('SELECT * FROM attendance WHERE date = ?').all(date);
-  assert.ok(after.every((x) => x.present === 1), 'toți trebuie să fie prezenți');
+  assert.ok(after.every((x) => x.present === 1), 'all must be present');
 });
 
-test('totalul e separat: cash pe afterschool nu acoperă masa și invers', async () => {
+test('the total is split: cash on afterschool does not cover the meal and vice versa', async () => {
   const { db, app } = await build({ children: ['Ana Popescu'] });
   const agent = request.agent(app);
   const { csrf } = await loginTeacher(agent);
 
-  // 1 decembrie e liberă (Ziua Națională) → 2 zile de curs (2 și 3) și o masă
+  // 1 December is a day off (National Day) → 2 school days (2 and 3) and one meal
   await agent.post('/api/azi').set('x-csrf-token', csrf).send({ date: '2026-12-03', childId: 1, field: 'meal_order', value: 1 });
   await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ month: '2026-12', confirmRemainingDays: 1 });
   const f = db.prepare("SELECT * FROM invoices WHERE month = '2026-12'").get();
@@ -333,7 +333,7 @@ test('totalul e separat: cash pe afterschool nu acoperă masa și invers', async
   assert.strictEqual(f.total_food, 20);
   assert.strictEqual(f.total, 80);
 
-  // plata pe afterschool nu are voie să treacă peste 60, deși totalul e 80
+  // a payment on afterschool must not exceed 60, although the total is 80
   const too = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: f.id, amount: 80, method: 'cash' });
   assert.strictEqual(too.status, 400);
   assert.ok(too.body.error.includes('afterschool'));
@@ -344,13 +344,13 @@ test('totalul e separat: cash pe afterschool nu acoperă masa și invers', async
   assert.strictEqual(cashAfterschool.body.mealBalance, 20);
   assert.strictEqual(cashAfterschool.body.balance, 20);
 
-  // masa nu se încasează cash de către învățătoare — se plătește prin transfer la colector
+  // the meal is not collected in cash by the teacher — it is paid by transfer to the collector
   const cashMeal = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: f.id, amount: 25, method: 'cash', category: 'meal' });
   assert.strictEqual(cashMeal.status, 403);
   assert.ok(cashMeal.body.error.includes('colector'));
 });
 
-test('colectorul marchează transfer doar pe masa și ecranul arată ambele buzunare', async () => {
+test('the collector marks transfer only on the meal and the screen shows both pockets', async () => {
   const { db, app } = await build({
     children: ['Ana Popescu'],
     parents: [{ username: 'popescu', password: 'parola12345', childId: 1, collector: true }],
@@ -367,7 +367,7 @@ test('colectorul marchează transfer doar pe masa și ecranul arată ambele buzu
   assert.strictEqual(page.status, 200);
   assert.ok(!/undefined|NaN/.test(page.text));
   assert.ok(page.text.includes('Masă · catering'));
-  // un singur buton de transfer (pe masă); afterschool-ul e doar informativ
+  // a single transfer button (on the meal); afterschool is informational only
   assert.strictEqual((page.text.match(/data-plata="transfer"[^>]*>Achitat</g) || []).length, 1);
   assert.ok(!page.text.includes('data-categorie="teacher" data-rest'));
   const m = page.text.match(/data-csrf="([^"]+)"/);
@@ -380,19 +380,19 @@ test('colectorul marchează transfer doar pe masa și ecranul arată ambele buzu
   assert.strictEqual(t.body.mealBalance, 0);
   assert.strictEqual(t.body.teacherBalance, 60);
 
-  // colectorul nu poate marca cash
+  // the collector cannot mark cash
   const cash = await col.post('/api/plata').set('x-csrf-token', m[1]).send({ invoiceId: f.id, amount: 10, method: 'cash', category: 'meal' });
   assert.strictEqual(cash.status, 403);
 
-  // ...și nici transfer pe afterschool (acela se dă cash învățătoarei)
+  // ...nor transfer on afterschool (that is given as cash to the teacher)
   const transferAfterschool = await col.post('/api/plata').set('x-csrf-token', m[1]).send({ invoiceId: f.id, amount: 10, method: 'transfer', category: 'teacher' });
   assert.strictEqual(transferAfterschool.status, 403);
 
-  // ecranul colectorului nu oferă buton pentru afterschool
+  // the collector screen offers no button for afterschool
   const pageAfter = await col.get('/clasa');
   assert.ok(!pageAfter.text.includes('data-categorie="teacher" data-rest'));
 
-  // părintele (necolector) vede ambele sume separate, doar ale copilului lui
+  // the parent (non-collector) sees both amounts separately, only for their own child
   db.prepare("UPDATE users SET collector = 0 WHERE username = 'popescu'").run();
   const noCollector = request.agent(app);
   await noCollector.post('/login').type('form').send({ username: 'popescu', password: 'parola12345' });
@@ -400,12 +400,12 @@ test('colectorul marchează transfer doar pe masa și ecranul arată ambele buzu
   assert.ok(!/undefined|NaN/.test(parentView.text));
   assert.ok(parentView.text.includes('Afterschool — învățătoarei'));
   assert.ok(parentView.text.includes('Masă — catering'));
-  assert.ok(parentView.text.includes('de dat: 60,00 lei'));   // afterschool încă neplătit
-  assert.ok(parentView.text.includes('achitat'));             // masa a fost achitată prin transfer
+  assert.ok(parentView.text.includes('de dat: 60,00 lei'));   // afterschool not yet paid
+  assert.ok(parentView.text.includes('achitat'));             // the meal was paid by transfer
   assert.strictEqual((await noCollector.get('/clasa')).status, 403);
 });
 
-test('ecranul de plăți al învățătoarei: cash doar pe afterschool, masa e prin transfer', async () => {
+test('the teacher payments screen: cash only on afterschool, the meal is by transfer', async () => {
   const { db, app } = await build({ children: ['Ana Popescu'] });
   const agent = request.agent(app);
   const { csrf } = await loginTeacher(agent);
@@ -415,11 +415,11 @@ test('ecranul de plăți al învățătoarei: cash doar pe afterschool, masa e p
   const page = await agent.get('/plati?luna=2026-12');
   assert.strictEqual(page.status, 200);
   assert.ok(!/undefined|NaN/.test(page.text));
-  // un singur buton de încasare (afterschool), niciunul pe masă
+  // a single collect button (afterschool), none on the meal
   assert.strictEqual((page.text.match(/data-plata=/g) || []).length, 1);
   assert.ok(!page.text.includes('Cash masă'));
-  assert.ok(/class="pr pr-masa"[\s\S]*?la colector/.test(page.text), 'masa trimisă la colector');
-  // dialogul propriu e disponibil, nu prompt() nativ
+  assert.ok(/class="pr pr-masa"[\s\S]*?la colector/.test(page.text), 'meal sent to the collector');
+  // the custom dialog is available, not the native prompt()
   assert.ok(!/prompt\(/.test(page.text));
   assert.ok(page.text.includes('app.js'));
 
@@ -428,7 +428,7 @@ test('ecranul de plăți al învățătoarei: cash doar pe afterschool, masa e p
   assert.strictEqual(cashMeal.status, 403);
 });
 
-test('toate ecranele învățătoarei se randează curat (fără undefined/NaN)', async () => {
+test('all teacher screens render cleanly (no undefined/NaN)', async () => {
   const { app } = await build({
     children: ['Ana Popescu', 'Bogdan Ionescu'],
     parents: [{ username: 'popescu', password: 'parola12345', childId: 1, collector: true }],
@@ -439,10 +439,10 @@ test('toate ecranele învățătoarei se randează curat (fără undefined/NaN)'
 
   const screens = [
     '/azi',
-    '/azi?data=2026-12-24',   // zi de vacanță
-    '/azi?data=2026-12-05',   // sâmbătă
+    '/azi?data=2026-12-24',   // holiday day
+    '/azi?data=2026-12-05',   // Saturday
     '/luna',
-    '/luna?luna=2027-02',     // vacanța de schi
+    '/luna?luna=2027-02',     // ski holiday
     '/facturi',
     '/facturi?luna=2026-11',
     '/facturi/print?luna=2026-12',
@@ -454,27 +454,27 @@ test('toate ecranele învățătoarei se randează curat (fără undefined/NaN)'
   for (const filePath of screens) {
     const r = await agent.get(filePath);
     assert.strictEqual(r.status, 200, `${filePath} → ${r.status}`);
-    assert.ok(!/undefined|NaN/.test(r.text), `${filePath} conține undefined/NaN`);
+    assert.ok(!/undefined|NaN/.test(r.text), `${filePath} contains undefined/NaN`);
   }
 
-  // părintele și colectorul
+  // the parent and the collector
   const p = request.agent(app);
   await p.post('/login').type('form').send({ username: 'popescu', password: 'parola12345' });
   for (const filePath of ['/parinte', '/parinte?luna=2026-11', '/clasa', '/clasa/print?luna=2026-12']) {
     const r = await p.get(filePath);
     assert.strictEqual(r.status, 200, `${filePath} → ${r.status}`);
-    assert.ok(!/undefined|NaN/.test(r.text), `${filePath} conține undefined/NaN`);
+    assert.ok(!/undefined|NaN/.test(r.text), `${filePath} contains undefined/NaN`);
   }
 });
 
-test('ziua liberă marcată manual, apoi ziua de program: comutarea merge', async () => {
+test('day off marked manually, then the school day: switching works', async () => {
   const { db, app } = await build({ children: ['Ana'] });
   const agent = request.agent(app);
   const { csrf } = await loginTeacher(agent);
-  // 1 decembrie e oricum liberă (calendarul școlar); marchez și 3 decembrie liberă
+  // 1 December is a day off anyway (school calendar); I also mark 3 December as a day off
   await agent.post('/api/zi').set('x-csrf-token', csrf).send({ date: '2026-12-03', school: 0 });
   const state = await agent.get('/facturi?luna=2026-12');
-  assert.ok(state.text.includes('30,00')); // doar 2 decembrie rămâne taxabilă
+  assert.ok(state.text.includes('30,00')); // only 2 December remains chargeable
   const f0 = db.prepare('SELECT COUNT(*) AS n FROM invoices').get();
   assert.strictEqual(f0.n, 0);
   await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ month: '2026-12', confirmRemainingDays: 1 });
@@ -483,12 +483,12 @@ test('ziua liberă marcată manual, apoi ziua de program: comutarea merge', asyn
   assert.strictEqual(invoice.total, 30);
 });
 
-test('ziua liberă din calendarul școlar: blocată, netaxată, deblocabilă', async () => {
+test('day off from the school calendar: blocked, not charged, unblockable', async () => {
   const { db, app } = await build({ children: ['Ana Popescu'] });
   const agent = request.agent(app);
   const { csrf } = await loginTeacher(agent);
 
-  // 1 decembrie = Ziua Națională, 24 decembrie = vacanța de iarnă
+  // 1 December = National Day, 24 December = winter holiday
   const page = await agent.get('/azi?data=2026-12-24');
   assert.strictEqual(page.status, 200);
   assert.ok(page.text.includes('Vacanța de iarnă'));
@@ -501,14 +501,14 @@ test('ziua liberă din calendarul școlar: blocată, netaxată, deblocabilă', a
   const bulkBlocked = await agent.post('/azi/bulk').type('form').send({ _csrf: csrf, date: '2026-12-24', present: '0' });
   assert.strictEqual(bulkBlocked.status, 409);
 
-  // învățătoarea poate debloca ziua dacă a ținut program
+  // the teacher can unblock the day if she held school
   await agent.post('/api/zi').set('x-csrf-token', csrf).send({ date: '2026-12-24', school: 1 });
   const unlocked = await agent.post('/api/azi').set('x-csrf-token', csrf).send({ date: '2026-12-24', childId: 1, field: 'meal_order', value: 1 });
   assert.strictEqual(unlocked.status, 200);
   assert.strictEqual(unlocked.body.meal_order, 1);
 
-  // 24 decembrie e deblocată și are masă; 1 decembrie rămâne liberă → se calculează doar
-  // zilele de până azi din luna curentă (2 și 3 decembrie) = 60 lei, fără porții
+  // 24 December is unblocked and has a meal; 1 December stays a day off → only the days up to
+  // today in the current month are computed (2 and 3 December) = 60 lei, no portions
   const closed = await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ month: '2026-12', confirmRemainingDays: 1 });
   assert.strictEqual(closed.body.totals.total, 60);
   const day24 = db.prepare("SELECT * FROM days WHERE date = '2026-12-24'").get();
@@ -516,39 +516,39 @@ test('ziua liberă din calendarul școlar: blocată, netaxată, deblocabilă', a
   assert.strictEqual(day24.source, 'manual');
 });
 
-test('importul calendarului nu calcă peste zilele notate de învățătoare', async () => {
+test('the calendar import does not overwrite the days recorded by the teacher', async () => {
   const { db } = await build({ children: ['Ana Popescu'] });
   const d = require('../src/data');
   const h = require('../src/helpers');
 
-  // învățătoarea a notat explicit 24 decembrie ca zi cu program
+  // the teacher explicitly recorded 24 December as a school day
   await d.setDay(db, '2026-12-24', { school: 1 }, 1);
   const report = d.applyCalendar(db, new Date('2026-12-03T12:00:00Z'));
 
-  assert.ok(report.added.length > 20, 'adaugă zilele libere lipsă');
+  assert.ok(report.added.length > 20, 'adds the missing days off');
   assert.ok(report.skipped.some((s) => s.date === '2026-12-24'));
   const day = db.prepare("SELECT * FROM days WHERE date = '2026-12-24'").get();
   assert.strictEqual(day.school, 1);
   assert.strictEqual(day.source, 'manual');
 
-  // idempotent: a doua rulare nu mai adaugă nimic
+  // idempotent: the second run adds nothing more
   const again = d.applyCalendar(db, new Date('2026-12-03T12:00:00Z'));
   assert.strictEqual(again.added.length, 0);
   assert.strictEqual(again.updated.length, report.added.length);
 
-  // o zi din vacanță nu se taxează nici fără nicio notare
+  // a holiday day is not charged even with no record
   assert.strictEqual(d.defaultSchoolFor(db, '2026-12-28'), 0);
-  assert.strictEqual(d.defaultSchoolFor(db, '2026-12-02'), 1); // miercuri, zi de curs
-  assert.strictEqual(d.defaultSchoolFor(db, '2026-12-05'), 0); // sâmbătă
+  assert.strictEqual(d.defaultSchoolFor(db, '2026-12-02'), 1); // Wednesday, school day
+  assert.strictEqual(d.defaultSchoolFor(db, '2026-12-05'), 0); // Saturday
   assert.ok(h.weekday('2026-12-05') === 6);
 
-  // o zi din vacanța de toamnă (lună trecută): liberă, apoi deblocată de învățătoare
+  // a day from the autumn holiday (last month): day off, then unblocked by the teacher
   assert.strictEqual(d.defaultSchoolFor(db, '2026-10-27'), 0);
   d.setDay(db, '2026-10-27', { school: 1 }, 1);
   assert.strictEqual(d.defaultSchoolFor(db, '2026-10-27'), 1);
 });
 
-test('niciun ecran nu folosește dialoguri native (confirm/prompt/alert)', async () => {
+test('no screen uses native dialogs (confirm/prompt/alert)', async () => {
   const { app } = await build({
     children: ['Ana Popescu'],
     parents: [{ username: 'popescu', password: 'parola12345', childId: 1, collector: true }],
@@ -558,23 +558,23 @@ test('niciun ecran nu folosește dialoguri native (confirm/prompt/alert)', async
   for (const filePath of ['/azi', '/luna', '/copii', '/plati', '/facturi', '/setari', '/azi?data=2026-12-03']) {
     const r = await teacherAgent.get(filePath);
     assert.strictEqual(r.status, 200, filePath);
-    assert.ok(!/\bconfirm\(|\bprompt\(|\balert\(/.test(r.text), filePath + ' folosește un dialog nativ');
+    assert.ok(!/\bconfirm\(|\bprompt\(|\balert\(/.test(r.text), filePath + ' uses a native dialog');
   }
   const parentAgent = request.agent(app);
   await parentAgent.post('/login').type('form').send({ username: 'popescu', password: 'parola12345' });
   for (const filePath of ['/parinte', '/clasa']) {
     const r = await parentAgent.get(filePath);
     assert.strictEqual(r.status, 200, filePath);
-    assert.ok(!/\bconfirm\(|\bprompt\(|\balert\(/.test(r.text), filePath + ' folosește un dialog nativ');
+    assert.ok(!/\bconfirm\(|\bprompt\(|\balert\(/.test(r.text), filePath + ' uses a native dialog');
   }
-  // dialogurile aplicației se rezolvă din propriii handleri, nu din evenimentul `close`
+  // the app dialogs resolve from their own handlers, not from the `close` event
   const js = await teacherAgent.get('/app.js');
   assert.strictEqual(js.status, 200);
   assert.ok(/function finish\(/.test(js.text));
-  assert.ok(!/addEventListener\(\s*'close'/.test(js.text), 'nu te baza pe evenimentul close al <dialog>');
+  assert.ok(!/addEventListener\(\s*'close'/.test(js.text), 'do not rely on the close event of <dialog>');
 });
 
-test('colectorul poate marca banii primiți pe masă și înainte de închiderea lunii', async () => {
+test('the collector can mark the money received for the meal even before the month is closed', async () => {
   const { db, app } = await build({
     children: ['Ana Popescu'],
     parents: [{ username: 'popescu', password: 'parola12345', childId: 1, collector: true }],
@@ -588,32 +588,32 @@ test('colectorul poate marca banii primiți pe masă și înainte de închiderea
   await col.post('/login').type('form').send({ username: 'popescu', password: 'parola12345' });
   const page = await col.get('/clasa');
   assert.strictEqual(page.status, 200);
-  assert.ok(page.text.includes('provizoriu'), 'luna deschisă se anunță ca provizorie');
-  assert.ok(/data-plata="transfer"[^>]*>Achitat</.test(page.text), 'butonul de transfer („Achitat") există înainte de închidere');
+  assert.ok(page.text.includes('provizoriu'), 'the open month is announced as provisional');
+  assert.ok(/data-plata="transfer"[^>]*>Achitat</.test(page.text), 'the transfer button („Achitat") exists before closing');
 
   const f = db.prepare("SELECT * FROM invoices WHERE month = '2026-12'").get();
-  assert.ok(f, 'factura provizorie se creează la deschiderea raportului');
+  assert.ok(f, 'the provisional invoice is created when the report is opened');
   assert.strictEqual(f.provisional, 1);
   assert.strictEqual(f.total_afterschool, 60); // 2 zile × 30
-  assert.strictEqual(f.total_food, 40); // 2 porții × 20
+  assert.strictEqual(f.total_food, 40); // 2 portions × 20
 
   const m = page.text.match(/data-csrf="([^"]+)"/);
   const t = await col.post('/api/plata').set('x-csrf-token', m[1]).send({ invoiceId: f.id, amount: 15, method: 'transfer', category: 'meal' });
   assert.strictEqual(t.status, 200);
   assert.strictEqual(t.body.mealBalance, 25);
 
-  // închiderea lunii nu pierde plata și îngheață factura
+  // closing the month does not lose the payment and freezes the invoice
   const closed = await teacherAgent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ month: '2026-12', confirmRemainingDays: 1 });
   assert.strictEqual(closed.status, 200);
   const after = db.prepare("SELECT * FROM invoices WHERE month = '2026-12'").get();
   assert.strictEqual(after.provisional, 0);
   assert.strictEqual(after.id, f.id);
   const payment = await teacherAgent.get('/plati?luna=2026-12');
-  assert.ok(payment.text.includes('15,00'), 'plata din timpul lunii rămâne pe factură');
+  assert.ok(payment.text.includes('15,00'), 'the payment made during the month stays on the invoice');
   assert.ok(!/undefined|NaN/.test(payment.text));
 });
 
-test('corecție: se scoate o sumă introdusă greșit, doar pe buzunarul propriu și cu motiv', async () => {
+test('correction: a wrongly entered amount is removed, only on the own pocket and with a reason', async () => {
   const { db, app } = await build({
     children: ['Ana Popescu'],
     parents: [{ username: 'popescu', password: 'parola12345', childId: 1, collector: true }],
@@ -623,7 +623,7 @@ test('corecție: se scoate o sumă introdusă greșit, doar pe buzunarul propriu
   await teacherAgent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ month: '2026-12', confirmRemainingDays: 1 });
   const f = db.prepare("SELECT * FROM invoices WHERE month = '2026-12'").get();
 
-  // încasează 60, apoi observă că a greșit și scoate 20
+  // collects 60, then notices the mistake and removes 20
   await teacherAgent.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: f.id, amount: 60, method: 'cash', category: 'teacher' });
   const noReason = await teacherAgent.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: f.id, amount: -20, method: 'cash', category: 'teacher' });
   assert.strictEqual(noReason.status, 400);
@@ -635,13 +635,13 @@ test('corecție: se scoate o sumă introdusă greșit, doar pe buzunarul propriu
   assert.strictEqual(correction.body.teacherPaid, 40);
   assert.strictEqual(correction.body.teacherBalance, 20);
 
-  // butonul de corecție apare doar pe buzunarul propriu: învățătoare → afterschool
+  // the correction button appears only on one's own pocket: teacher → afterschool
   const page = await teacherAgent.get('/plati?luna=2026-12');
   const corrections = page.text.match(/data-corectie="1" data-suma="([^"]+)" data-categorie="([^"]+)"/g) || [];
-  assert.ok(corrections.length >= 1, 'apare butonul de corecție pe plățile de afterschool');
+  assert.ok(corrections.length >= 1, 'the correction button appears on the afterschool payments');
   assert.ok(corrections.every((c) => c.includes('data-categorie="teacher"')));
 
-  // învățătoarea nu poate corecta masa (nici măcar o plată existentă acolo)
+  // the teacher cannot correct the meal (not even an existing payment there)
   const meal = await teacherAgent.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: f.id, amount: -10, method: 'cash', category: 'meal', reason: 'nu e treaba mea' });
   assert.strictEqual(meal.status, 403);
 });

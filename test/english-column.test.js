@@ -1,7 +1,7 @@
 'use strict';
 
-// Facturi + raportul printat (ecranele învățătoarei): Afterschool, Engleză, Învățătoare (= cele două, o singură plată),
-// Masă, apoi Total (cu masa) — afișat discret, util părinților; banii învățătoarei sunt coloana Învățătoare.
+// Facturi + the printed report (teacher screens): Afterschool, Engleză, Învățătoare (= the two, a single payment),
+// Masă, then Total (with the meal) — shown discreetly, useful to parents; the teacher's money is the Învățătoare column.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -31,34 +31,34 @@ async function page(filePath) {
 }
 const amountsFrom = (html) => [...html.matchAll(/([\d.]+,\d{2}) lei/g)].map((m) => m[1]);
 
-// Ana: 2 zile × 30 = 60 afterschool, 1 lecție = 20 engleză → 80 învățătoare; 1 porție = 20 masă
+// Ana: 2 days × 30 = 60 afterschool, 1 lesson = 20 English → 80 teacher; 1 portion = 20 meal
 for (const filePath of ['/facturi', '/facturi/print']) {
-  test(`${filePath}: antet Afterschool, Engleză, Învățătoare, Masă, Total`, async () => {
+  test(`${filePath}: header Afterschool, Engleză, Învățătoare, Masă, Total`, async () => {
     const t = await page(filePath);
     const headerRow = t.match(/<thead>[\s\S]*?<\/thead>/)[0];
     assert.match(headerRow, /Afterschool[\s\S]*Engleză[\s\S]*Învățătoare[\s\S]*Masă[\s\S]*Total/);
-    assert.match(headerRow, /class="[^"]*col-total[^"]*"[^>]*>Total/, 'coloana Total e marcată ca secundară');
+    assert.match(headerRow, /class="[^"]*col-total[^"]*"[^>]*>Total/, 'the Total column is marked as secondary');
   });
 
-  test(`${filePath}: rândul copilului — 60 + 20 = 80 învățătoare, 20 masă, 100 total`, async () => {
+  test(`${filePath}: the child row — 60 + 20 = 80 teacher, 20 meal, 100 total`, async () => {
     const t = await page(filePath);
     const row = t.match(/<tr>\s*<td>Popescu Ana[\s\S]*?<\/tr>/)[0].replace(/<span class="det-mobil">[\s\S]*?<\/span>/, '');
     assert.deepStrictEqual(amountsFrom(row).slice(0, 5), ['60,00', '20,00', '80,00', '20,00', '100,00']);
   });
 
-  test(`${filePath}: rândul de total are aceleași coloane`, async () => {
+  test(`${filePath}: the total row has the same columns`, async () => {
     const t = await page(filePath);
     const footer = t.match(/<tfoot>[\s\S]*?<\/tfoot>/)[0];
     assert.deepStrictEqual(amountsFrom(footer).slice(0, 5), ['60,00', '20,00', '80,00', '20,00', '100,00']);
   });
 }
 
-test('/facturi pe telefon: detaliul arată afterschool, engleză și masă', async () => {
+test('/facturi on the phone: the detail shows afterschool, English and meal', async () => {
   const t = await page('/facturi');
   assert.match(t, /class="det-mobil"[^]*?afterschool 60,00 lei · engleză 20,00 lei · masă 20,00 lei/);
 });
 
-test('/facturi: cardul de sus — Învățătoare, Masă și totalul lunii marcat „pentru părinți"', async () => {
+test('/facturi: the top card — Învățătoare, Masă and the month total marked „pentru părinți"', async () => {
   const t = await page('/facturi');
   const card = t.match(/<div class="totaluri card">\s*<div>\s*<span class="eticheta">Învățătoare[\s\S]*?<\/div>\s*<\/div>/)[0];
   assert.ok(card.includes('80,00 lei'));
@@ -67,12 +67,12 @@ test('/facturi: cardul de sus — Învățătoare, Masă și totalul lunii marca
   assert.ok(card.includes('pentru părinți'));
 });
 
-test('/facturi/print: rândul „Total general" e înapoi, cu explicația', async () => {
+test('/facturi/print: the „Total general" row is back, with the explanation', async () => {
   const t = await page('/facturi/print');
   assert.match(t, /Total general[\s\S]*?100,00 lei/);
 });
 
-test('părintele vede în continuare totalul general', async () => {
+test('the parent still sees the grand total', async () => {
   const db = openDb(':memory:');
   await seedTeacher(db, CONFIG);
   db.prepare("INSERT INTO children(name, active, created_at) VALUES('Popescu Ana', 1, 'x')").run();

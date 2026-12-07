@@ -1,6 +1,6 @@
 'use strict';
 
-// Coada de salvare de pe „Azi": modificările rămân pe telefon până ajung la server.
+// The save queue on „Azi": changes stay on the phone until they reach the server.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -13,7 +13,7 @@ function memory() {
 const networkError = () => Object.assign(new TypeError('Failed to fetch'), { network: true });
 const serverError = (msg) => Object.assign(new Error(msg), { status: 409 });
 
-test('o modificare reușită nu rămâne în coadă', async () => {
+test('a successful change does not stay in the queue', async () => {
   const sent = [];
   const c = createQueue({ storage: memory(), send: async (x) => { sent.push(x); return { ok: true }; } });
   await c.add({ date: '2026-12-03', childId: 1, field: 'present', value: 0 });
@@ -21,16 +21,16 @@ test('o modificare reușită nu rămâne în coadă', async () => {
   assert.strictEqual(sent.length, 1);
 });
 
-test('fără rețea: rămâne în coadă, persistată, și se trimite la reîncercare', async () => {
+test('without network: it stays in the queue, persisted, and is sent on retry', async () => {
   const monthInfo = memory();
   let online = false;
   const c = createQueue({ storage: monthInfo, send: async () => { if (!online) throw networkError(); return { ok: true }; } });
   const result = await c.add({ date: '2026-12-03', childId: 1, field: 'present', value: 0 });
   assert.strictEqual(result.state, 'in-coada');
   assert.strictEqual(c.unsaved(), 1);
-  assert.ok(monthInfo.getItem('c1-coada'), 'persistată');
+  assert.ok(monthInfo.getItem('c1-coada'), 'persisted');
 
-  // o pagină nouă (alt tab / redeschidere) vede aceeași coadă
+  // a new page (another tab / reopening) sees the same queue
   const c2 = createQueue({ storage: monthInfo, send: async () => ({ ok: true }) });
   assert.strictEqual(c2.unsaved(), 1);
   online = true;
@@ -38,7 +38,7 @@ test('fără rețea: rămâne în coadă, persistată, și se trimite la reînce
   assert.strictEqual(c.unsaved(), 0);
 });
 
-test('aceeași celulă modificată de mai multe ori offline: se trimite doar ultima valoare', async () => {
+test('the same cell changed several times offline: only the last value is sent', async () => {
   const sent = [];
   let online = false;
   const c = createQueue({ storage: memory(), send: async (x) => { if (!online) throw networkError(); sent.push(x); return { ok: true }; } });
@@ -51,7 +51,7 @@ test('aceeași celulă modificată de mai multe ori offline: se trimite doar ult
   assert.deepStrictEqual(sent.map((x) => [x.field, x.value]).sort(), [['meal_order', 1], ['present', 1]]);
 });
 
-test('eroare de la server (ex. luna închisă): nu se reîncearcă, iese din coadă', async () => {
+test('server error (e.g. closed month): it is not retried, it leaves the queue', async () => {
   const c = createQueue({ storage: memory(), send: async () => { throw serverError('luna e închisă'); } });
   const result = await c.add({ date: '2026-11-03', childId: 1, field: 'present', value: 0 });
   assert.strictEqual(result.state, 'refuzat');
@@ -59,7 +59,7 @@ test('eroare de la server (ex. luna închisă): nu se reîncearcă, iese din coa
   assert.strictEqual(c.unsaved(), 0);
 });
 
-test('modificările mai vechi de 12 ore nu se mai trimit', async () => {
+test('changes older than 12 hours are no longer sent', async () => {
   const monthInfo = memory();
   const old = Date.now() - 13 * 3600 * 1000;
   monthInfo.setItem('c1-coada', JSON.stringify({ '2026-12-01|1|prezent': { date: '2026-12-01', childId: 1, field: 'present', value: 0, at: old } }));
@@ -70,7 +70,7 @@ test('modificările mai vechi de 12 ore nu se mai trimit', async () => {
   assert.strictEqual(sent.length, 0);
 });
 
-test('ascultătorii află starea: salvat / se salvează / nesalvat', async () => {
+test('listeners learn the state: saved / saving / unsaved', async () => {
   const states = [];
   let online = false;
   const c = createQueue({ storage: memory(), send: async () => { if (!online) throw networkError(); return { ok: true }; } });

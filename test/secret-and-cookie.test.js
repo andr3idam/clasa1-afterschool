@@ -1,6 +1,6 @@
 'use strict';
 
-// Pornirea refuză un SESSION_SECRET lipsă / cunoscut / scurt, iar un cookie stricat nu mai dă 500.
+// Startup refuses a missing / known / short SESSION_SECRET, and a broken cookie no longer gives 500.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -26,38 +26,38 @@ function app(opts = {}) {
   }
 }
 
-test('fără SESSION_SECRET aplicația nu pornește', () => {
+test('without SESSION_SECRET the app does not start', () => {
   assert.throws(() => app({ secret: undefined }), /SESSION_SECRET lipsește/);
   assert.throws(() => app({ secret: '' }), /SESSION_SECRET lipsește/);
 });
 
-test('valoarea implicită din repo nu e acceptată (oricine a citit codul și-ar fabrica sesiunea)', () => {
+test('the default value from the repo is not accepted (anyone who read the code could forge a session)', () => {
   assert.throws(() => app({ secret: 'dev-secret-schimba-ma' }), /valoarea implicită din repo/);
 });
 
-test('în producție secretul trebuie să aibă minim 32 de caractere', () => {
+test('in production the secret must have at least 32 characters', () => {
   assert.throws(() => app({ secret: 'secret-scurt', env: 'production' }), /minim 32/);
   assert.doesNotThrow(() => app({ secret: 'x'.repeat(32), env: 'production' }));
 });
 
-test('în dezvoltare/teste un secret scurt e acceptat (suita nu cere openssl)', () => {
+test('in development/tests a short secret is accepted (the suite does not need openssl)', () => {
   assert.doesNotThrow(() => app({ secret: 's', env: 'test' }));
 });
 
-test('un cookie cu % invalid nu mai aruncă: se ignoră', () => {
+test('a cookie with an invalid % no longer throws: it is ignored', () => {
   assert.deepStrictEqual(parseCookies('c1tema=%'), {});
   assert.deepStrictEqual(parseCookies('a=1; c1tema=%; b=%E0%A4%A'), { a: '1' });
   assert.deepStrictEqual(parseCookies('c1tema=clasic'), { c1tema: 'clasic' });
 });
 
-test('GET cu cookie stricat răspunde 200, nu 500 (telefonul nu rămâne blocat)', async () => {
+test('GET with a broken cookie answers 200, not 500 (the phone does not stay stuck)', async () => {
   const a = app();
   const r = await request(a).get('/login').set('Cookie', 'c1tema=%');
   assert.strictEqual(r.status, 200);
   assert.match(r.text, /Intrare/);
 });
 
-test('cookie-ul de temă valid e în continuare citit', async () => {
+test('a valid theme cookie is still read', async () => {
   const a = app();
   const r = await request(a).get('/login').set('Cookie', 'c1tema=clasic');
   assert.strictEqual(r.status, 200);

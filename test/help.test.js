@@ -1,6 +1,6 @@
 'use strict';
 
-// „Cum se folosește": pagina de ajutor, link în meniul de sub nume (deasupra ieșirii) și în subsol.
+// „Cum se folosește": the help page, a link in the menu under the name (above logout) and in the footer.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -26,19 +26,19 @@ async function makeWorld() {
   return { app };
 }
 
-test('învățătoarea vede pagina de ajutor, cu pașii pe ecrane', async () => {
+test('the teacher sees the help page, with the steps per screen', async () => {
   const { app } = await makeWorld();
   const a = request.agent(app);
   await a.post('/login').type('form').send({ username: 'invatatoare', password: 'parola12345' });
   const r = await a.get('/ajutor');
   assert.strictEqual(r.status, 200);
   for (const word of ['Azi', 'Luna', 'Facturi', 'Plăți', 'Copii', 'Cum se folosește']) {
-    assert.ok(r.text.includes(word), 'pagina pomenește ' + word);
+    assert.ok(r.text.includes(word), 'the page mentions ' + word);
   }
   assert.match(r.text, /se consideră toți prezenți/);
 });
 
-test('și părintele are acces la ajutor', async () => {
+test('the parent also has access to help', async () => {
   const { app } = await makeWorld();
   const a = request.agent(app);
   await a.post('/login').type('form').send({ username: 'popescu', password: 'parola12345' });
@@ -46,20 +46,20 @@ test('și părintele are acces la ajutor', async () => {
   assert.strictEqual(r.status, 200);
 });
 
-test('fără sesiune, ajutorul duce la login', async () => {
+test('without a session, help leads to login', async () => {
   const { app } = await makeWorld();
   const r = await request(app).get('/ajutor');
   assert.strictEqual(r.status, 302);
   assert.match(r.headers.location, /\/login/);
 });
 
-test('linkul e doar în meniul de sub nume, nu și în subsol', async () => {
+test('the link is only in the menu under the name, not in the footer', async () => {
   const { app } = await makeWorld();
   const a = request.agent(app);
   await a.post('/login').type('form').send({ username: 'invatatoare', password: 'parola12345' });
   const page = await a.get('/azi');
-  assert.ok(!/Cum se folosește/.test(page.text), 'subsolul nu mai are linkul');
+  assert.ok(!/Cum se folosește/.test(page.text), 'the footer no longer has the link');
   const js = await request(app).get('/app.js');
-  assert.match(js.text, /'\/ajutor'/, 'meniul construit în JS duce la /ajutor');
-  assert.match(js.text, /Cum se folosește/, 'meniul are intrarea „Cum se folosește"');
+  assert.match(js.text, /'\/ajutor'/, 'the menu built in JS leads to /ajutor');
+  assert.match(js.text, /Cum se folosește/, 'the menu has the „Cum se folosește" entry');
 });

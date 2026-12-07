@@ -1,7 +1,7 @@
 'use strict';
 
-// Marca „After School 1C Albinuțe" + CSS/JS cu versiune în URL (un telefon care ține în cache
-// app.css vechi a arătat HTML nou cu stilul vechi).
+// The „After School 1C Albinuțe" brand + CSS/JS with a version in the URL (a phone that cached
+// an old app.css showed new HTML with the old style).
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -20,7 +20,7 @@ async function app() {
   return createApp({ db, config: CONFIG, basePath: '', sessionSecret: 's' });
 }
 
-test('CSS și JS se servesc cu versiune în URL', async () => {
+test('CSS and JS are served with a version in the URL', async () => {
   const p = await request(await app()).get('/login');
   const v = staticVersion();
   assert.match(v, /^[0-9a-f]{8,}$/);
@@ -28,7 +28,7 @@ test('CSS și JS se servesc cu versiune în URL', async () => {
   assert.ok(p.text.includes(`/app.js?v=${v}`), 'app.js cu ?v=');
 });
 
-test('versiunea se schimbă când se schimbă CSS-ul', () => {
+test('the version changes when the CSS changes', () => {
   const v1 = staticVersion();
   const css = path.join(__dirname, '..', 'public', 'app.css');
   const before = fs.readFileSync(css);
@@ -40,7 +40,7 @@ test('versiunea se schimbă când se schimbă CSS-ul', () => {
   }
 });
 
-test('pagina de intrare: marca text, fără imaginea logo', async () => {
+test('login page: the text brand, without the logo image', async () => {
   const p = await request(await app()).get('/login');
   assert.ok(p.text.includes('After School'));
   assert.ok(p.text.includes('1C'));
@@ -48,7 +48,7 @@ test('pagina de intrare: marca text, fără imaginea logo', async () => {
   assert.ok(!p.text.includes('logo.png'));
 });
 
-test('titlul paginilor folosește marca', async () => {
+test('the page title uses the brand', async () => {
   const p = await request(await app()).get('/login');
   assert.match(p.text, /<title>[^<]*Albinuțe[^<]*<\/title>/);
 });

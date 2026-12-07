@@ -1,7 +1,7 @@
 'use strict';
 
-// Cine e logat, în dreapta sus: prenumele/numele de familie pe care îl vede utilizatorul,
-// scurt (primul cuvânt), nu numele de utilizator tehnic.
+// Who is logged in, top right: the first name/last name the user sees,
+// short (the first word), not the technical username.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -27,36 +27,36 @@ async function makeWorld() {
   return { db, config, app };
 }
 
-test('învățătoarea vede numele de utilizator („invatatoare"), nu rolul', async () => {
+test('the teacher sees the username („invatatoare"), not the role', async () => {
   const { app } = await makeWorld();
   const a = request.agent(app);
   await a.post('/login').type('form').send({ username: 'invatatoare', password: 'parola12345' });
   const r = await a.get('/azi');
   assert.match(r.text, /<span class="cine-nume">invatatoare<\/span>/);
-  assert.ok(!/Învățătoarea<\/span>/.test(r.text), 'nu scrie rolul');
-  assert.strictEqual((r.text.match(/class="iesire"/g) || []).length, 1, 'un singur formular de ieșire');
+  assert.ok(!/Învățătoarea<\/span>/.test(r.text), 'does not show the role');
+  assert.strictEqual((r.text.match(/class="iesire"/g) || []).length, 1, 'a single logout form');
 });
 
-test('„Ieși" nu se vede până nu apeși pe nume', async () => {
+test('„Ieși" is not visible until you press the name', async () => {
   const { app } = await makeWorld();
   const a = request.agent(app);
   await a.post('/login').type('form').send({ username: 'invatatoare', password: 'parola12345' });
   const r = await a.get('/azi');
   const button = /<button type="submit" class="cine"[^>]*>[\s\S]*?<\/button>/.exec(r.text)[0];
-  assert.ok(!/Ieși/.test(button), 'butonul conține doar numele și săgeata');
+  assert.ok(!/Ieși/.test(button), 'the button contains only the name and the arrow');
   assert.match(button, /class="cine-sageata"/);
 });
 
-test('părintele vede numele de familie, nu numele de utilizator', async () => {
+test('the parent sees the family name, not the username', async () => {
   const { app } = await makeWorld();
   const a = request.agent(app);
   await a.post('/login').type('form').send({ username: 'popescu', password: 'parola12345' });
   const r = await a.get('/parinte');
   assert.match(r.text, /<span class="cine-nume">Popescu<\/span>/);
-  assert.ok(!/<span class="cine-nume">popescu</.test(r.text), 'nu arată „popescu" tehnic');
+  assert.ok(!/<span class="cine-nume">popescu</.test(r.text), 'does not show the technical „popescu"');
 });
 
-test('butonul chiar scoate din cont', async () => {
+test('the button really logs out', async () => {
   const { app } = await makeWorld();
   const a = request.agent(app);
   await a.post('/login').type('form').send({ username: 'invatatoare', password: 'parola12345' });
@@ -69,24 +69,24 @@ test('butonul chiar scoate din cont', async () => {
   assert.match(after.headers.location, /\/login/);
 });
 
-test('ieșirea e un meniu sub buton, nu un dialog în mijlocul paginii', async () => {
+test('logout is a menu under the button, not a dialog in the middle of the page', async () => {
   const { app } = await makeWorld();
   const js = await request(app).get('/app.js');
-  assert.match(js.text, /meniu-user/, 'meniul de ieșire e construit în app.js');
+  assert.match(js.text, /meniu-user/, 'the logout menu is built in app.js');
   const css = await request(app).get('/app.css');
   assert.match(css.text, /\.meniu-user\s*\{[^}]*position:\s*fixed/);
-  // regresie: `[hidden]` trebuie să bată `display: block` din dialog, altfel câmpul de scris
-  // apare degeaba în orice confirmare (bug văzut în producție)
+  // regression: `[hidden]` must beat `display: block` from the dialog, otherwise the typing field
+  // shows up pointlessly in every confirmation (bug seen in production)
   assert.match(css.text, /dialog\.dialog-suma \[hidden\]\s*\{\s*display:\s*none !important/);
 });
 
-test('fără sesiune nu apare butonul (navbar-ul nu se randează)', async () => {
+test('without a session the button does not appear (the navbar does not render)', async () => {
   const { app } = await makeWorld();
   const r = await request(app).get('/login');
   assert.ok(!/class="cine"/.test(r.text));
 });
 
-test('numele e escapat, nu injectat ca HTML', async () => {
+test('the name is escaped, not injected as HTML', async () => {
   const { db, app } = await makeWorld();
   db.prepare("UPDATE users SET name = '<b>x</b> Ana' WHERE username = 'popescu'").run();
   const a = request.agent(app);

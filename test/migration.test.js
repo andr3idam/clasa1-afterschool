@@ -150,7 +150,7 @@ function dump(db) {
   return out;
 }
 
-test('v8 -> v9: datele se păstrează cu nume englezești, FK intacte, a doua deschidere nu face nimic', () => {
+test('v8 -> v9: data is preserved with English names, FKs intact, the second open does nothing', () => {
   const { dir, file } = tmpFile();
   try {
     buildV8(file);
@@ -224,7 +224,7 @@ test('v8 -> v9: datele se păstrează cu nume englezești, FK intacte, a doua de
   }
 });
 
-test('v9: migrate() rulat de două ori pe aceeași conexiune e idempotent', () => {
+test('v9: migrate() run twice on the same connection is idempotent', () => {
   const { dir, file } = tmpFile();
   try {
     buildV8(file);
@@ -239,7 +239,7 @@ test('v9: migrate() rulat de două ori pe aceeași conexiune e idempotent', () =
   }
 });
 
-test('baza nouă și baza migrată au aceleași tabele, coloane și tipuri', () => {
+test('the new database and the migrated database have the same tables, columns and types', () => {
   const { dir, file } = tmpFile();
   try {
     buildV8(file);
@@ -263,7 +263,7 @@ test('baza nouă și baza migrată au aceleași tabele, coloane și tipuri', () 
   }
 });
 
-test('migrare veche v1 (email, fără coloane noi) ajunge la v9: nume_utilizator -> username, categorie implicită', () => {
+test('old v1 migration (email, without new columns) reaches v9: nume_utilizator -> username, default category', () => {
   const db = new Database(':memory:');
   db.exec(
     `CREATE TABLE utilizatori(

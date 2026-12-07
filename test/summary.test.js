@@ -1,6 +1,6 @@
 'use strict';
 
-// Rezumatul pentru grupul de WhatsApp: doar text, doar resturile, doar cine are voie să-l vadă.
+// The summary for the WhatsApp group: text only, only the remainders, only for those allowed to see it.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -31,7 +31,7 @@ const row = (over) => ({
   ...over,
 });
 
-test('textul are titlu, secțiunea învățătoarei cu detaliu și total', () => {
+test('the text has a title, the teacher section with detail and total', () => {
   const t = summaryText({
     rows: [row()],
     title: 'After School 1C Albinuțe',
@@ -44,15 +44,15 @@ test('textul are titlu, secțiunea învățătoarei cu detaliu și total', () =>
   assert.match(t, /Total: 80,00 lei/);
   assert.match(t, /\*Masă \(transfer la părintele colector\)\*/);
   assert.match(t, /• Popescu Ana — 20,00 lei \(1 porție\)/);
-  assert.ok(!/provizorii/.test(t), 'luna închisă nu se anunță provizorie');
+  assert.ok(!/provizorii/.test(t), 'a closed month is not announced as provisional');
 });
 
-test('luna deschisă spune că sumele sunt provizorii', () => {
+test('the open month says the amounts are provisional', () => {
   const t = summaryText({ rows: [row()], title: 'X', monthName: 'decembrie 2026', closed: false });
   assert.match(t, /_sume provizorii, până la închiderea lunii_/);
 });
 
-test('se trimit resturile: cine a dat o parte apare cu rest și cu „a dat deja"', () => {
+test('remainders are sent: whoever paid part appears with the remainder and with „a dat deja"', () => {
   const t = summaryText({
     rows: [row({ teacherBalance: 50, teacherPaid: 30, mealBalance: 0, mealPaid: 20 })],
     title: 'X',
@@ -61,11 +61,11 @@ test('se trimit resturile: cine a dat o parte apare cu rest și cu „a dat deja
   });
   assert.match(t, /• Popescu Ana — 50,00 lei \(2 zile \+ 1 lecție, a dat deja 30,00 lei\)/);
   assert.match(t, /Total: 50,00 lei/);
-  assert.ok(!/Masă \(transfer/.test(t), 'secțiunea de masă dispare când e achitată');
+  assert.ok(!/Masă \(transfer/.test(t), 'the meal section disappears when it is paid');
   assert.ok(!/20,00 lei \(1 porție\)/.test(t));
 });
 
-test('toată clasa achitată: un singur rând, fără liste goale', () => {
+test('whole class paid: a single line, no empty lists', () => {
   const t = summaryText({
     rows: [row({ teacherBalance: 0, mealBalance: 0 })],
     title: 'X',
@@ -76,12 +76,12 @@ test('toată clasa achitată: un singur rând, fără liste goale', () => {
   assert.ok(!/Total:/.test(t));
 });
 
-test('fără copii: spune clar că nu e nimic de plată', () => {
+test('no children: clearly says there is nothing to pay', () => {
   const t = summaryText({ rows: [], title: 'X', monthName: 'decembrie 2026', closed: false });
   assert.match(t, /Nicio sumă de plată luna asta\./);
 });
 
-test('numele cu * sau _ nu strică formatarea WhatsApp', () => {
+test('names with * or _ do not break the WhatsApp formatting', () => {
   const t = summaryText({
     rows: [row({ name: '*Ionescu_ Radu' })],
     title: 'X', monthName: 'decembrie 2026', closed: true,
@@ -105,7 +105,7 @@ async function makeWorld() {
   return { db, a };
 }
 
-test('învățătoarea primește textul lunii, cu sumele reale din prezență', async () => {
+test('the teacher gets the month text, with the real amounts from attendance', async () => {
   const { a } = await makeWorld();
   const r = await a.get('/api/rezumat?luna=2026-12');
   assert.strictEqual(r.status, 200);
@@ -113,7 +113,7 @@ test('învățătoarea primește textul lunii, cu sumele reale din prezență', 
   assert.match(r.body.text, /• Popescu Ana — 20,00 lei \(1 porție\)/);
 });
 
-test('un părinte obișnuit nu vede sumele clasei (403)', async () => {
+test('an ordinary parent does not see the class amounts (403)', async () => {
   const { db } = await makeWorld();
   const app = createApp({ db, config: CONFIG, basePath: '', sessionSecret: 's', clock: CLOCK });
   const bcrypt = require('bcryptjs');
@@ -126,7 +126,7 @@ test('un părinte obișnuit nu vede sumele clasei (403)', async () => {
   assert.strictEqual(r.status, 403);
 });
 
-test('fără sesiune: 401, nu text', async () => {
+test('without a session: 401, not text', async () => {
   const { db } = await makeWorld();
   const app = createApp({ db, config: CONFIG, basePath: '', sessionSecret: 's', clock: CLOCK });
   const r = await request(app).get('/api/rezumat?luna=2026-12');
@@ -134,7 +134,7 @@ test('fără sesiune: 401, nu text', async () => {
   assert.strictEqual(r.body.text, undefined);
 });
 
-test('butonul e pe Plăți (învățătoarea) și pe raportul clasei (colectorul)', async () => {
+test('the button is on Plăți (teacher) and on the class report (collector)', async () => {
   const { a, db } = await makeWorld();
   assert.match((await a.get('/plati')).text, /data-rezumat data-luna="2026-12"/);
 

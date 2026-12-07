@@ -1,6 +1,6 @@
 'use strict';
 
-// Cardul de pe Plăți (învățătoarea): răspunde la „cât mai am de încasat de la copilul ăsta?".
+// The card on Plăți (teacher): answers „how much do I still have to collect from this child?".
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -14,7 +14,7 @@ const CONFIG = loadConfig(null);
 CONFIG.teacher = { username: 'invatatoare', initialPassword: 'parola12345' };
 CONFIG.afterschoolDayRate = 30;
 CONFIG.mealPriceDay = 20;
-const CLOCK = () => new Date('2026-12-03T12:00:00Z'); // 2 zile cu program (2, 3 dec), 2 dec = miercuri
+const CLOCK = () => new Date('2026-12-03T12:00:00Z'); // 2 school days (2, 3 Dec), 2 Dec = Wednesday
 
 async function build() {
   const db = openDb(':memory:');
@@ -22,7 +22,7 @@ async function build() {
   db.prepare('UPDATE users SET temporary_password = 0').run();
   db.prepare("INSERT INTO children(name, active, created_at) VALUES('Popescu Ana', 1, 'x')").run();
   d.applyCalendar(db, CLOCK());
-  d.writeDay(db, 1, '2026-12-02', { present: 1, meal_order: 1 }); // 1 porție
+  d.writeDay(db, 1, '2026-12-02', { present: 1, meal_order: 1 }); // 1 portion
   const app = createApp({ db, config: CONFIG, basePath: '', sessionSecret: 's', clock: CLOCK });
   const a = request.agent(app);
   await a.post('/login').type('form').send({ username: 'invatatoare', password: 'parola12345' });
@@ -33,19 +33,19 @@ async function build() {
 }
 const card = (html) => html.match(/<div class="plata[ "][\s\S]*?<!-- \/plata -->/)[0];
 
-// Ana: afterschool 60 + engleză 20 = 80 la învățătoare; masă 20; total părinte 100
-test('neplătit: „De încasat 80,00 lei" + butonul „Achitat"; detaliul afterschool + engleză; fără totalul de 100', async () => {
+// Ana: afterschool 60 + English 20 = 80 to the teacher; meal 20; parent total 100
+test('unpaid: „De încasat 80,00 lei" + the „Achitat" button; afterschool + English detail; without the total of 100', async () => {
   const { a } = await build();
   const c = card((await a.get('/plati')).text);
   assert.match(c, /De încasat[\s\S]*?80,00 lei/);
   assert.match(c, /data-plata="cash"[^>]*>Achitat</);
   assert.ok(!/Cash primit|Transfer primit/.test(c));
   assert.match(c, /afterschool 60,00 lei \+ engleză 20,00 lei/);
-  assert.ok(!c.includes('100,00 lei'), 'totalul părintelui nu e pe cardul învățătoarei');
-  assert.ok(!/PLĂTIT|plătit 0,00/.test(c), 'fără „plătit 0,00"');
+  assert.ok(!c.includes('100,00 lei'), 'the parent total is not on the teacher card');
+  assert.ok(!/PLĂTIT|plătit 0,00/.test(c), 'no „plătit 0,00"');
 });
 
-test('plătit parțial: pastila „Parțial", rest 50,00 lei, spune cât a dat, butonul rămâne', async () => {
+test('partially paid: the „Parțial" pill, remainder 50,00 lei, says how much was given, the button stays', async () => {
   const { a, csrf, fid } = await build();
   await a.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: fid, amount: 30, method: 'cash' });
   const c = card((await a.get('/plati')).text);
@@ -54,7 +54,7 @@ test('plătit parțial: pastila „Parțial", rest 50,00 lei, spune cât a dat, 
   assert.match(c, /a dat deja 30,00 lei/);
 });
 
-test('achitat: „✓ Achitat 80,00 lei", fără buton', async () => {
+test('paid: „✓ Achitat 80,00 lei", no button', async () => {
   const { a, csrf, fid } = await build();
   await a.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: fid, amount: 80, method: 'cash' });
   const c = card((await a.get('/plati')).text);
@@ -62,13 +62,13 @@ test('achitat: „✓ Achitat 80,00 lei", fără buton', async () => {
   assert.ok(!c.includes('data-plata="cash"'));
 });
 
-test('masa: rândul ei, cu suma și unde se plătește', async () => {
+test('meal: its row, with the amount and where it is paid', async () => {
   const { a } = await build();
   const c = card((await a.get('/plati')).text);
   assert.match(c, /class="pr pr-masa"[\s\S]*?Masă[\s\S]*?la colector[\s\S]*?20,00 lei/);
 });
 
-test('structura: stare pe card + pastilă, rânduri Învățătoare și Masă aliniate', async () => {
+test('structure: state on the card + pill, Învățătoare and Masă rows aligned', async () => {
   const { a, csrf, fid } = await build();
   let c = card((await a.get('/plati')).text);
   assert.match(c, /class="plata stare-datorie"/);
@@ -84,16 +84,16 @@ test('structura: stare pe card + pastilă, rânduri Învățătoare și Masă al
   assert.match(c, /class="pastila ok">✓ Achitat</);
 });
 
-test('istoricul e strâns sub „Încasări (n)" și are data', async () => {
+test('the history is collapsed under „Încasări (n)" and has the date', async () => {
   const { a, csrf, fid } = await build();
   await a.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: fid, amount: 30, method: 'cash' });
   const c = card((await a.get('/plati')).text);
   assert.match(c, /<details class="istoric">\s*<summary>Încasări \(1\)<\/summary>/);
   assert.match(c, /3 decembrie · 30,00 lei cash/);
-  assert.ok(c.includes('data-corectie="1"'), 'corecția rămâne');
+  assert.ok(c.includes('data-corectie="1"'), 'the correction stays');
 });
 
-test('fără engleză: detaliul nu pomenește engleza', async () => {
+test('without English: the detail does not mention English', async () => {
   const db = openDb(':memory:');
   const cfg = { ...CONFIG, englishLessonPrice: 0 };
   await seedTeacher(db, cfg);

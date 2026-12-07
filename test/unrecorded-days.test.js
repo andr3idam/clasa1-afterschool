@@ -1,9 +1,9 @@
 'use strict';
 
-// Avertismentul „N zile cu program nu au nicio notare" trebuie să spună adevărul.
-// O zi în care s-a marcat prezența e notată, chiar dacă nu are rând în `zile` (școală/meniu).
-// Aici a fost un bug real: se uita doar în `zile`, deci după o zi normală de muncă
-// învățătoarea vedea „3 zile fără notare" deși marcase toți copiii.
+// The warning „N zile cu program nu au nicio notare" must tell the truth.
+// A day on which attendance was marked is recorded, even if it has no row in `days` (school/menu).
+// This was a real bug: it only looked in `days`, so after a normal working day
+// the teacher saw „3 zile fără notare" although she had marked all the children.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -13,7 +13,7 @@ const { openDb } = require('../src/db');
 const { loadConfig } = require('../src/config');
 const d = require('../src/data');
 
-// Joi 4 decembrie 2026. 1 dec e liber (calendar), deci zile cu program: 2, 3, 4.
+// Thursday 4 December 2026. 1 Dec is a day off (calendar), so the school days are: 2, 3, 4.
 const CLOCK = () => new Date('2026-12-04T12:00:00Z');
 
 function makeWorld() {
@@ -23,7 +23,7 @@ function makeWorld() {
   return { db, config };
 }
 
-test('zilele fără nicio prezență rămân semnalate', () => {
+test('days without any attendance stay flagged', () => {
   const { db, config } = makeWorld();
   db.prepare("INSERT INTO children(name, active, created_at) VALUES('Popescu Ana', 1, 'x')").run();
   d.applyCalendar(db, CLOCK());
@@ -32,7 +32,7 @@ test('zilele fără nicio prezență rămân semnalate', () => {
   assert.deepStrictEqual(unrecorded, ['2026-12-02', '2026-12-03', '2026-12-04']);
 });
 
-test('o zi cu prezență marcată NU mai e „fără notare"', () => {
+test('a day with attendance marked is NOT „fără notare" anymore', () => {
   const { db } = makeWorld();
   db.prepare("INSERT INTO children(name, active, created_at) VALUES('Popescu Ana', 1, 'x')").run();
   d.applyCalendar(db, CLOCK());
@@ -41,7 +41,7 @@ test('o zi cu prezență marcată NU mai e „fără notare"', () => {
   assert.deepStrictEqual(unrecorded, ['2026-12-03', '2026-12-04']);
 });
 
-test('toate zilele marcate (chiar și cu toții absenți) → nicio zi semnalată', () => {
+test('all days marked (even with everyone absent) → no day flagged', () => {
   const { db } = makeWorld();
   db.prepare("INSERT INTO children(name, active, created_at) VALUES('Popescu Ana', 1, 'x')").run();
   d.applyCalendar(db, CLOCK());
@@ -50,7 +50,7 @@ test('toate zilele marcate (chiar și cu toții absenți) → nicio zi semnalat�
   assert.deepStrictEqual(unrecorded, []);
 });
 
-test('o zi cu meniu/școală notată, dar fără prezență, e tot notată', () => {
+test('a day with menu/school recorded, but without attendance, is still recorded', () => {
   const { db } = makeWorld();
   d.applyCalendar(db, CLOCK());
   d.setMenu(db, '2026-12-03', 'Ciorbă', 1);
@@ -58,7 +58,7 @@ test('o zi cu meniu/școală notată, dar fără prezență, e tot notată', () 
   assert.deepStrictEqual(unrecorded, ['2026-12-02', '2026-12-04']);
 });
 
-test('bannerul dispare de pe Facturi după ce toate zilele sunt marcate', async () => {
+test('the banner disappears from Facturi once all days are marked', async () => {
   const { db, config } = makeWorld();
   await seedTeacher(db, config);
   db.prepare('UPDATE users SET temporary_password = 0').run();
@@ -74,5 +74,5 @@ test('bannerul dispare de pe Facturi după ce toate zilele sunt marcate', async 
   for (const day of ['2026-12-02', '2026-12-03', '2026-12-04']) d.writeDay(db, 1, day, { present: 1, meal_order: 1 });
 
   const after = await a.get('/facturi?luna=2026-12');
-  assert.ok(!/3 zile cu program nu au nicio notare/.test(after.text), 'fără avertisment fals');
+  assert.ok(!/3 zile cu program nu au nicio notare/.test(after.text), 'no false warning');
 });

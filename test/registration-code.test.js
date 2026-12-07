@@ -1,7 +1,7 @@
 'use strict';
 
-// Numele copiilor nu se văd fără codul clasei. Înregistrarea are doi pași:
-// 1) codul clasei; 2) abia după un cod corect, lista copiilor și restul formularului.
+// Children's names are not visible without the class code. Registration has two steps:
+// 1) the class code; 2) only after a correct code, the list of children and the rest of the form.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -23,16 +23,16 @@ async function build() {
 
 const hasName = (t) => /Popescu Ana|Ionescu Mihai/.test(t);
 
-test('GET /inregistrare nu arată niciun nume de copil', async () => {
+test('GET /inregistrare shows no child name', async () => {
   const { app } = await build();
   const r = await request(app).get('/inregistrare');
   assert.strictEqual(r.status, 200);
-  assert.ok(!hasName(r.text), 'fără cod: niciun nume');
+  assert.ok(!hasName(r.text), 'without code: no name');
   assert.ok(r.text.includes('name="classroomCode"'));
-  assert.ok(!r.text.includes('name="child_id"'), 'fără cod: nicio listă de copii');
+  assert.ok(!r.text.includes('name="child_id"'), 'without code: no list of children');
 });
 
-test('cod greșit: tot fără nume', async () => {
+test('wrong code: still no names', async () => {
   const { app } = await build();
   const r = await request(app).post('/inregistrare').type('form').send({ classroomCode: 'GRESIT' });
   assert.strictEqual(r.status, 400);
@@ -40,7 +40,7 @@ test('cod greșit: tot fără nume', async () => {
   assert.ok(r.text.includes('Codul clasei nu e corect'));
 });
 
-test('cod greșit în formularul complet: răspunsul nu conține nume', async () => {
+test('wrong code in the full form: the response contains no names', async () => {
   const { app } = await build();
   const r = await request(app).post('/inregistrare').type('form').send({
     classroomCode: 'GRESIT', username: 'popescu', name: 'Mama', child_id: 1, password: 'parola12345',
@@ -49,7 +49,7 @@ test('cod greșit în formularul complet: răspunsul nu conține nume', async ()
   assert.ok(!hasName(r.text));
 });
 
-test('cod corect: apare lista copiilor, cu codul păstrat în formular', async () => {
+test('correct code: the list of children appears, with the code kept in the form', async () => {
   const { app } = await build();
   const r = await request(app).post('/inregistrare').type('form').send({ classroomCode: 'albine7' });
   assert.strictEqual(r.status, 200);
@@ -58,7 +58,7 @@ test('cod corect: apare lista copiilor, cu codul păstrat în formular', async (
   assert.match(r.text, /type="hidden" name="classroomCode" value="albine7"/);
 });
 
-test('cod corect + formular complet: cererea se înregistrează', async () => {
+test('correct code + full form: the request is registered', async () => {
   const { db, app } = await build();
   const r = await request(app).post('/inregistrare').type('form').send({
     classroomCode: 'ALBINE7', username: 'popescu', name: 'Mama', child_id: 1, password: 'parola12345',
@@ -68,7 +68,7 @@ test('cod corect + formular complet: cererea se înregistrează', async () => {
   assert.strictEqual(db.prepare("SELECT state FROM users WHERE username = 'popescu'").get().state, 'pending');
 });
 
-test('prea multe coduri greșite de pe același IP: 429, și codul bun e refuzat o vreme', async () => {
+test('too many wrong codes from the same IP: 429, and the good code is refused for a while', async () => {
   const { app } = await build();
   for (let i = 0; i < 10; i++) {
     const r = await request(app).post('/inregistrare').type('form').send({ classroomCode: 'X' + i });

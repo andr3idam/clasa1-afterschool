@@ -1,7 +1,7 @@
 'use strict';
 
-// Închiderea lunii curente cere confirmare cu zilele de program rămase;
-// redeschiderea e permisă și cu plăți (plățile rămân, sumele se recalculează).
+// Closing the current month requires confirmation with the remaining school days;
+// reopening is allowed even with payments (payments stay, amounts are recomputed).
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -29,18 +29,18 @@ async function build() {
   return { db, a, csrf };
 }
 
-test('zileRamase: zilele de program de după azi, fără weekend și vacanță', () => {
+test('remainingDays: the school days after today, without weekends and holidays', () => {
   const db = openDb(':memory:');
   const r = d.remainingDays(db, '2026-12', CLOCK());
-  // 4–22 dec: zile lucrătoare până la vacanța de iarnă (calendarul Cluj 2026-2027)
+  // 4–22 Dec: working days until the winter holiday (Cluj calendar 2026-2027)
   assert.ok(r.length > 0);
-  assert.ok(!r.includes('2026-12-03'), 'azi nu e „rămasă\"');
-  assert.ok(!r.includes('2026-12-05'), 'sâmbăta nu e zi de program');
+  assert.ok(!r.includes('2026-12-03'), 'today is not „remaining\"');
+  assert.ok(!r.includes('2026-12-05'), 'Saturday is not a school day');
   assert.ok(r.every((z) => d.defaultSchoolFor(db, z) === 1));
-  assert.deepStrictEqual(d.remainingDays(db, '2026-11', CLOCK()), [], 'luna trecută nu are zile rămase');
+  assert.deepStrictEqual(d.remainingDays(db, '2026-11', CLOCK()), [], 'last month has no remaining days');
 });
 
-test('închiderea lunii curente fără confirmare: 409 cu numărul zilelor rămase', async () => {
+test('closing the current month without confirmation: 409 with the number of remaining days', async () => {
   const { db, a, csrf } = await build();
   const r = await a.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ month: '2026-12' });
   assert.strictEqual(r.status, 409);
@@ -49,34 +49,34 @@ test('închiderea lunii curente fără confirmare: 409 cu numărul zilelor răma
   assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM months WHERE closed = 1').get().n, 0);
 });
 
-test('închiderea lunii curente cu confirmare: se închide', async () => {
+test('closing the current month with confirmation: it closes', async () => {
   const { db, a, csrf } = await build();
   const r = await a.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ month: '2026-12', confirmRemainingDays: 1 });
   assert.strictEqual(r.status, 200);
   assert.strictEqual(db.prepare("SELECT closed FROM months WHERE month = '2026-12'").get().closed, 1);
 });
 
-test('confirmarea vine și din formular („1\" text)', async () => {
+test('confirmation also comes from the form („1\" text)', async () => {
   const { db, a, csrf } = await build();
   const r = await a.post('/api/inchide-luna').set('x-csrf-token', csrf).type('form').send({ month: '2026-12', confirmRemainingDays: '1' });
   assert.strictEqual(r.status, 200);
   assert.strictEqual(db.prepare("SELECT closed FROM months WHERE month = '2026-12'").get().closed, 1);
 });
 
-test('luna trecută se închide fără confirmare', async () => {
+test('last month closes without confirmation', async () => {
   const { a, csrf } = await build();
   const r = await a.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ month: '2026-11' });
   assert.strictEqual(r.status, 200);
 });
 
-test('ecranul Facturi arată zilele rămase pe butonul de închidere', async () => {
+test('the Facturi screen shows the remaining days on the close button', async () => {
   const { db, a } = await build();
   const p = await a.get('/facturi');
   const n = d.remainingDays(db, '2026-12', CLOCK()).length;
   assert.ok(p.text.includes(`data-ramase="${n}"`));
 });
 
-test('redeschiderea cu plăți: luna se deschide, plățile rămân pe aceeași factură', async () => {
+test('reopening with payments: the month opens, payments stay on the same invoice', async () => {
   const { db, a, csrf } = await build();
   await a.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ month: '2026-11' });
   const f = db.prepare("SELECT * FROM invoices WHERE month = '2026-11'").get();
@@ -88,19 +88,19 @@ test('redeschiderea cu plăți: luna se deschide, plățile rămân pe aceeași 
   assert.strictEqual(r.body.payments, 1);
   assert.strictEqual(db.prepare("SELECT closed FROM months WHERE month = '2026-11'").get().closed, 0);
   const after = db.prepare("SELECT * FROM invoices WHERE month = '2026-11'").get();
-  assert.strictEqual(after.id, f.id, 'factura (cu plățile ei) nu se șterge');
+  assert.strictEqual(after.id, f.id, 'the invoice (with its payments) is not deleted');
   assert.strictEqual(after.provisional, 1);
   assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM payments WHERE invoice_id = ?').get(f.id).n, 1);
 });
 
-test('după redeschidere sumele se recalculează, iar plata se vede în rest', async () => {
+test('after reopening the amounts are recomputed, and the payment shows in the remainder', async () => {
   const { db, a, csrf } = await build();
   await a.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ month: '2026-11' });
   const f = db.prepare("SELECT * FROM invoices WHERE month = '2026-11'").get();
   await a.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: f.id, amount: 30, method: 'cash' });
   await a.post('/api/redeschide-luna').set('x-csrf-token', csrf).send({ month: '2026-11' });
 
-  // o absență în luna redeschisă scade totalul cu un tarif
+  // an absence in the reopened month lowers the total by one rate
   const abs = await a.post('/api/azi').set('x-csrf-token', csrf).send({ date: '2026-11-03', childId: 1, field: 'present', value: 0 });
   assert.strictEqual(abs.status, 200);
   const state = d.monthState(db, CONFIG, '2026-11', CLOCK());
@@ -109,7 +109,7 @@ test('după redeschidere sumele se recalculează, iar plata se vede în rest', a
   assert.strictEqual(row.teacherPaid, 30);
   assert.strictEqual(row.teacherBalance, f.total_afterschool - 60);
 
-  // re-închiderea îngheață noile sume și păstrează plata
+  // re-closing freezes the new amounts and keeps the payment
   const closeRes = await a.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ month: '2026-11' });
   assert.strictEqual(closeRes.status, 200);
   const final = db.prepare("SELECT * FROM invoices WHERE month = '2026-11'").get();

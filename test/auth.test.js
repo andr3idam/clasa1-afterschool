@@ -4,14 +4,14 @@ const test = require('node:test');
 const assert = require('node:assert');
 const auth = require('../src/auth');
 
-test('hash + verify parolă', async () => {
+test('hash + verify password', async () => {
   const h = await auth.hashPassword('parola-mea-buna');
   assert.ok(h.startsWith('$2'));
   assert.strictEqual(await auth.verifyPassword('parola-mea-buna', h), true);
   assert.strictEqual(await auth.verifyPassword('alta', h), false);
 });
 
-test('token valid, semnătură modificată respinsă', () => {
+test('valid token, tampered signature rejected', () => {
   const t = auth.sessionToken(7, 60_000, 'secret');
   const p = auth.readToken(t, 'secret');
   assert.strictEqual(p.userId, 7);
@@ -33,7 +33,7 @@ test('userId invalid respins', () => {
   assert.strictEqual(auth.readToken(t, 'secret'), null);
 });
 
-test('csrf: token corect trece, altul nu', () => {
+test('csrf: correct token passes, another does not', () => {
   const t = auth.sessionToken(3, 60_000, 'secret');
   const c = auth.csrfFor('secret', t);
   assert.strictEqual(auth.csrfValid('secret', t, c), true);
@@ -41,7 +41,7 @@ test('csrf: token corect trece, altul nu', () => {
   assert.strictEqual(auth.csrfValid('secret', t, ''), false);
 });
 
-test('limiter blochează după max încercări și se resetează', () => {
+test('limiter blocks after max attempts and resets', () => {
   const l = auth.limiter({ max: 2, windowMs: 60_000 });
   assert.strictEqual(l.check('ip').ok, true);
   assert.strictEqual(l.check('ip').ok, true);
@@ -50,7 +50,7 @@ test('limiter blochează după max încercări și se resetează', () => {
   assert.strictEqual(l.check('ip').ok, true);
 });
 
-test('parolă temporară: 8 caractere, fără caractere ambiguie', () => {
+test('temporary password: 8 characters, no ambiguous characters', () => {
   const p = auth.temporaryPassword();
   assert.strictEqual(p.length, 8);
   assert.ok(!/[0o1lI]/.test(p));

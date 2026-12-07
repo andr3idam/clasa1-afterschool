@@ -1,10 +1,10 @@
 'use strict';
 
-// Reparații din revizia de securitate (2026-12-03):
-// 1. parola temporară blochează orice ecran până la schimbare
-// 2. schimbarea / resetarea parolei și dezactivarea scot sesiunile vechi
-// 3. nu se creează facturi pentru luni viitoare sau dinaintea începutului clasei
-// 4. un formular cu sesiune expirată nu primește JSON brut
+// Fixes from the security review (2026-12-03):
+// 1. the temporary password blocks every screen until it is changed
+// 2. changing / resetting the password and deactivation drop the old sessions
+// 3. no invoices are created for future months or for before the class started
+// 4. a form with an expired session does not receive raw JSON
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -50,9 +50,9 @@ async function csrfFrom(agent, filePath) {
   return m ? m[1] : '';
 }
 
-// ---------- 1. parola temporară ----------
+// ---------- 1. temporary password ----------
 
-test('parolă temporară: orice ecran duce la /schimba-parola', async () => {
+test('temporary password: every screen leads to /schimba-parola', async () => {
   const { app } = await build({ temporary: true });
   const a = request.agent(app);
   await enterAs(a);
@@ -62,7 +62,7 @@ test('parolă temporară: orice ecran duce la /schimba-parola', async () => {
   assert.strictEqual((await a.get('/schimba-parola')).status, 200);
 });
 
-test('parolă temporară: API-ul refuză cu 403 până la schimbare', async () => {
+test('temporary password: the API refuses with 403 until it is changed', async () => {
   const { app } = await build({ temporary: true });
   const a = request.agent(app);
   await enterAs(a);
@@ -73,7 +73,7 @@ test('parolă temporară: API-ul refuză cu 403 până la schimbare', async () =
   assert.strictEqual(r.body.error, 'schimba-parola');
 });
 
-test('parolă temporară: după schimbare, ecranele se deschid', async () => {
+test('temporary password: after the change, the screens open', async () => {
   const { app } = await build({ temporary: true });
   const a = request.agent(app);
   await enterAs(a);
@@ -85,7 +85,7 @@ test('parolă temporară: după schimbare, ecranele se deschid', async () => {
 
 // ---------- 2. sesiuni revocate ----------
 
-test('schimbarea parolei scoate sesiunile vechi, dar nu și pe cea curentă', async () => {
+test('changing the password drops the old sessions, but not the current one', async () => {
   const { app } = await build();
   const a = request.agent(app);
   const old = cookieFrom(await enterAs(a));
@@ -94,10 +94,10 @@ test('schimbarea parolei scoate sesiunile vechi, dar nu și pe cea curentă', as
   const r = await request(app).get('/azi').set('Cookie', old);
   assert.strictEqual(r.status, 302, 'cookie-ul vechi nu mai e valid');
   assert.ok(r.headers.location.endsWith('/login'));
-  assert.strictEqual((await a.get('/azi')).status, 200, 'cel care a schimbat parola rămâne înăuntru');
+  assert.strictEqual((await a.get('/azi')).status, 200, 'whoever changed the password stays in');
 });
 
-test('resetarea parolei de către învățătoare scoate părintele de pe telefonul vechi', async () => {
+test('a password reset by the teacher logs the parent out of the old phone', async () => {
   const { db, app } = await build({ parents: [{ username: 'popescu', password: 'parola12345' }] });
   const p = request.agent(app);
   const old = cookieFrom(await enterAs(p, 'popescu'));
@@ -115,7 +115,7 @@ test('resetarea parolei de către învățătoare scoate părintele de pe telefo
   assert.ok(r.headers.location.endsWith('/login'));
 });
 
-test('un cont dezactivat și apoi reactivat nu își recapătă sesiunile vechi', async () => {
+test('an account deactivated and then reactivated does not regain its old sessions', async () => {
   const { db, app } = await build({ parents: [{ username: 'popescu', password: 'parola12345' }] });
   const old = cookieFrom(await enterAs(request.agent(app), 'popescu'));
   const teacherAgent = request.agent(app);
@@ -128,7 +128,7 @@ test('un cont dezactivat și apoi reactivat nu își recapătă sesiunile vechi'
   assert.strictEqual(r.status, 302);
 });
 
-test('token-urile emise înainte de reparație (fără versiune) rămân valide până la prima schimbare', async () => {
+test('tokens issued before the fix (without a version) stay valid until the first change', async () => {
   const { db, app } = await build();
   const id = db.prepare("SELECT id FROM users WHERE username = 'invatatoare'").get().id;
   const exp = Date.now() + 3600_000;
@@ -139,9 +139,9 @@ test('token-urile emise înainte de reparație (fără versiune) rămân valide 
   assert.strictEqual(r.status, 200);
 });
 
-// ---------- 3. luni în afara intervalului ----------
+// ---------- 3. months outside the range ----------
 
-test('ecranul Plăți pe o lună viitoare nu creează facturi', async () => {
+test('the Plăți screen on a future month does not create invoices', async () => {
   const { db, app } = await build();
   const a = request.agent(app);
   await enterAs(a);
@@ -150,7 +150,7 @@ test('ecranul Plăți pe o lună viitoare nu creează facturi', async () => {
   assert.strictEqual(db.prepare("SELECT COUNT(*) AS n FROM invoices WHERE month = '2031-05'").get().n, 0);
 });
 
-test('ecranul Plăți pe o lună dinaintea clasei nu creează facturi', async () => {
+test('the Plăți screen on a month before the class does not create invoices', async () => {
   const { db, app } = await build();
   const a = request.agent(app);
   await enterAs(a);
@@ -158,7 +158,7 @@ test('ecranul Plăți pe o lună dinaintea clasei nu creează facturi', async ()
   assert.strictEqual(db.prepare("SELECT COUNT(*) AS n FROM invoices WHERE month = '2026-04'").get().n, 0);
 });
 
-test('raportul colectorului pe o lună viitoare nu creează facturi', async () => {
+test('the collector report on a future month does not create invoices', async () => {
   const { db, app } = await build({ parents: [{ username: 'colector', password: 'parola12345', collector: true }] });
   const a = request.agent(app);
   await enterAs(a, 'colector');
@@ -167,7 +167,7 @@ test('raportul colectorului pe o lună viitoare nu creează facturi', async () =
   assert.strictEqual(db.prepare("SELECT COUNT(*) AS n FROM invoices WHERE month = '2027-03'").get().n, 0);
 });
 
-test('luna curentă primește în continuare facturi provizorii', async () => {
+test('the current month still gets provisional invoices', async () => {
   const { db, app } = await build();
   const a = request.agent(app);
   await enterAs(a);
@@ -175,7 +175,7 @@ test('luna curentă primește în continuare facturi provizorii', async () => {
   assert.strictEqual(db.prepare("SELECT COUNT(*) AS n FROM invoices WHERE month = '2026-12' AND provisional = 1").get().n, 1);
 });
 
-test('închiderea lunii viitoare sau dinaintea clasei e refuzată', async () => {
+test('closing a future month or one before the class is refused', async () => {
   const { db, app } = await build();
   const a = request.agent(app);
   await enterAs(a);
@@ -187,7 +187,7 @@ test('închiderea lunii viitoare sau dinaintea clasei e refuzată', async () => 
   assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM months WHERE closed = 1').get().n, 0);
 });
 
-test('o plată pe o factură provizorie din viitor (rămasă din trecut) e refuzată', async () => {
+test('a payment on a provisional invoice from the future (left over from the past) is refused', async () => {
   const { db, app } = await build();
   db.prepare(
     `INSERT INTO invoices(month, child_id, days_present, portions, total_afterschool, total_food, total, generated_at, provisional)
@@ -202,7 +202,7 @@ test('o plată pe o factură provizorie din viitor (rămasă din trecut) e refuz
   assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM payments').get().n, 0);
 });
 
-test('config: firstMonth invalidă oprește pornirea', () => {
+test('config: an invalid firstMonth stops startup', () => {
   const fs = require('fs');
   const path = require('path');
   const f = path.join(require('os').tmpdir(), `c1-cfg-${process.pid}.json`);
@@ -214,16 +214,16 @@ test('config: firstMonth invalidă oprește pornirea', () => {
   }
 });
 
-// ---------- 4. CSRF pe formulare ----------
+// ---------- 4. CSRF on forms ----------
 
-test('formular fără csrf, cu sesiune expirată: redirect la login, nu JSON', async () => {
+test('form without csrf, with an expired session: redirect to login, not JSON', async () => {
   const { app } = await build();
   const r = await request(app).post('/azi/toggle').type('form').send({ date: '2026-12-02', childId: '1', field: 'present', value: '0' });
   assert.strictEqual(r.status, 302);
   assert.ok(r.headers.location.endsWith('/login'));
 });
 
-test('formular cu csrf vechi, sesiune validă: pagină HTML cu link înapoi', async () => {
+test('form with an old csrf, valid session: HTML page with a link back', async () => {
   const { app } = await build();
   const a = request.agent(app);
   await enterAs(a);
@@ -233,7 +233,7 @@ test('formular cu csrf vechi, sesiune validă: pagină HTML cu link înapoi', as
   assert.ok(/Reîncarcă/.test(r.text));
 });
 
-test('API fără csrf: rămâne JSON 403', async () => {
+test('API without csrf: stays JSON 403', async () => {
   const { app } = await build();
   const a = request.agent(app);
   await enterAs(a);

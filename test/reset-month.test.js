@@ -1,7 +1,7 @@
 'use strict';
 
-// „Resetează luna": șterge tot ce ține de o lună (plăți, facturi, închidere, prezență, notițele zilelor),
-// păstrează calendarul școlar, copiii și conturile; lasă o copie JSON a ce a șters.
+// „Resetează luna": deletes everything belonging to a month (payments, invoices, closing, attendance, day notes),
+// keeps the school calendar, children and accounts; leaves a JSON copy of what it deleted.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -31,10 +31,10 @@ async function build(dbFile = ':memory:') {
   return { db, a, csrf };
 }
 
-/** Noiembrie cu de toate: absență, meniu, lună închisă, o plată. Plus o absență în decembrie. */
+/** November with everything: absence, menu, closed month, a payment. Plus an absence in December. */
 async function populate({ a, csrf, db }) {
   await a.post('/api/azi').set('x-csrf-token', csrf).send({ date: '2026-11-03', childId: 1, field: 'present', value: 0 });
-  await a.post('/api/zi').set('x-csrf-token', csrf).send({ date: '2026-11-04', school: 0 }); // zi notată manual
+  await a.post('/api/zi').set('x-csrf-token', csrf).send({ date: '2026-11-04', school: 0 }); // manually recorded day
   await a.post('/api/azi').set('x-csrf-token', csrf).send({ date: '2026-12-02', childId: 1, field: 'present', value: 0 });
   await a.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ month: '2026-11' });
   const f = db.prepare("SELECT id FROM invoices WHERE month = '2026-11'").get();
@@ -44,7 +44,7 @@ async function populate({ a, csrf, db }) {
 
 const number = (db, sql, ...args) => db.prepare(sql).get(...args).n;
 
-test('resetarea fără confirmarea corectă e refuzată și nu șterge nimic', async () => {
+test('reset without the correct confirmation is refused and deletes nothing', async () => {
   const ctx = await build();
   await populate(ctx);
   const r = await ctx.a.post('/api/reseteaza-luna').set('x-csrf-token', ctx.csrf).send({ month: '2026-11', confirmation: 'da' });
@@ -52,7 +52,7 @@ test('resetarea fără confirmarea corectă e refuzată și nu șterge nimic', a
   assert.strictEqual(number(ctx.db, "SELECT COUNT(*) AS n FROM invoices WHERE month = '2026-11'"), 1);
 });
 
-test('resetarea lunii șterge plățile, facturile, închiderea, prezența și notițele zilelor', async () => {
+test('resetting the month deletes payments, invoices, closing, attendance and day notes', async () => {
   const ctx = await build();
   await populate(ctx);
   const r = await ctx.a.post('/api/reseteaza-luna').set('x-csrf-token', ctx.csrf).send({ month: '2026-11', confirmation: '2026-11' });
@@ -66,10 +66,10 @@ test('resetarea lunii șterge plățile, facturile, închiderea, prezența și n
   assert.strictEqual(number(db, "SELECT COUNT(*) AS n FROM invoices WHERE month = '2026-11'"), 0);
   assert.strictEqual(number(db, "SELECT COUNT(*) AS n FROM months WHERE month = '2026-11'"), 0);
   assert.strictEqual(number(db, "SELECT COUNT(*) AS n FROM attendance WHERE date LIKE '2026-11-%'"), 0);
-  assert.strictEqual(number(db, "SELECT COUNT(*) AS n FROM days WHERE date = '2026-11-04'"), 0, 'ziua notată manual dispare');
+  assert.strictEqual(number(db, "SELECT COUNT(*) AS n FROM days WHERE date = '2026-11-04'"), 0, 'the manually recorded day disappears');
 });
 
-test('resetarea păstrează calendarul școlar, alte luni, copiii și conturile', async () => {
+test('reset keeps the school calendar, other months, children and accounts', async () => {
   const ctx = await build();
   await populate(ctx);
   const { db } = ctx;
@@ -82,7 +82,7 @@ test('resetarea păstrează calendarul școlar, alte luni, copiii și conturile'
   assert.strictEqual(number(db, 'SELECT COUNT(*) AS n FROM users'), 1);
 });
 
-test('după resetare luna se poate lucra din nou (redevine deschisă, implicit toți prezenți)', async () => {
+test('after reset the month can be worked on again (it is open again, everyone present by default)', async () => {
   const ctx = await build();
   await populate(ctx);
   await ctx.a.post('/api/reseteaza-luna').set('x-csrf-token', ctx.csrf).send({ month: '2026-11', confirmation: '2026-11' });
@@ -93,13 +93,13 @@ test('după resetare luna se poate lucra din nou (redevine deschisă, implicit t
   assert.strictEqual(ok.status, 200);
 });
 
-test('resetarea scrie o copie JSON cu tot ce a șters, lângă baza de date', async () => {
+test('reset writes a JSON copy of everything it deleted, next to the database', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'c1-reset-'));
   try {
     const ctx = await build(path.join(dir, 't.db'));
     await populate(ctx);
     const r = await ctx.a.post('/api/reseteaza-luna').set('x-csrf-token', ctx.csrf).send({ month: '2026-11', confirmation: '2026-11' });
-    assert.ok(r.body.backupFile, 'răspunsul spune unde e copia');
+    assert.ok(r.body.backupFile, 'the response says where the copy is');
     const backupFile = JSON.parse(fs.readFileSync(path.join(dir, 'backups', r.body.backupFile), 'utf8'));
     assert.strictEqual(backupFile.month, '2026-11');
     assert.strictEqual(backupFile.payments.length, 1);
@@ -111,7 +111,7 @@ test('resetarea scrie o copie JSON cu tot ce a șters, lângă baza de date', as
   }
 });
 
-test('părintele nu poate reseta o lună', async () => {
+test('a parent cannot reset a month', async () => {
   const ctx = await build();
   const auth = require('../src/auth');
   ctx.db.prepare(
@@ -125,7 +125,7 @@ test('părintele nu poate reseta o lună', async () => {
   assert.strictEqual(r.status, 403);
 });
 
-test('ecranul Facturi are butonul de resetare a lunii', async () => {
+test('the Facturi screen has the month reset button', async () => {
   const ctx = await build();
   const p = await ctx.a.get('/facturi?luna=2026-11');
   assert.ok(p.text.includes('data-actiune="reseteaza"'));

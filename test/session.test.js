@@ -1,9 +1,9 @@
 'use strict';
 
-// Cât stă un utilizator logat: 30 de zile pentru ambele roluri, configurabil.
-// Politica e „cât mai rar login", nu „cât mai sigur": riscul e acoperit de ieșirea manuală
-// și de faptul că orice resetare de parolă / dezactivare invalidează instant sesiunile.
-// Durata e glisantă (de la ultima folosire) — vezi test/sesiune-glisanta.test.js.
+// How long a user stays logged in: 30 days for both roles, configurable.
+// The policy is „log in as rarely as possible", not „as safe as possible": the risk is covered by manual logout
+// and by the fact that any password reset / deactivation invalidates sessions instantly.
+// The duration is sliding (from the last use) — see test/sliding-session.test.js.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -27,7 +27,7 @@ async function maxAgeAfterLogin(extra) {
   const { app, db } = appWith(extra);
   await seedTeacher(db, { ...loadConfig(null), teacher: { username: 'invatatoare', initialPassword: 'parola12345' } });
   const r = await request(app).post('/login').type('form').send({ username: 'invatatoare', password: 'parola12345' });
-  assert.strictEqual(r.status, 302, 'login reușit');
+  assert.strictEqual(r.status, 302, 'login succeeded');
   const raw = r.headers['set-cookie'].find((c) => c.startsWith('c1sid='));
   assert.ok(raw, 'cookie de sesiune setat');
   const m = /Max-Age=(\d+)/.exec(raw);
@@ -35,15 +35,15 @@ async function maxAgeAfterLogin(extra) {
   return Number(m[1]) * 1000;
 }
 
-test('învățătoarea rămâne logată 30 de zile (nu 12 ore)', async () => {
+test('the teacher stays logged in for 30 days (not 12 hours)', async () => {
   assert.strictEqual(await maxAgeAfterLogin(), 30 * DAY);
 });
 
-test('durata se poate schimba din config', async () => {
+test('the duration can be changed from config', async () => {
   assert.strictEqual(await maxAgeAfterLogin({ sessionDays: 7 }), 7 * DAY);
 });
 
-test('o valoare absurdă în config e refuzată la pornire', async () => {
+test('an absurd value in config is refused at startup', async () => {
   const { loadConfig: load } = require('../src/config');
   const fs = require('fs');
   const os = require('os');

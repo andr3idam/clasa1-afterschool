@@ -1,8 +1,8 @@
 'use strict';
 
-// Sesiune glisantă: 30 de zile de la ULTIMA folosire (config.zileSesiune), nu de la login.
-// Tokenul e re-semnat cel mult o dată pe oră; în același interval, cererile primesc exact
-// același token, ca să nu se calce pe cookie una alteia.
+// Sliding session: 30 days from the LAST use (config.sessionDays), not from login.
+// The token is re-signed at most once an hour; within the same interval, requests get exactly
+// the same token, so they do not overwrite each other's cookie.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -35,7 +35,7 @@ async function makeWorld({ sessionDays } = {}) {
   return { app, db, clock, user };
 }
 
-/** Cookie-ul unei sesiuni emise `varstaMs` în urmă (în trecut). */
+/** The cookie of a session issued `varstaMs` ago (in the past). */
 function oldCookie(user, now, ageMs, ttl = 30 * DAY) {
   const issued = now - ageMs;
   return 'c1sid=' + auth.sessionToken(user.id, ttl, SECRET, user.session_version || 0, 0, issued);
@@ -46,14 +46,14 @@ function newToken(r) {
   return c ? c.split(';')[0].slice('c1sid='.length) : null;
 }
 
-test('o sesiune proaspătă nu rescrie cookie-ul la fiecare cerere', async () => {
+test('a fresh session does not rewrite the cookie on every request', async () => {
   const { app, clock, user } = await makeWorld();
   const r = await request(app).get('/azi').set('Cookie', oldCookie(user, clock.now, 0));
   assert.strictEqual(r.status, 200);
-  assert.strictEqual(newToken(r), null, 'nu are rost Set-Cookie dacă mai are 30 de zile');
+  assert.strictEqual(newToken(r), null, 'no point in Set-Cookie if it still has 30 days');
 });
 
-test('după o oră de folosire, sesiunea se prelungește la 30 de zile din momentul cererii', async () => {
+test('after an hour of use, the session is extended to 30 days from the moment of the request', async () => {
   const { app, clock, user } = await makeWorld();
   const r = await request(app).get('/azi').set('Cookie', oldCookie(user, clock.now, 2 * HOUR));
   assert.strictEqual(r.status, 200);
@@ -62,19 +62,19 @@ test('după o oră de folosire, sesiunea se prelungește la 30 de zile din momen
   const p = auth.readToken(fresh, SECRET, clock.now);
   assert.ok(p, 'tokenul nou e valid');
   const remaining = p.exp - clock.now;
-  assert.ok(remaining > 30 * DAY - HOUR && remaining <= 30 * DAY + HOUR, `expiră peste ~30 de zile (are ${remaining / DAY})`);
+  assert.ok(remaining > 30 * DAY - HOUR && remaining <= 30 * DAY + HOUR, `expires in ~30 days (has ${remaining / DAY})`);
 });
 
-test('30 de zile de la ultima folosire: 29 de zile de inactivitate nu te scot', async () => {
+test('30 days from the last use: 29 days of inactivity do not log you out', async () => {
   const { app, clock, user } = await makeWorld();
   clock.now += 29 * DAY;
   const r = await request(app).get('/azi').set('Cookie', oldCookie(user, clock.now, 29 * DAY));
-  assert.strictEqual(r.status, 200, 'încă logat');
+  assert.strictEqual(r.status, 200, 'still logged in');
   const p = auth.readToken(newToken(r), SECRET, clock.now);
-  assert.ok(p && p.exp - clock.now > 29 * DAY, 'și i se mai dau 30 de zile de la acum');
+  assert.ok(p && p.exp - clock.now > 29 * DAY, 'and it gets another 30 days from now');
 });
 
-test('31 de zile fără nicio cerere: sesiunea a căzut, te duce la login', async () => {
+test('31 days without any request: the session expired, it takes you to login', async () => {
   const { app, clock, user } = await makeWorld();
   clock.now += 31 * DAY;
   const r = await request(app).get('/azi').set('Cookie', oldCookie(user, clock.now, 31 * DAY));
@@ -82,7 +82,7 @@ test('31 de zile fără nicio cerere: sesiunea a căzut, te duce la login', asyn
   assert.match(r.headers.location, /\/login/);
 });
 
-test('două cereri în același interval primesc același token (nu se calcă pe cookie)', async () => {
+test('two requests in the same interval get the same token (they do not overwrite the cookie)', async () => {
   const { app, clock, user } = await makeWorld();
   const c = oldCookie(user, clock.now, 3 * HOUR);
   const a = await request(app).get('/azi').set('Cookie', c);
@@ -90,7 +90,7 @@ test('două cereri în același interval primesc același token (nu se calcă pe
   assert.strictEqual(newToken(a), newToken(b));
 });
 
-test('reînnoirea nu strică CSRF-ul cererii în curs: POST-ul vechi trece, apoi merge cu tokenul nou', async () => {
+test('renewal does not break the CSRF of the request in flight: the old POST passes, then it works with the new token', async () => {
   const { app, clock, user } = await makeWorld();
   const old = oldCookie(user, clock.now, 3 * HOUR);
   const oldCsrf = auth.csrfFor(SECRET, old.slice('c1sid='.length));
@@ -99,10 +99,10 @@ test('reînnoirea nu strică CSRF-ul cererii în curs: POST-ul vechi trece, apoi
     .set('Cookie', old)
     .set('x-csrf-token', oldCsrf)
     .send({ child_id: 1, date: '2026-12-04', present: 1 });
-  assert.ok(r1.status !== 403 && r1.status < 500, 'POST-ul cu tokenul vechi nu e respins de reînnoire');
+  assert.ok(r1.status !== 403 && r1.status < 500, 'the POST with the old token is not rejected by the renewal');
 
   const fresh = newToken(r1);
-  assert.ok(fresh, 'răspunsul aduce tokenul reînnoit');
+  assert.ok(fresh, 'the response brings the renewed token');
   const newCsrf = auth.csrfFor(SECRET, fresh);
   const r2 = await request(app)
     .post('/api/prezenta')

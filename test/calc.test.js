@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { calculateInvoice, balance, totalPaid, round2 } = require('../src/calc');
 
-test('listă goală → zero peste tot', () => {
+test('empty list → zero everywhere', () => {
   const r = calculateInvoice([], 30, 20);
   assert.deepStrictEqual(r, {
     daysPresent: 0,
@@ -18,13 +18,13 @@ test('listă goală → zero peste tot', () => {
   });
 });
 
-test('zi liberă nu se taxează, indiferent de bife', () => {
+test('day off is not charged, regardless of ticks', () => {
   const r = calculateInvoice([{ school: 0, present: 1, meal_order: 1 }], 30, 20);
   assert.strictEqual(r.total, 0);
   assert.strictEqual(r.portions, 0);
 });
 
-test('absent cu comandă → zero porții și avertisment', () => {
+test('absent with an order → zero portions and a warning', () => {
   const r = calculateInvoice([{ school: 1, present: 0, meal_order: 1 }], 30, 20);
   assert.strictEqual(r.daysPresent, 0);
   assert.strictEqual(r.portions, 0);
@@ -32,7 +32,7 @@ test('absent cu comandă → zero porții și avertisment', () => {
   assert.strictEqual(r.total, 0);
 });
 
-test('prezent cu masă = tarif + preț porție', () => {
+test('present with meal = rate + portion price', () => {
   const r = calculateInvoice(
     [
       { school: 1, present: 1, meal_order: 1 },
@@ -49,26 +49,26 @@ test('prezent cu masă = tarif + preț porție', () => {
   assert.strictEqual(r.total, 130);
 });
 
-test('rotunjire la 2 zecimale', () => {
+test('rounding to 2 decimals', () => {
   const r = calculateInvoice([{ school: 1, present: 1, meal_order: 1 }], 33.333, 12.345);
   assert.strictEqual(r.totalAfterschool, 33.33);
   assert.strictEqual(r.totalFood, 12.35);
   assert.strictEqual(r.total, 45.68);
 });
 
-test('valorile lipsă (undefined) se citesc ca prezent fără masă', () => {
+test('missing values (undefined) are read as present without meal', () => {
   const r = calculateInvoice([{ school: 1 }], 30, 20);
   assert.strictEqual(r.daysPresent, 1);
   assert.strictEqual(r.portions, 0);
 });
 
-test('rest = total − plăți, plăți parțiale', () => {
+test('remainder = total − payments, partial payments', () => {
   assert.strictEqual(balance(100, [{ amount: 40 }, { amount: 10.5 }]), 49.5);
   assert.strictEqual(balance(100, []), 100);
   assert.strictEqual(totalPaid([{ amount: 40 }, 10]), 50);
 });
 
-test('corecție negativă scade din încasat', () => {
+test('negative correction reduces the amount collected', () => {
   assert.strictEqual(balance(100, [{ amount: 100 }, { amount: -20 }]), 20);
 });
 
@@ -78,7 +78,7 @@ test('rot', () => {
   assert.strictEqual(round2(-0.004), 0);
 });
 
-test('resturi: cele două buzunare se calculează separat', () => {
+test('remainders: the two pockets are computed separately', () => {
   const { balances, amountsByCategory } = require('../src/calc');
   const payments = [
     { amount: 50, category: 'teacher' },
@@ -93,7 +93,7 @@ test('resturi: cele două buzunare se calculează separat', () => {
   assert.strictEqual(r.mealBalance, 40);
 });
 
-test('resturi: corecție negativă pe o categorie nu atinge cealaltă', () => {
+test('remainders: negative correction on one category does not touch the other', () => {
   const { balances } = require('../src/calc');
   const r = balances(100, 60, [
     { amount: 100, category: 'teacher' },
@@ -104,7 +104,7 @@ test('resturi: corecție negativă pe o categorie nu atinge cealaltă', () => {
   assert.strictEqual(r.mealBalance, 0);
 });
 
-test('adevar: formularul trimite text, „0" nu e adevărat', () => {
+test('truthy: the form sends text, „0" is not true', () => {
   const { truthy } = require('../src/helpers');
   assert.strictEqual(truthy('0'), false);
   assert.strictEqual(truthy('1'), true);

@@ -21,21 +21,21 @@ async function enterAs() {
   return a;
 }
 
-test('Azi nu mai are meniul zilei', async () => {
+test('Azi no longer has the day menu', async () => {
   const a = await enterAs();
   const p = await a.get('/azi');
   assert.strictEqual(p.status, 200);
   assert.ok(!/Meniul zilei|id="meniu"|\/azi\/meniu/.test(p.text));
 });
 
-test('Azi are indicatorul de salvare și scriptul cozii', async () => {
+test('Azi has the save indicator and the queue script', async () => {
   const a = await enterAs();
   const p = await a.get('/azi');
   assert.ok(p.text.includes('id="stare-salvare"'));
   assert.match(p.text, /coada\.js\?v=/);
 });
 
-test('API-ul de meniu nu mai există', async () => {
+test('the menu API no longer exists', async () => {
   const a = await enterAs();
   const csrf = (await a.get('/azi')).text.match(/data-csrf="([^"]+)"/)[1];
   const r = await a.post('/api/meniu').set('x-csrf-token', csrf).send({ date: '2026-12-03', menu: 'x' });
