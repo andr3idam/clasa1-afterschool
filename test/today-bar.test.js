@@ -1,7 +1,11 @@
 'use strict';
 
-// The bottom bar on Azi: all 5 actions on a single row.
+// The bottom bar on Azi keeps only the four "everyone" actions, on a single row with short
+// labels; "zi liberă" moved into the day header as a small link under the date, with a
+// confirmation in the browser (public/azi.js).
 
+const fs = require('node:fs');
+const path = require('node:path');
 const test = require('node:test');
 const assert = require('node:assert');
 const request = require('supertest');
@@ -12,7 +16,7 @@ const { loadConfig } = require('../src/config');
 const CONFIG = loadConfig(null);
 CONFIG.teacher = { username: 'invatatoare', initialPassword: 'parola12345' };
 
-test('bottom bar: a single row with 5 actions, each a POST to the same route', async () => {
+async function build() {
   const db = openDb(':memory:');
   await seedTeacher(db, CONFIG);
   db.prepare('UPDATE users SET temporary_password = 0').run();
@@ -20,12 +24,43 @@ test('bottom bar: a single row with 5 actions, each a POST to the same route', a
   const app = createApp({ db, config: CONFIG, basePath: '', sessionSecret: 's', clock: () => new Date('2026-12-03T12:00:00Z') });
   const a = request.agent(app);
   await a.post('/login').type('form').send({ username: 'invatatoare', password: 'parola12345' });
-  const t = (await a.get('/azi')).text;
+  return { db, a };
+}
+
+test('bara de jos: patru acțiuni „pentru toți", pe un singur rând, cu etichete scurte', async () => {
+  const { a } = await build();
+  const t = (await a.get('/azi?data=2026-12-03')).text;
   const bar = t.match(/<div class="baralipita">[\s\S]*?<div class="contor">/)[0];
-  assert.strictEqual((bar.match(/class="rand-butoane/g) || []).length, 1, 'a single row');
-  const fields = [...bar.matchAll(/name="(present|meal_order|school)" value="(\d)"/g)].map((m) => m[1] + '=' + m[2]);
-  assert.deepStrictEqual(fields, ['present=1', 'present=0', 'meal_order=1', 'meal_order=0', 'school=0']);
-  // each button has a full name for screen readers, even if the visible label is short
+  assert.strictEqual((bar.match(/class="rand-butoane bara-4"/g) || []).length, 1, 'un singur rând, clasa bara-4');
+  const fields = [...bar.matchAll(/name="(present|meal_order)" value="(\d)"/g)].map((m) => m[1] + '=' + m[2]);
+  assert.deepStrictEqual(fields, ['present=1', 'present=0', 'meal_order=1', 'meal_order=0']);
+  assert.ok(!/name="school"/.test(bar), '„zi liberă" nu mai stă în bară');
+  const etichete = [...bar.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim());
+  assert.deepStrictEqual(etichete, ['Toți', 'Nimeni', '🍽 Cu masă', 'Fără masă']);
+  // numele lung rămâne pentru cititoarele de ecran
   const labels = [...bar.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepStrictEqual(labels, ['Toți prezenți', 'Toți absenți', 'Masă pentru toți', 'Fără masă pentru toți', 'Zi liberă']);
+  assert.deepStrictEqual(labels, ['Toți prezenți', 'Toți absenți', 'Masă pentru toți', 'Fără masă pentru toți']);
+});
+
+test('ziua liberă e un link mic sub dată, care trimite școala pe 0', async () => {
+  const { a } = await build();
+  const t = (await a.get('/azi?data=2026-12-03')).text;
+  const antet = t.match(/<header class="zihead">[\s\S]*?<\/header>/)[0];
+  assert.match(antet, /data-libera/);
+  const bucata = antet.match(/<form method="post" action="\/azi\/zi" data-libera class="legatura-libera">[\s\S]*?<\/form>/)[0];
+  assert.match(bucata, /name="school" value="0"/);
+  assert.match(bucata, /marchează liberă/);
+});
+
+test('într-o zi fără program (weekend) linkul nu apare', async () => {
+  const { a } = await build();
+  const t = (await a.get('/azi?data=2026-12-05')).text; // sâmbătă
+  assert.doesNotMatch(t, /data-libera/);
+});
+
+test('azi.js cere confirmare înainte de a marca ziua liberă', () => {
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'azi.js'), 'utf8');
+  assert.match(js, /form\[data-libera\]/);
+  assert.match(js, /askConfirmation/);
+  assert.match(js, /Marchezi ziua liberă\?/);
 });

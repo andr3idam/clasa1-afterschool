@@ -16,6 +16,14 @@
         <% } else if (day.weekend) { %> · weekend
         <% } else if (noSchool) { %> · zi liberă<% } %>
       </div>
+      <% if (!noSchool && !blocked) { %>
+        <form method="post" action="<%= bp %>/azi/zi" data-libera class="legatura-libera">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="date" value="<%= date %>">
+          <input type="hidden" name="school" value="0">
+          <button type="submit" class="legatura">marchează liberă</button>
+        </form>
+      <% } %>
     </div>
     <a class="sageata" href="<%= bp %>/azi?data=<%= next %>" aria-label="Ziua următoare">›</a>
   </header>
@@ -65,36 +73,30 @@
   </div>
 
   <div class="baralipita">
-    <div class="rand-butoane bara-5">
+    <div class="rand-butoane bara-4">
       <form method="post" action="<%= bp %>/azi/bulk">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <input type="hidden" name="date" value="<%= date %>">
         <input type="hidden" name="present" value="1">
-        <button class="btn sec compact" aria-label="Toți prezenți" <%= blocked ? 'disabled' : '' %>><span>Toți</span><span>prezenți</span></button>
+        <button class="btn sec compact" aria-label="Toți prezenți" <%= blocked ? 'disabled' : '' %>>Toți</button>
       </form>
       <form method="post" action="<%= bp %>/azi/bulk">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <input type="hidden" name="date" value="<%= date %>">
         <input type="hidden" name="present" value="0">
-        <button class="btn sec compact" aria-label="Toți absenți" <%= blocked ? 'disabled' : '' %>><span>Toți</span><span>absenți</span></button>
+        <button class="btn sec compact" aria-label="Toți absenți" <%= blocked ? 'disabled' : '' %>>Nimeni</button>
       </form>
       <form method="post" action="<%= bp %>/azi/bulk">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <input type="hidden" name="date" value="<%= date %>">
         <input type="hidden" name="meal_order" value="1">
-        <button class="btn sec masa-toti compact" aria-label="Masă pentru toți" <%= blocked ? 'disabled' : '' %>><span>🍽 Masă</span><span>toți</span></button>
+        <button class="btn sec masa-toti compact" aria-label="Masă pentru toți" <%= blocked ? 'disabled' : '' %>>🍽 Cu masă</button>
       </form>
       <form method="post" action="<%= bp %>/azi/bulk">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <input type="hidden" name="date" value="<%= date %>">
         <input type="hidden" name="meal_order" value="0">
-        <button class="btn sec compact" aria-label="Fără masă pentru toți" <%= blocked ? 'disabled' : '' %>><span>Fără</span><span>masă</span></button>
-      </form>
-      <form method="post" action="<%= bp %>/azi/zi">
-        <input type="hidden" name="_csrf" value="<%= csrf %>">
-        <input type="hidden" name="date" value="<%= date %>">
-        <input type="hidden" name="school" value="0">
-        <button class="btn ghost compact" aria-label="Zi liberă" <%= blocked ? 'disabled' : '' %>><span>Zi</span><span>liberă</span></button>
+        <button class="btn sec compact" aria-label="Fără masă pentru toți" <%= blocked ? 'disabled' : '' %>>Fără masă</button>
       </form>
     </div>
     <div class="contor"><span id="c-prezenti"><%= dayCounter.presentCount %></span> prezenți · <span id="c-portii"><%= dayCounter.portions %></span> porții

@@ -246,17 +246,24 @@ details.istoric li { display: flex; justify-content: space-between; align-items:
 .rand-butoane { display: flex; gap: .35rem; }
 .rand-butoane form { flex: 1; }
 .rand-butoane .btn { width: 100%; font-size: .82rem; padding: 0 .4rem; }
-/* the bottom bar on one row: 5 compact buttons, label on two lines */
-.bara-5 { gap: .3rem; }
-.bara-5 .btn.compact {
-  flex-direction: column; gap: 0; min-height: 52px; padding: .25rem .15rem;
-  font-size: .78rem; line-height: 1.15; white-space: nowrap;
+/* the bottom bar on one row: four compact buttons, short labels on a single line */
+.bara-4 { gap: .3rem; }
+.bara-4 .btn.compact {
+  min-height: 54px; padding: .2rem .1rem;
+  font-size: .84rem; font-weight: 700; line-height: 1.15; white-space: nowrap;
 }
-.bara-5 .btn.compact span:first-child { font-weight: 800; }
-.bara-5 .btn.compact span:last-child { font-weight: 600; opacity: .85; }
-.bara-5 .masa-toti { color: var(--masa); }
+.bara-4 .masa-toti { color: var(--masa); }
 .contor { text-align: center; font-size: .9rem; color: var(--muted); margin-top: .35rem; }
 .contor span { font-weight: 700; color: var(--text); }
+
+.zihead .legatura-libera { margin-top: .1rem; }
+.legatura {
+  background: none; border: 0; cursor: pointer; font: inherit;
+  min-height: 28px; padding: .1rem .2rem;
+  font-size: .72rem; color: var(--muted);
+  text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px;
+}
+.legatura:active { color: var(--text); }
 
 /* ---------- calendar ---------- */
 .calendar {

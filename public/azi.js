@@ -130,6 +130,24 @@
     });
   });
 
+  // „marchează liberă" sits under the date now, so it gets a confirmation: a stray tap would
+  // take the day out of the invoice (marks are kept, the banner offers „Am ținut program azi").
+  const formLibera = document.querySelector('form[data-libera]');
+  if (formLibera) {
+    formLibera.addEventListener('submit', async function (ev) {
+      if (formLibera.dataset.trimis) return;
+      ev.preventDefault();
+      const sigur = await window.c1.askConfirmation({
+        title: 'Marchezi ziua liberă?',
+        detail: 'Ziua nu se mai taxează și nu intră în factură. Prezența notată rămâne — poți reveni oricând cu „Am ținut program azi".',
+        buttonLabel: 'Da, liberă',
+      });
+      if (!sigur) return;
+      formLibera.dataset.trimis = '1';
+      formLibera.submit();
+    });
+  }
+
   applyFromQueue();
   if (queue.unsaved()) { showState({ state: 'nesalvat', unsaved: queue.unsaved() }); queue.retry(); }
 })();
