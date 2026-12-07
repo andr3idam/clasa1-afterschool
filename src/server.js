@@ -8,7 +8,7 @@ const path = require('path');
 const fs = require('fs');
 
 const PORT = Number(process.env.PORT || 8099);
-const BASE_PATH = process.env.BASE_PATH || '/clasa1';
+const BASE_PATH = process.env.BASE_PATH ?? '/clasa1';
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'clasa1.db');
 const CONFIG_PATH = defaultConfigPath();
 
