@@ -1,78 +1,92 @@
-# After School 1C Albinuțe — prezență, mese, plăți
+# After School 1C Albinuțe — attendance, meals, payments
 
-Aplicație web pentru o clasă de afterschool: învățătoarea notează zilnic, de pe telefon, prezența și mesele; aplicația calculează automat suma fiecărui copil (zile × tarif + lecții de engleză + porții × preț), iar părinții își văd copilul și plățile.
+A web app for one afterschool class. The teacher records attendance and meals every day from her phone; the app computes each child's amount automatically (days × rate + English lessons + portions × price), and parents see their child and the payments.
 
-> Ghidul complet pentru cine continuă lucrul (reguli de business, producție, capcane, ce urmează) e în **[AGENTS.md](AGENTS.md)**.
+> The complete guide for whoever continues the work (business rules, production, pitfalls, what is next) is in **[AGENTS.md](AGENTS.md)**.
 
-## Ce face
+**Language note.** The code, database schema, config keys and docs are in English. The user interface text, URL paths (`/azi`, `/luna`, `/facturi`, `/plati`, `/copii`, `/parinte`, `/clasa`, `/inregistrare`, `/ajutor`, `/setari`, ...), CSS classes, HTML ids, `data-*` attributes, cookie names (`c1sid`, `c1tema`), environment variables, public file names, view file names and the teacher's username `invatatoare` intentionally stay **Romanian** (the users are Romanian; changing them would break bookmarks, cookies and the UI). Romanian screen and button names are quoted exactly as they appear in the app.
 
-- **Azi**: un rând per copil, butoane mari Prezent/Absent și Masă. Implicit toți sunt prezenți, fără masă — se atinge doar excepția. Bara de jos: Toți prezenți / Toți absenți / Masă toți / Fără masă / Zi liberă. Salvare instant, rezistentă la rețea slabă (coadă pe telefon, indicator „Salvat ✓", avertisment la plecare cu ceva nesalvat).
-- **Luna**: calendar; fiecare zi se poate edita retroactiv până la închidere; zilele libere nu se taxează.
-- **Facturi**: Afterschool · Engleză · **Învățătoare** (de încasat de ea) · Masă · Total. „Închide luna" îngheață sumele (cu confirmare dacă luna nu s-a terminat), „Redeschide luna" merge și cu plăți, „Resetează luna" șterge tot din luna aleasă (cu confirmare scrisă și copie de siguranță). Raport printabil A4.
-- **Plăți**: card per copil cu starea (De încasat / Parțial / ✓ Achitat) și butonul **Achitat** (cash la învățătoare). Masa apare doar informativ — se plătește la părintele colector.
-- **Rezumat pentru WhatsApp**: un buton pe Plăți (și pe raportul clasei, pentru colector) pregătește textul lunii — resturile pe fiecare copil, împărțite pe cele două buzunare — și îl dă foaiei de partajare a telefonului sau îl copiază. Nimic nu se trimite din aplicație.
-- **Părinte**: vede doar copilul lui — zile, porții, engleză, totalul lunii, istoric. Colectorul vede în plus raportul clasei și marchează plățile de masă.
-- **Copii & conturi**: învățătoarea adaugă copii, aprobă cererile de cont, creează conturi, resetează parole, desemnează colectorul.
-- **Înregistrare părinte**: întâi codul clasei, abia apoi lista copiilor (numele nu se văd fără cod); contul așteaptă aprobarea.
-- **Teme**: „Albinuțe" (miere, implicită) și „Clasic" (gri/albastru), comutator în subsolul fiecărei pagini; mod luminos/întunecat după telefon.
+## What it does
 
-## Reguli de bani
+- **Azi** (Today): one row per child, big Prezent/Absent and Masă buttons. By default everyone is present, without a meal — you only tap the exception. Bottom bar: Toți prezenți / Toți absenți / Masă toți / Fără masă / Zi liberă. Instant saving, resilient to a weak network (queue on the phone, "Salvat ✓" indicator, a warning when leaving with something unsaved).
+- **Luna** (Month): a calendar; every day can be edited retroactively until the month is closed; days off are not billed.
+- **Facturi** (Invoices): Afterschool · Engleză · **Învățătoare** (to be collected by the teacher) · Masă · Total. "Închide luna" freezes the amounts (with a confirmation if the month is not over), "Redeschide luna" also works with payments, "Resetează luna" deletes everything in the chosen month (with a written confirmation and a backup copy). Printable A4 report.
+- **Plăți** (Payments): a card per child with its state (De încasat / Parțial / ✓ Achitat) and the **Achitat** button (cash to the teacher). The meal is shown for information only — it is paid to the collector parent.
+- **WhatsApp summary**: a button on Plăți (and on the class report, for the collector) prepares the month's text — the balances per child, split across the two pockets — and hands it to the phone's share sheet or copies it. Nothing is sent from the app.
+- **Parent**: sees only their own child — days, portions, English, the month's total, history. The collector additionally sees the class report and records the meal payments.
+- **Copii & conturi** (Children & accounts): the teacher adds children, approves account requests, creates accounts, resets passwords, designates the collector.
+- **Parent registration**: first the class code, only then the list of children (names are not visible without the code); the account waits for approval.
+- **Themes**: "Albinuțe" (honey, default) and "Clasic" (grey/blue), a switch in every page footer; light/dark mode follows the phone.
 
-- Două destinații, urmărite separat:
-  - **Învățătoare** = afterschool (zile × tarif) + engleză (20 lei / lecție, miercurea, pentru fiecare copil prezent) — **o singură plată, cash**;
-  - **Masă** = porții × preț — se plătește cateringului, **prin transfer la părintele colector**.
-- Serverul impune cine ce marchează: învățătoarea doar cash pe partea ei, colectorul doar transfer pe masă. Fiecare parte refuză sumele peste restul ei.
-- **Se poate încasa și în timpul lunii** (factura lunii în curs e provizorie); la închidere plățile rămân.
-- **Corecții**: linie negativă cu motiv obligatoriu, niciodată editarea istoricului.
-- Facturile se fac doar între `primaLuna` (config) și luna curentă.
+## Money rules
 
-## Calendarul școlar
+- Two destinations, tracked separately:
+  - **Teacher** (`Învățătoare`) = afterschool (days × rate) + English (20 lei / lesson, on Wednesdays, for every present child) — **one payment, cash**;
+  - **Meal** (`Masă`) = portions × price — paid to the caterer, **by transfer to the collector parent**.
+- The server enforces who records what: the teacher only cash on her part, the collector only transfer on the meal. Each part refuses amounts above its own balance.
+- **You can collect during the month too** (the current month's invoice is provisional); the payments stay when the month is closed.
+- **Corrections**: a negative line with a mandatory reason, never editing the history.
+- Invoices are made only between `firstMonth` (config) and the current month.
 
-Zilele fără cursuri (Cluj, 2026-2027: vacanțe + sărbători legale) sunt în `src/calendar.js`. La pornire devin zile **libere, netaxate și blocate**; se deblochează cu „Am ținut program azi". Importul nu trece niciodată peste o zi notată manual.
+## School calendar
 
-## Rulare locală
+The days without classes (Cluj, 2026-2027: holidays + public holidays) are in `src/calendar.js`. At startup they become **free, unbilled and locked** days; they are unlocked with "Am ținut program azi". The import never overwrites a day recorded manually.
+
+## Running locally
 
 ```bash
-cp config/config.example.json config/config.json   # tarife, codul clasei, contul învățătoarei
+cp config/config.example.json config/config.json   # rates, class code, teacher account
 npm install
 SESSION_SECRET=dev BASE_PATH='' PORT=8099 DB_PATH=./data/clasa1.db npm start
-npm test                                            # ~140 de teste, node:test
+npm test                                            # 200 tests, node:test
 ```
 
-Contul învățătoarei se creează o singură dată, la primul start, din `config.json`; aplicația cere schimbarea parolei la prima intrare.
+The teacher account is created once, at first start, from `config.json`; the app asks for a password change at first sign-in.
 
-## Configurare (`config/config.json`, nu se urcă în git)
+## Configuration (`config/config.json`, not committed to git)
 
-| Câmp | Semnificație |
+| Key | Meaning |
 |---|---|
-| `numeClasa` | apare în rapoarte |
-| `codClasa` | codul dat părinților la înregistrare (min. 4 caractere) |
-| `tarifAfterschoolZi` | lei pe zi prezentă |
-| `pretMasaZi` | lei pe porție |
-| `pretEnglezaLectie` / `ziEngleza` | lei pe lecție (implicit 20; 0 = fără engleză) / ziua (0 = duminică … 3 = miercuri) |
-| `primaLuna` | prima lună cu facturi, `AAAA-LL` (implicit `2026-09`) |
-| `zileSesiune` | cât stă unul logat fără să mai intre, în zile (implicit `30`, pentru ambele roluri; se socotește de la ultima folosire) |
-| `invatatoare.utilizator` / `parolaInitiala` | contul de admin, creat la primul start |
+| `classroomName` | shown in reports |
+| `classroomCode` | the code given to parents at registration (min. 4 characters) |
+| `afterschoolDayRate` | lei per present day |
+| `mealPriceDay` | lei per portion |
+| `englishLessonPrice` / `englishDay` | lei per lesson (default 20; 0 = no English) / the weekday (0 = Sunday ... 3 = Wednesday) |
+| `firstMonth` | first month with invoices, `YYYY-MM` (default `2026-09`) |
+| `sessionDays` | how long a user stays logged in without coming back, in days (default `30`, for both roles; counted from the last use) |
+| `teacher.username` / `teacher.initialPassword` | the admin account, created at first start (default username `invatatoare`) |
 
-Variabile de mediu: `PORT`, `BASE_PATH` (ex. `/clasa1`), `DB_PATH`, `CONFIG_PATH`, `SESSION_SECRET`, `TZ`.
+The old Romanian keys are still accepted, so an existing `config.json` keeps working (the new key wins when both are present): `numeClasa`, `codClasa`, `tarifAfterschoolZi`, `pretMasaZi`, `pretEnglezaLectie`, `ziEngleza`, `primaLuna`, `zileSesiune`, `invatatoare.utilizator` / `invatatoare.parolaInitiala` / `invatatoare.email`. The mapping is in `src/config.js`.
 
-**`SESSION_SECRET` e obligatoriu**: aplicația nu pornește fără el, refuză valoarea implicită din cod, iar cu `NODE_ENV=production` cere minim 32 de caractere (`openssl rand -hex 32`). El semnează cookie-ul de sesiune — cu un secret cunoscut, oricine își fabrică o sesiune de învățătoare.
+Environment variables: `PORT`, `BASE_PATH` (e.g. `/clasa1`), `DB_PATH`, `CONFIG_PATH`, `SESSION_SECRET`, `TZ`.
 
-## Date & backup
+**`SESSION_SECRET` is mandatory**: the app does not start without it, it rejects the default value that used to be in the code, and with `NODE_ENV=production` it requires at least 32 characters (`openssl rand -hex 32`). It signs the session cookie — with a known secret, anyone can forge a teacher session.
 
-SQLite în `data/clasa1.db` (WAL). La pornire și zilnic se face o copie în `data/backups/` (14 zile); resetarea unei luni scrie înainte o copie JSON a datelor șterse. Baza intră și în backup-ul zilnic al VM-ului (PBS → offsite).
+## Data & backup
 
-## Structură
+SQLite in `data/clasa1.db` (WAL). At startup and daily a copy is made in `data/backups/` (14 days); resetting a month first writes a JSON copy of the deleted data (`reset-<month>-<ts>.json`, with the new English column names). The database is also part of the VM's daily backup (PBS → offsite).
+
+**Schema v9.** Tables are `children`, `users`, `days`, `attendance`, `months`, `invoices`, `payments`, with English column names and English stored values (`users.role` = `teacher` / `parent`, `users.state` = `active` / `pending` / `disabled`, `payments.category` = `teacher` / `meal`). A database created before v9 (Romanian names) is migrated automatically when opened:
+
+- the old migrations (v2..v8) run first, on the legacy Romanian names;
+- then one transaction renames the tables, columns, indexes and stored values to the v9 names (idempotent: each step is skipped when already done; it rolls back if the foreign-key check changes);
+- for a file database, a copy made before the rename is written to `<dbdir>/backups/pre-v9-<ts>.db` (`<dbdir>` = the directory of the database file, e.g. `data/`), so production can be rolled back;
+- stale-DEFAULT note: `ALTER` cannot change column DEFAULTs, so a migrated database keeps the old `'parinte'` / `'activ'` / `'invatatoare'` defaults on `users.role`, `users.state` and `payments.category`. The app always passes these values explicitly, so the stale defaults are never used.
+
+## Structure
 
 ```
-src/app.js        fabrica Express (sesiune, CSRF, teme, versiune statice, rute)
-src/calc.js       funcțiile pure de bani (inclusiv engleza)
-src/data.js       interogări, calculul lunii, închidere/redeschidere/resetare
-src/auth.js       bcrypt, token de sesiune versionat, CSRF, rate-limit
-src/calendar.js   calendarul școlar
-src/routes/       auth, azi, facturi, plati, copii, parinte
-views/            EJS randat pe server (fără build step)
-public/           CSS (două teme), JS mic fără librării, coada offline, iconițe
-scripts/          operațiuni în container (admin, parole, copii, verificări)
+src/app.js        Express factory (session, CSRF, themes, static version, routes)
+src/calc.js       pure money functions (including English)
+src/data.js       queries, month calculation, close/reopen/reset
+src/summary.js    the WhatsApp summary text
+src/auth.js       bcrypt, versioned session token, CSRF, rate-limit
+src/calendar.js   the school calendar
+src/routes/       help, today, children, invoices, parent, payments, auth
+views/            server-rendered EJS (no build step; file names stay Romanian)
+public/           CSS (two themes), small JS without libraries, offline queue, icons
+scripts/          container operations: add-admin, add-children, add-previous-month,
+                  clear-attendance, redo-day, reset-password, status, delete-payments,
+                  check-bulk.sh, check-calendar.sh, check-separate.sh
 test/             node:test
 ```
