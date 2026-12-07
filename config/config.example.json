@@ -1,14 +1,14 @@
 {
-  "numeClasa": "Clasa 1",
-  "codClasa": "SCHIMBA-COD",
-  "tarifAfterschoolZi": 30,
-  "pretMasaZi": 20,
-  "primaLuna": "2026-09",
-  "pretEnglezaLectie": 20,
-  "ziEngleza": 3,
-  "zileSesiune": 30,
-  "invatatoare": {
-    "utilizator": "invatatoare",
-    "parolaInitiala": "schimba-ma-acum"
+  "classroomName": "Clasa 1",
+  "classroomCode": "SCHIMBA-COD",
+  "afterschoolDayRate": 30,
+  "mealPriceDay": 20,
+  "firstMonth": "2026-09",
+  "englishLessonPrice": 20,
+  "englishDay": 3,
+  "sessionDays": 30,
+  "teacher": {
+    "username": "invatatoare",
+    "initialPassword": "schimba-ma-acum"
   }
 }

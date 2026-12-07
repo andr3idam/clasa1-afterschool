@@ -2,24 +2,24 @@
 <nav class="nav">
   <a class="stup" href="<%= bp %>/" aria-label="Acasă"><img src="<%= bp %>/bee.svg" alt=""></a>
   <div class="navlinkuri">
-  <% if (user.rol === 'invatatoare') { %>
-    <a href="<%= bp %>/azi" class="<%= titlu === 'Azi' ? 'activ' : '' %>">Azi</a>
-    <a href="<%= bp %>/luna" class="<%= titlu === 'Luna' ? 'activ' : '' %>">Luna</a>
-    <a href="<%= bp %>/facturi" class="<%= titlu === 'Facturi' ? 'activ' : '' %>">Facturi</a>
-    <a href="<%= bp %>/plati" class="<%= titlu === 'Plăți' ? 'activ' : '' %>">Plăți</a>
-    <a href="<%= bp %>/copii" class="<%= titlu === 'Copii & conturi' ? 'activ' : '' %>">Copii</a>
+  <% if (user.role === 'teacher') { %>
+    <a href="<%= bp %>/azi" class="<%= title === 'Azi' ? 'activ' : '' %>">Azi</a>
+    <a href="<%= bp %>/luna" class="<%= title === 'Luna' ? 'activ' : '' %>">Luna</a>
+    <a href="<%= bp %>/facturi" class="<%= title === 'Facturi' ? 'activ' : '' %>">Facturi</a>
+    <a href="<%= bp %>/plati" class="<%= title === 'Plăți' ? 'activ' : '' %>">Plăți</a>
+    <a href="<%= bp %>/copii" class="<%= title === 'Copii & conturi' ? 'activ' : '' %>">Copii</a>
   <% } else { %>
-    <a href="<%= bp %>/parinte" class="<%= titlu === 'Copilul meu' ? 'activ' : '' %>">Copilul meu</a>
-    <% if (user.colector) { %>
-      <a href="<%= bp %>/clasa" class="<%= titlu === 'Raportul clasei' ? 'activ' : '' %>">Clasa</a>
+    <a href="<%= bp %>/parinte" class="<%= title === 'Copilul meu' ? 'activ' : '' %>">Copilul meu</a>
+    <% if (user.collector) { %>
+      <a href="<%= bp %>/clasa" class="<%= title === 'Raportul clasei' ? 'activ' : '' %>">Clasa</a>
     <% } %>
   <% } %>
   </div>
   <%# un singur buton în dreapta sus: numele celui logat; „Ieși" apare după o atingere %>
   <form method="post" action="<%= bp %>/logout" class="iesire" data-iesire>
     <input type="hidden" name="_csrf" value="<%= csrf %>">
-    <button type="submit" class="cine" aria-haspopup="dialog" title="Cont: <%= user.nume %>">
-      <span class="cine-nume"><%= etichetaUser %></span>
+    <button type="submit" class="cine" aria-haspopup="dialog" title="Cont: <%= user.name %>">
+      <span class="cine-nume"><%= userLabel %></span>
       <span class="cine-sageata" aria-hidden="true">▾</span>
     </button>
   </form>

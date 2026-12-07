@@ -2,42 +2,42 @@
 <%- include('partial/nav') %>
 <main class="ecran">
   <header class="lunahead">
-    <a class="sageata" href="<%= bp %>/facturi?luna=<%= vecina.trecut %>">‹</a>
+    <a class="sageata" href="<%= bp %>/facturi?luna=<%= neighbor.past %>">‹</a>
     <div class="zititlu">
-      <div class="data"><%= numeLuna %></div>
-      <div class="sub"><%= stare.inchisa ? 'închisă — sume finale' : 'deschisă — sume provizorii' %></div>
+      <div class="data"><%= monthName %></div>
+      <div class="sub"><%= state.closed ? 'închisă — sume finale' : 'deschisă — sume provizorii' %></div>
     </div>
-    <a class="sageata" href="<%= bp %>/facturi?luna=<%= vecina.viitor %>">›</a>
+    <a class="sageata" href="<%= bp %>/facturi?luna=<%= neighbor.future %>">›</a>
   </header>
 
-  <% if (!stare.inchisa && stare.zileNenotate.length) { %>
+  <% if (!state.closed && state.unrecordedDays.length) { %>
     <div class="banner galben">
-      <%= stare.zileNenotate.length %> zile cu program nu au nicio notare (se consideră toți prezenți).
-      <a href="<%= bp %>/azi?data=<%= stare.zileNenotate[0] %>">Deschide prima</a>
+      <%= state.unrecordedDays.length %> zile cu program nu au nicio notare (se consideră toți prezenți).
+      <a href="<%= bp %>/azi?data=<%= state.unrecordedDays[0] %>">Deschide prima</a>
     </div>
   <% } %>
 
   <div class="totaluri card">
-    <div><span class="eticheta">Copii</span><strong><%= stare.totaluri.copii %></strong></div>
-    <div><span class="eticheta">Zile</span><strong><%= stare.totaluri.zilePrezente %></strong></div>
-    <div><span class="eticheta">Porții</span><strong><%= stare.totaluri.portii %></strong></div>
-    <div><span class="eticheta">Engleză</span><strong><%= stare.totaluri.lectiiEngleza || 0 %></strong></div>
+    <div><span class="eticheta">Copii</span><strong><%= state.totals.children %></strong></div>
+    <div><span class="eticheta">Zile</span><strong><%= state.totals.daysPresent %></strong></div>
+    <div><span class="eticheta">Porții</span><strong><%= state.totals.portions %></strong></div>
+    <div><span class="eticheta">Engleză</span><strong><%= state.totals.englishLessons || 0 %></strong></div>
   </div>
 
   <div class="totaluri card">
     <div>
       <span class="eticheta">Învățătoare</span>
-      <strong><%= h.bani(stare.totaluri.totalInvatatoare) %></strong>
+      <strong><%= h.money(state.totals.teacherTotal) %></strong>
       <span class="mic">afterschool + engleză</span>
     </div>
     <div>
       <span class="eticheta">Masă</span>
-      <strong><%= h.bani(stare.totaluri.totalMasa) %></strong>
+      <strong><%= h.money(state.totals.mealTotal) %></strong>
       <span class="mic">catering</span>
     </div>
     <div class="secundar">
       <span class="eticheta">Total lună</span>
-      <strong><%= h.bani(stare.totaluri.total) %></strong>
+      <strong><%= h.money(state.totals.total) %></strong>
       <span class="mic">pentru părinți</span>
     </div>
   </div>
@@ -47,39 +47,39 @@
       <tr><th>Copil</th><th class="r">Zile</th><th class="r">Porții</th><th class="r col-det">Afterschool</th><th class="r col-det">Engleză</th><th class="r col-inv">Învățătoare</th><th class="r col-det">Masă</th><th class="r col-det col-total">Total</th></tr>
     </thead>
     <tbody>
-    <% stare.randuri.forEach(function (r) { %>
+    <% state.rows.forEach(function (r) { %>
       <tr>
-        <td><%= r.nume %><span class="det-mobil"><%= r.zilePrezente %> zile · <%= r.portii %> porții<% if (r.lectiiEngleza) { %> · <%= r.lectiiEngleza %> engleză<% } %><br>afterschool <%= h.bani(r.totalAfterschool - (r.totalEngleza || 0)) %><% if (r.totalEngleza) { %> · engleză <%= h.bani(r.totalEngleza) %><% } %> · masă <%= h.bani(r.totalMancare) %></span><% if (r.activ === 0) { %> <span class="mic">(inactiv)</span><% } %></td>
-        <td class="r"><%= r.zilePrezente %></td>
-        <td class="r"><%= r.portii %></td>
-        <td class="r col-det"><%= h.bani(r.totalAfterschool - (r.totalEngleza || 0)) %></td>
-        <td class="r col-det"><%= h.bani(r.totalEngleza || 0) %></td>
-        <td class="r col-inv"><strong><%= h.bani(r.totalAfterschool) %></strong></td>
-        <td class="r col-det"><%= h.bani(r.totalMancare) %></td>
-        <td class="r col-det col-total"><%= h.bani(r.total) %></td>
+        <td><%= r.name %><span class="det-mobil"><%= r.daysPresent %> zile · <%= r.portions %> porții<% if (r.englishLessons) { %> · <%= r.englishLessons %> engleză<% } %><br>afterschool <%= h.money(r.totalAfterschool - (r.totalEnglish || 0)) %><% if (r.totalEnglish) { %> · engleză <%= h.money(r.totalEnglish) %><% } %> · masă <%= h.money(r.totalFood) %></span><% if (r.active === 0) { %> <span class="mic">(inactiv)</span><% } %></td>
+        <td class="r"><%= r.daysPresent %></td>
+        <td class="r"><%= r.portions %></td>
+        <td class="r col-det"><%= h.money(r.totalAfterschool - (r.totalEnglish || 0)) %></td>
+        <td class="r col-det"><%= h.money(r.totalEnglish || 0) %></td>
+        <td class="r col-inv"><strong><%= h.money(r.totalAfterschool) %></strong></td>
+        <td class="r col-det"><%= h.money(r.totalFood) %></td>
+        <td class="r col-det col-total"><%= h.money(r.total) %></td>
       </tr>
     <% }) %>
     </tbody>
     <tfoot>
-      <tr><td>Total</td><td class="r"><%= stare.totaluri.zilePrezente %></td><td class="r"><%= stare.totaluri.portii %></td><td class="r col-det"><strong><%= h.bani(stare.totaluri.totalDoarAfterschool) %></strong></td><td class="r col-det"><strong><%= h.bani(stare.totaluri.totalEngleza || 0) %></strong></td><td class="r col-inv"><strong><%= h.bani(stare.totaluri.totalInvatatoare) %></strong></td><td class="r col-det"><strong><%= h.bani(stare.totaluri.totalMasa) %></strong></td><td class="r col-det col-total"><%= h.bani(stare.totaluri.total) %></td></tr>
+      <tr><td>Total</td><td class="r"><%= state.totals.daysPresent %></td><td class="r"><%= state.totals.portions %></td><td class="r col-det"><strong><%= h.money(state.totals.totalAfterschoolOnly) %></strong></td><td class="r col-det"><strong><%= h.money(state.totals.totalEnglish || 0) %></strong></td><td class="r col-inv"><strong><%= h.money(state.totals.teacherTotal) %></strong></td><td class="r col-det"><strong><%= h.money(state.totals.mealTotal) %></strong></td><td class="r col-det col-total"><%= h.money(state.totals.total) %></td></tr>
     </tfoot>
   </table>
 
   <div class="actiuni">
-    <% if (stare.inchisa) { %>
-      <a class="btn sec" href="<%= bp %>/facturi/print?luna=<%= stare.luna %>">Printează raportul</a>
-      <button class="btn ghost" data-actiune="redeschide" data-luna="<%= stare.luna %>" data-plati="<%= platiLuna %>">Redeschide luna</button>
+    <% if (state.closed) { %>
+      <a class="btn sec" href="<%= bp %>/facturi/print?luna=<%= state.month %>">Printează raportul</a>
+      <button class="btn ghost" data-actiune="redeschide" data-luna="<%= state.month %>" data-plati="<%= monthPayments %>">Redeschide luna</button>
     <% } else { %>
-      <button class="btn mare" data-actiune="inchide" data-luna="<%= stare.luna %>" data-nenotate="<%= stare.zileNenotate ? stare.zileNenotate.length : 0 %>" data-ramase="<%= zileRamase %>">Închide luna</button>
-      <a class="btn sec" href="<%= bp %>/facturi/print?luna=<%= stare.luna %>">Vezi raportul</a>
+      <button class="btn mare" data-actiune="inchide" data-luna="<%= state.month %>" data-nenotate="<%= state.unrecordedDays ? state.unrecordedDays.length : 0 %>" data-ramase="<%= remainingDays %>">Închide luna</button>
+      <a class="btn sec" href="<%= bp %>/facturi/print?luna=<%= state.month %>">Vezi raportul</a>
     <% } %>
   </div>
 
   <details class="zona-pericol">
     <summary>Resetează luna</summary>
-    <p class="mic">Șterge tot din <%= numeLuna %>: prezența, mesele, zilele notate, facturile și plățile. Calendarul școlar,
+    <p class="mic">Șterge tot din <%= monthName %>: prezența, mesele, zilele notate, facturile și plățile. Calendarul școlar,
       copiii și conturile rămân. Se păstrează o copie a datelor șterse pe server.</p>
-    <button class="btn rosu" data-actiune="reseteaza" data-luna="<%= stare.luna %>">Șterge toate datele lunii</button>
+    <button class="btn rosu" data-actiune="reseteaza" data-luna="<%= state.month %>">Șterge toate datele lunii</button>
   </details>
 
   <div id="banner" class="banner ascuns"></div>
@@ -89,76 +89,76 @@
   const bp = document.body.dataset.bp || '';
   const csrf = document.body.dataset.csrf || '';
   const banner = document.getElementById('banner');
-  function spune(txt, tip) {
+  function say(txt, type) {
     banner.textContent = txt;
-    banner.className = 'banner ' + (tip || '');
+    banner.className = 'banner ' + (type || '');
   }
-  async function post(cale, date) {
-    const r = await fetch(bp + cale, { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify(date) });
-    const j = await r.json().catch(() => ({ ok: false, eroare: 'răspuns invalid' }));
-    if (!r.ok || !j.ok) throw new Error(j.eroare || 'eroare ' + r.status);
+  async function post(filePath, payload) {
+    const r = await fetch(bp + filePath, { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify(payload) });
+    const j = await r.json().catch(() => ({ ok: false, error: 'răspuns invalid' }));
+    if (!r.ok || !j.ok) throw new Error(j.error || 'eroare ' + r.status);
     return j;
   }
   document.querySelectorAll('[data-actiune]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      const actiune = b.dataset.actiune;
-      const luna = b.dataset.luna;
-      const zileNenotate = Number(b.dataset.nenotate || 0);
-      const zileRamase = Number(b.dataset.ramase || 0);
-      if (actiune === 'inchide') {
-        const avertizari = [];
-        if (zileRamase) {
-          avertizari.push('Luna nu s-a terminat: mai sunt ' + zileRamase + (zileRamase === 1 ? ' zi' : ' zile') +
+      const action = b.dataset.actiune;
+      const month = b.dataset.luna;
+      const unrecordedDays = Number(b.dataset.nenotate || 0);
+      const remainingDays = Number(b.dataset.ramase || 0);
+      if (action === 'inchide') {
+        const warnings = [];
+        if (remainingDays) {
+          warnings.push('Luna nu s-a terminat: mai sunt ' + remainingDays + (remainingDays === 1 ? ' zi' : ' zile') +
             ' de program. Ele NU vor fi facturate.');
         }
-        if (zileNenotate) avertizari.push(zileNenotate + ' zile cu program nu au nicio notare — se consideră toți prezenți.');
-        const da = await c1.cereConfirmare({
-          titlu: zileRamase ? 'Închizi luna mai devreme?' : 'Închizi luna ' + luna + '?',
-          detaliu: (avertizari.length ? avertizari.join(' ') + ' ' : '') +
+        if (unrecordedDays) warnings.push(unrecordedDays + ' zile cu program nu au nicio notare — se consideră toți prezenți.');
+        const yes = await c1.askConfirmation({
+          title: remainingDays ? 'Închizi luna mai devreme?' : 'Închizi luna ' + month + '?',
+          detail: (warnings.length ? warnings.join(' ') + ' ' : '') +
             'Sumele devin finale (le poți redeschide din același ecran).',
-          etichetaButon: zileRamase ? 'Închide oricum' : 'Închide luna',
-          periculos: true,
+          buttonLabel: remainingDays ? 'Închide oricum' : 'Închide luna',
+          dangerous: true,
         });
-        if (!da) return;
+        if (!yes) return;
         b.disabled = true;
         try {
-          const j = await post('/api/inchide-luna', { luna, confirmaZileRamase: zileRamase ? 1 : 0 });
-          spune('Luna e închisă. Învățătoare: ' + j.totaluri.totalInvatatoare.toFixed(2) + ' lei, masă: ' + j.totaluri.totalMasa.toFixed(2) + ' lei.' + (j.zileNenotate && j.zileNenotate.length ? ' Atenție: ' + j.zileNenotate.length + ' zile fără notare.' : ''), 'verde');
+          const j = await post('/api/inchide-luna', { month, confirmRemainingDays: remainingDays ? 1 : 0 });
+          say('Luna e închisă. Învățătoare: ' + j.totals.teacherTotal.toFixed(2) + ' lei, masă: ' + j.totals.mealTotal.toFixed(2) + ' lei.' + (j.unrecordedDays && j.unrecordedDays.length ? ' Atenție: ' + j.unrecordedDays.length + ' zile fără notare.' : ''), 'verde');
           setTimeout(function () { location.reload(); }, 1200);
-        } catch (e) { b.disabled = false; spune('Nu s-a putut închide: ' + e.message, 'rosu'); }
-      } else if (actiune === 'reseteaza') {
-        const scris = await c1.cereConfirmare({
-          titlu: 'Ștergi toate datele din ' + luna + '?',
-          detaliu: 'Prezența, mesele, zilele notate, facturile și plățile lunii dispar din aplicație. Nu se poate anula din aplicație.',
-          etichetaButon: 'Șterge luna',
-          periculos: true,
-          scrie: luna,
+        } catch (e) { b.disabled = false; say('Nu s-a putut închide: ' + e.message, 'rosu'); }
+      } else if (action === 'reseteaza') {
+        const typed = await c1.askConfirmation({
+          title: 'Ștergi toate datele din ' + month + '?',
+          detail: 'Prezența, mesele, zilele notate, facturile și plățile lunii dispar din aplicație. Nu se poate anula din aplicație.',
+          buttonLabel: 'Șterge luna',
+          dangerous: true,
+          write: month,
         });
-        if (!scris) return;
+        if (!typed) return;
         b.disabled = true;
         try {
-          const j = await post('/api/reseteaza-luna', { luna, confirmare: scris });
-          const s = j.sterse;
-          spune('Luna a fost resetată: ' + s.prezenta + ' notări, ' + s.facturi + ' facturi, ' + s.plati + ' plăți șterse.', 'verde');
+          const j = await post('/api/reseteaza-luna', { month, confirmation: typed });
+          const s = j.deleted;
+          say('Luna a fost resetată: ' + s.attendance + ' notări, ' + s.invoices + ' facturi, ' + s.payments + ' plăți șterse.', 'verde');
           setTimeout(function () { location.reload(); }, 1500);
-        } catch (e) { b.disabled = false; spune('Nu s-a putut reseta: ' + e.message, 'rosu'); }
+        } catch (e) { b.disabled = false; say('Nu s-a putut reseta: ' + e.message, 'rosu'); }
       } else {
-        const plati = Number(b.dataset.plati || 0);
-        const da = await c1.cereConfirmare({
-          titlu: 'Redeschizi luna ' + luna + '?',
-          detaliu: 'Zilele se pot corecta din nou, iar sumele se recalculează din prezență.' +
-            (plati === 1 ? ' Plata înregistrată rămâne și se scade din noile sume.'
-              : plati > 1 ? ' Cele ' + plati + ' plăți înregistrate rămân și se scad din noile sume.' : '') +
+        const payments = Number(b.dataset.plati || 0);
+        const yes = await c1.askConfirmation({
+          title: 'Redeschizi luna ' + month + '?',
+          detail: 'Zilele se pot corecta din nou, iar sumele se recalculează din prezență.' +
+            (payments === 1 ? ' Plata înregistrată rămâne și se scade din noile sume.'
+              : payments > 1 ? ' Cele ' + payments + ' plăți înregistrate rămân și se scad din noile sume.' : '') +
             ' Închide luna din nou ca să le îngheți.',
-          etichetaButon: 'Redeschide',
+          buttonLabel: 'Redeschide',
         });
-        if (!da) return;
+        if (!yes) return;
         b.disabled = true;
         try {
-          await post('/api/redeschide-luna', { luna });
-          spune('Luna a fost redeschisă.', 'verde');
+          await post('/api/redeschide-luna', { month });
+          say('Luna a fost redeschisă.', 'verde');
           setTimeout(function () { location.reload(); }, 900);
-        } catch (e) { b.disabled = false; spune('Nu s-a putut redeschide: ' + e.message, 'rosu'); }
+        } catch (e) { b.disabled = false; say('Nu s-a putut redeschide: ' + e.message, 'rosu'); }
       }
     });
   });

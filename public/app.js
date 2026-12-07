@@ -4,35 +4,35 @@ window.c1 = (function () {
   const bp = body.dataset.bp || '';
   const csrf = body.dataset.csrf || '';
 
-  async function post(cale, date) {
-    const r = await fetch(bp + cale, {
+  async function post(filePath, payload) {
+    const r = await fetch(bp + filePath, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-csrf-token': csrf },
-      body: JSON.stringify(date || {}),
+      body: JSON.stringify(payload || {}),
     });
-    const j = await r.json().catch(() => ({ ok: false, eroare: 'răspuns invalid' }));
-    if (!r.ok || !j.ok) throw new Error(j.eroare || 'eroare ' + r.status);
+    const j = await r.json().catch(() => ({ ok: false, error: 'răspuns invalid' }));
+    if (!r.ok || !j.ok) throw new Error(j.error || 'eroare ' + r.status);
     return j;
   }
 
   let timer = null;
-  function banner(txt, tip) {
+  function banner(txt, type) {
     const el = document.getElementById('banner');
     if (!el) return;
     el.textContent = txt;
-    el.className = 'banner ' + (tip || '');
+    el.className = 'banner ' + (type || '');
     el.scrollIntoView({ block: 'nearest' });
     clearTimeout(timer);
     timer = setTimeout(function () { el.classList.add('ascuns'); }, 6000);
   }
 
   /** „1.234,5" / „1234,50" / „1234.5" → 1234.5 ; orice altceva → NaN */
-  function sumaDinText(txt) {
-    const curat = String(txt || '')
+  function amountFromText(txt) {
+    const clean = String(txt || '')
       .replace(/\s|lei/gi, '')
       .replace(/\.(?=\d{3}\b)/g, '')
       .replace(',', '.');
-    const n = Number(curat);
+    const n = Number(clean);
     return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN;
   }
 
@@ -47,11 +47,11 @@ window.c1 = (function () {
    * pe evenimentul `close` al <dialog>: unele build-uri (Chromium fără interfață, WebView) nu îl
    * emit deloc la `close()` chemat din cod — dialogul se închide și suma se pierde în tăcere.
    */
-  function dialogSuma(optiuni) {
-    const o = optiuni || {};
+  function amountDialog(options) {
+    const o = options || {};
     const id = o.id || 'dlg-suma';
-    const cuMotiv = !!o.motiv;
-    const maxim = Number(o.maxim || 0);
+    const withReason = !!o.reason;
+    const max = Number(o.max || 0);
 
     return new Promise(function (resolve) {
       let dlg = document.getElementById(id);
@@ -64,10 +64,10 @@ window.c1 = (function () {
           '  <h2 class="dlg-titlu"></h2>' +
           '  <p class="mic dlg-detaliu"></p>' +
           '  <label>' +
-          (cuMotiv ? 'Cât se scoate (lei)' : 'Sumă (lei)') +
+          (withReason ? 'Cât se scoate (lei)' : 'Sumă (lei)') +
           '    <input class="suma-mare dlg-suma" type="text" inputmode="decimal" autocomplete="off" autocapitalize="none">' +
           '  </label>' +
-          (cuMotiv
+          (withReason
             ? '  <label>De ce (obligatoriu)' +
               '    <input class="dlg-motiv" type="text" autocomplete="off" placeholder="ex. am scris 250 în loc de 150">' +
               '  </label>'
@@ -81,78 +81,78 @@ window.c1 = (function () {
         document.body.appendChild(dlg);
       }
 
-      const campSuma = dlg.querySelector('.dlg-suma');
-      const campMotiv = dlg.querySelector('.dlg-motiv');
-      const eroare = dlg.querySelector('.dialog-eroare');
-      let gata = false;
+      const amountField = dlg.querySelector('.dlg-suma');
+      const reasonField = dlg.querySelector('.dlg-motiv');
+      const error = dlg.querySelector('.dialog-eroare');
+      let done = false;
 
-      dlg.querySelector('.dlg-titlu').textContent = o.titlu || 'Sumă';
+      dlg.querySelector('.dlg-titlu').textContent = o.title || 'Sumă';
       dlg.querySelector('.dlg-detaliu').textContent =
-        o.detaliu || (maxim ? 'Rest de plată: ' + lei(maxim) : '');
+        o.detail || (max ? 'Rest de plată: ' + lei(max) : '');
       dlg.querySelector('.dlg-ok').textContent =
-        o.etichetaButon || (cuMotiv ? 'Scoate suma' : 'Înregistrează');
-      const initial = o.valoareInitiala !== undefined ? o.valoareInitiala : maxim;
-      campSuma.value = Number(initial || 0).toFixed(2).replace('.', ',');
-      if (campMotiv) campMotiv.value = '';
-      eroare.hidden = true;
-      eroare.textContent = '';
+        o.buttonLabel || (withReason ? 'Scoate suma' : 'Înregistrează');
+      const initial = o.initialValue !== undefined ? o.initialValue : max;
+      amountField.value = Number(initial || 0).toFixed(2).replace('.', ',');
+      if (reasonField) reasonField.value = '';
+      error.hidden = true;
+      error.textContent = '';
 
-      function termina(valoare) {
-        if (gata) return;
-        gata = true;
+      function finish(value) {
+        if (done) return;
+        done = true;
         try {
           dlg.close();
         } catch (e) {
           /* dialogul poate fi deja închis */
         }
-        resolve(valoare);
+        resolve(value);
       }
 
-      function arataEroare(txt, camp) {
-        eroare.textContent = txt;
-        eroare.hidden = false;
-        const c = camp || campSuma;
+      function showError(txt, field) {
+        error.textContent = txt;
+        error.hidden = false;
+        const c = field || amountField;
         c.focus();
         c.select();
       }
 
-      function incearca() {
-        const suma = sumaDinText(campSuma.value);
-        if (!Number.isFinite(suma)) return arataEroare('Scrie o sumă, de exemplu 250 sau 250,50.');
-        if (suma <= 0) return arataEroare('Suma trebuie să fie mai mare decât 0.');
-        if (maxim > 0 && suma > maxim + 0.005) {
-          return arataEroare('Maxim ' + lei(maxim) + ' aici; o sumă mai mare nu se poate înregistra.');
+      function attempt() {
+        const amount = amountFromText(amountField.value);
+        if (!Number.isFinite(amount)) return showError('Scrie o sumă, de exemplu 250 sau 250,50.');
+        if (amount <= 0) return showError('Suma trebuie să fie mai mare decât 0.');
+        if (max > 0 && amount > max + 0.005) {
+          return showError('Maxim ' + lei(max) + ' aici; o sumă mai mare nu se poate înregistra.');
         }
-        let motiv = '';
-        if (cuMotiv) {
-          motiv = (campMotiv.value || '').trim();
-          if (motiv.length < 3) {
-            return arataEroare('Scrie motivul corecției, ca să se știe de ce.', campMotiv);
+        let reason = '';
+        if (withReason) {
+          reason = (reasonField.value || '').trim();
+          if (reason.length < 3) {
+            return showError('Scrie motivul corecției, ca să se știe de ce.', reasonField);
           }
         }
-        termina(cuMotiv ? { suma: suma, motiv: motiv } : suma);
+        finish(withReason ? { amount: amount, reason: reason } : amount);
       }
 
-      dlg.querySelector('.dlg-ok').onclick = incearca;
+      dlg.querySelector('.dlg-ok').onclick = attempt;
       dlg.querySelector('.dlg-anuleaza').onclick = function () {
-        termina(null);
+        finish(null);
       };
       // Esc închide dialogul fără să treacă prin butoane: prindem și cazul acesta
       dlg.oncancel = function (ev) {
         if (ev && ev.preventDefault) ev.preventDefault();
-        termina(null);
+        finish(null);
       };
-      campSuma.addEventListener('keydown', function (ev) {
+      amountField.addEventListener('keydown', function (ev) {
         if (ev.key === 'Enter') {
           ev.preventDefault();
-          incearca();
+          attempt();
         }
       });
-      if (campMotiv) {
-        campMotiv.addEventListener('keydown', function (ev) {
+      if (reasonField) {
+        reasonField.addEventListener('keydown', function (ev) {
           if (ev.key === 'Enter') {
             ev.preventDefault();
-            incearca();
+            attempt();
           }
         });
       }
@@ -160,27 +160,27 @@ window.c1 = (function () {
       if (typeof dlg.showModal === 'function') dlg.showModal();
       else dlg.setAttribute('open', '');
       setTimeout(function () {
-        campSuma.focus();
-        campSuma.select();
+        amountField.focus();
+        amountField.select();
       }, 30);
     });
   }
 
   /** Cere o sumă: întoarce numărul, sau null dacă s-a anulat. */
-  function cereSuma(opts) {
-    return dialogSuma(Object.assign({}, opts, { id: 'dlg-suma', motiv: false }));
+  function askAmount(opts) {
+    return amountDialog(Object.assign({}, opts, { id: 'dlg-suma', reason: false }));
   }
 
   /** Corecție de plată: sumă + motiv obligatoriu. Întoarce { suma, motiv }, sau null. */
-  function cereCorectie(opts) {
-    return dialogSuma(Object.assign({}, opts, { id: 'dlg-corectie', motiv: true }));
+  function askCorrection(opts) {
+    return amountDialog(Object.assign({}, opts, { id: 'dlg-corectie', reason: true }));
   }
 
   /**
    * Confirmare în stilul aplicației (nu `confirm()` alb al browserului).
    * Întoarce true/false.
    */
-  function cereConfirmare(opts) {
+  function askConfirmation(opts) {
     const o = opts || {};
     return new Promise(function (resolve) {
       let dlg = document.getElementById('dlg-confirm');
@@ -201,39 +201,39 @@ window.c1 = (function () {
           '</form>';
         document.body.appendChild(dlg);
       }
-      let gata = false;
-      dlg.querySelector('.dlg-titlu').textContent = o.titlu || 'Sigur?';
-      dlg.querySelector('.dlg-detaliu').textContent = o.detaliu || '';
-      dlg.querySelector('.dlg-da').textContent = o.etichetaButon || 'Da';
-      dlg.querySelector('.dlg-da').className = 'btn dlg-da' + (o.periculos ? ' rosu' : '');
+      let done = false;
+      dlg.querySelector('.dlg-titlu').textContent = o.title || 'Sigur?';
+      dlg.querySelector('.dlg-detaliu').textContent = o.detail || '';
+      dlg.querySelector('.dlg-da').textContent = o.buttonLabel || 'Da';
+      dlg.querySelector('.dlg-da').className = 'btn dlg-da' + (o.dangerous ? ' rosu' : '');
       // confirmare scrisă (pentru ștergeri): butonul se activează doar când textul e exact `o.scrie`
-      const camp = dlg.querySelector('.dlg-scrie');
-      const eticheta = dlg.querySelector('.dlg-scrie-l');
-      const da = dlg.querySelector('.dlg-da');
-      eticheta.hidden = !o.scrie;
-      camp.value = '';
-      camp.oninput = null;
-      da.disabled = false;
+      const field = dlg.querySelector('.dlg-scrie');
+      const label = dlg.querySelector('.dlg-scrie-l');
+      const yes = dlg.querySelector('.dlg-da');
+      label.hidden = !o.write;
+      field.value = '';
+      field.oninput = null;
+      yes.disabled = false;
       // numele se scrie cu tastatură normală; AAAA-LL (luna) cu tastatură numerică
-      camp.setAttribute('inputmode', o.tipScrie === 'text' ? 'text' : 'numeric');
-      camp.setAttribute('autocapitalize', o.tipScrie === 'text' ? 'words' : 'none');
-      if (o.scrie) {
-        dlg.querySelector('.dlg-scrie-t').textContent = 'Scrie ' + o.scrie + ' ca să confirmi';
-        da.disabled = true;
-        camp.oninput = function () { da.disabled = camp.value.trim() !== o.scrie; };
+      field.setAttribute('inputmode', o.inputType === 'text' ? 'text' : 'numeric');
+      field.setAttribute('autocapitalize', o.inputType === 'text' ? 'words' : 'none');
+      if (o.write) {
+        dlg.querySelector('.dlg-scrie-t').textContent = 'Scrie ' + o.write + ' ca să confirmi';
+        yes.disabled = true;
+        field.oninput = function () { yes.disabled = field.value.trim() !== o.write; };
       }
-      function termina(v) {
-        if (gata) return;
-        gata = true;
+      function finish(v) {
+        if (done) return;
+        done = true;
         try { dlg.close(); } catch (e) { /* deja închis */ }
         resolve(v);
       }
       dlg.querySelector('.dlg-da').onclick = function () {
-        if (o.scrie && camp.value.trim() !== o.scrie) return;
-        termina(o.scrie ? camp.value.trim() : true);
+        if (o.write && field.value.trim() !== o.write) return;
+        finish(o.write ? field.value.trim() : true);
       };
-      dlg.querySelector('.dlg-nu').onclick = function () { termina(false); };
-      dlg.oncancel = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); termina(false); };
+      dlg.querySelector('.dlg-nu').onclick = function () { finish(false); };
+      dlg.oncancel = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); finish(false); };
       if (typeof dlg.showModal === 'function') dlg.showModal();
       else dlg.setAttribute('open', '');
     });
@@ -243,7 +243,7 @@ window.c1 = (function () {
    * Arată ceva ce trebuie notat (ex. utilizator + parolă temporară) în câmpuri selectabile —
    * un `alert()` nu se poate copia pe telefon.
    */
-  function arataRezultat(opts) {
+  function showResult(opts) {
     const o = opts || {};
     return new Promise(function (resolve) {
       let dlg = document.getElementById('dlg-rezultat');
@@ -260,99 +260,99 @@ window.c1 = (function () {
           '</form>';
         document.body.appendChild(dlg);
       }
-      let gata = false;
-      dlg.querySelector('.dlg-titlu').textContent = o.titlu || 'De dat mai departe';
-      dlg.querySelector('.dlg-detaliu').textContent = o.detaliu || '';
-      const zona = dlg.querySelector('.dlg-campuri');
-      zona.innerHTML = '';
-      for (const linie of o.linii || []) {
-        const et = document.createElement('label');
-        et.textContent = linie.eticheta;
+      let done = false;
+      dlg.querySelector('.dlg-titlu').textContent = o.title || 'De dat mai departe';
+      dlg.querySelector('.dlg-detaliu').textContent = o.detail || '';
+      const zone = dlg.querySelector('.dlg-campuri');
+      zone.innerHTML = '';
+      for (const line of o.lines || []) {
+        const labelEl = document.createElement('label');
+        labelEl.textContent = line.label;
         const inp = document.createElement('input');
         inp.type = 'text';
         inp.readOnly = true;
-        inp.value = linie.valoare;
+        inp.value = line.value;
         inp.addEventListener('focus', function () { inp.select(); });
-        et.appendChild(inp);
-        zona.appendChild(et);
+        labelEl.appendChild(inp);
+        zone.appendChild(labelEl);
       }
-      function termina() {
-        if (gata) return;
-        gata = true;
+      function finish() {
+        if (done) return;
+        done = true;
         try { dlg.close(); } catch (e) { /* deja închis */ }
         resolve(true);
       }
-      dlg.querySelector('.dlg-ok').onclick = termina;
-      dlg.oncancel = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); termina(); };
+      dlg.querySelector('.dlg-ok').onclick = finish;
+      dlg.oncancel = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); finish(); };
       if (typeof dlg.showModal === 'function') dlg.showModal();
       else dlg.setAttribute('open', '');
       setTimeout(function () {
-        const primul = zona.querySelector('input');
-        if (primul) { primul.focus(); primul.select(); }
+        const first = zone.querySelector('input');
+        if (first) { first.focus(); first.select(); }
       }, 30);
     });
   }
 
-  return { bp, csrf, post, banner, cereSuma, cereCorectie, cereConfirmare, arataRezultat, sumaDinText, lei };
+  return { bp, csrf, post, banner, askAmount, askCorrection, askConfirmation, showResult, amountFromText, lei };
 })();
 
 /* Filtrul „De încasat / Toți" de pe Plăți și Raportul clasei. Fără JS se văd toți. */
 (function () {
-  const grup = document.querySelector('.filtre');
-  if (!grup) return;
-  const butoane = grup.querySelectorAll('[data-filtru]');
-  const cheie = 'c1-filtru-' + location.pathname;
-  function aplica(f) {
-    butoane.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.filtru === f)); });
+  const group = document.querySelector('.filtre');
+  if (!group) return;
+  const buttons = group.querySelectorAll('[data-filtru]');
+  const key = 'c1-filtru-' + location.pathname;
+  function apply(f) {
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.filtru === f)); });
     document.querySelectorAll('.plata[data-de-incasat]').forEach(function (el) {
       el.classList.toggle('ascunsa', f === 'rest' && el.dataset.deIncasat !== '1');
     });
-    try { sessionStorage.setItem(cheie, f); } catch (e) { /* mod privat */ }
+    try { sessionStorage.setItem(key, f); } catch (e) { /* mod privat */ }
   }
-  butoane.forEach(function (b) { b.addEventListener('click', function () { aplica(b.dataset.filtru); }); });
+  buttons.forEach(function (b) { b.addEventListener('click', function () { apply(b.dataset.filtru); }); });
   let initial = 'rest';
-  try { initial = sessionStorage.getItem(cheie) || 'rest'; } catch (e) { /* mod privat */ }
+  try { initial = sessionStorage.getItem(key) || 'rest'; } catch (e) { /* mod privat */ }
   if (!document.querySelector('.plata[data-de-incasat="1"]')) initial = 'toti';
-  aplica(initial);
+  apply(initial);
 })();
 
 /* „Copiază pentru WhatsApp": ia rezumatul lunii de la server și îl dă mai departe.
    Pe telefon se deschide foaia de partajare (WhatsApp e acolo); pe desktop se copiază în clipboard. */
 (function () {
-  const butoane = document.querySelectorAll('[data-rezumat]');
-  if (!butoane.length) return;
+  const buttons = document.querySelectorAll('[data-rezumat]');
+  if (!buttons.length) return;
   const bp = document.body.dataset.bp || '';
 
-  function spune(txt, tip) {
-    if (window.c1 && window.c1.banner) window.c1.banner(txt, tip);
+  function say(txt, type) {
+    if (window.c1 && window.c1.banner) window.c1.banner(txt, type);
   }
 
-  async function copiaza(text) {
+  async function copy(text) {
     try {
       await navigator.clipboard.writeText(text);
     } catch (e) {
       // clipboard-ul cere HTTPS + permisiune; fallback vechi, dar merge și pe http
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.top = '-1000px';
-      document.body.appendChild(ta);
-      ta.select();
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.top = '-1000px';
+      document.body.appendChild(textarea);
+      textarea.select();
       try { document.execCommand('copy'); } catch (e2) { /* nimic */ }
-      ta.remove();
+      textarea.remove();
     }
-    spune('Rezumatul e copiat — lipește-l în WhatsApp.', 'verde');
+    say('Rezumatul e copiat — lipește-l în WhatsApp.', 'verde');
   }
 
-  butoane.forEach(function (b) {
+  buttons.forEach(function (b) {
     b.addEventListener('click', async function () {
       b.disabled = true;
       try {
-        const luna = b.dataset.luna ? '?luna=' + encodeURIComponent(b.dataset.luna) : '';
-        const r = await fetch(bp + '/api/rezumat' + luna);
-        const j = await r.json().catch(function () { return { ok: false, eroare: 'răspuns invalid' }; });
-        if (!r.ok || !j.ok) throw new Error(j.eroare || 'eroare ' + r.status);
+        const month = b.dataset.luna ? '?luna=' + encodeURIComponent(b.dataset.luna) : '';
+        const r = await fetch(bp + '/api/rezumat' + month);
+        const j = await r.json().catch(function () { return { ok: false, error: 'răspuns invalid' }; });
+        if (!r.ok || !j.ok) throw new Error(j.error || 'eroare ' + r.status);
 
         if (navigator.share) {
           try {
@@ -363,9 +363,9 @@ window.c1 = (function () {
             // partajarea nu e disponibilă în acest context: rămâne copierea
           }
         }
-        await copiaza(j.text);
+        await copy(j.text);
       } catch (e) {
-        spune('Nu s-a putut pregăti rezumatul: ' + e.message, 'rosu');
+        say('Nu s-a putut pregăti rezumatul: ' + e.message, 'rosu');
       } finally {
         b.disabled = false;
       }
@@ -379,69 +379,69 @@ window.c1 = (function () {
 (function () {
   const form = document.querySelector('form[data-iesire]');
   if (!form) return;
-  const buton = form.querySelector('button.cine');
-  if (!buton) return;
-  let meniu = null;
+  const button = form.querySelector('button.cine');
+  if (!button) return;
+  let menu = null;
 
-  function inchide() {
-    if (!meniu) return;
-    meniu.remove();
-    meniu = null;
-    document.removeEventListener('click', peAfara, true);
-    document.removeEventListener('keydown', peTasta, true);
-    window.removeEventListener('resize', inchide);
-    window.removeEventListener('scroll', inchide, true);
+  function close() {
+    if (!menu) return;
+    menu.remove();
+    menu = null;
+    document.removeEventListener('click', onOutsideClick, true);
+    document.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('resize', close);
+    window.removeEventListener('scroll', close, true);
   }
 
-  function peAfara(ev) {
-    if (meniu && !meniu.contains(ev.target) && !buton.contains(ev.target)) inchide();
+  function onOutsideClick(ev) {
+    if (menu && !menu.contains(ev.target) && !button.contains(ev.target)) close();
   }
 
-  function peTasta(ev) {
-    if (ev.key === 'Escape') inchide();
+  function onKey(ev) {
+    if (ev.key === 'Escape') close();
   }
 
-  buton.addEventListener('click', function (ev) {
+  button.addEventListener('click', function (ev) {
     ev.preventDefault(); // nu trimitem formularul încă: întâi alegi din meniu
-    if (meniu) return inchide();
+    if (menu) return close();
 
-    const campCsrf = form.querySelector('input[name="_csrf"]');
-    meniu = document.createElement('div');
-    meniu.className = 'meniu-user';
-    meniu.setAttribute('role', 'menu');
+    const csrfField = form.querySelector('input[name="_csrf"]');
+    menu = document.createElement('div');
+    menu.className = 'meniu-user';
+    menu.setAttribute('role', 'menu');
 
     const f = document.createElement('form');
     f.method = 'post';
     f.action = form.getAttribute('action') || '';
-    const ascuns = document.createElement('input');
-    ascuns.type = 'hidden';
-    ascuns.name = '_csrf';
-    ascuns.value = campCsrf ? campCsrf.value : '';
+    const hidden = document.createElement('input');
+    hidden.type = 'hidden';
+    hidden.name = '_csrf';
+    hidden.value = csrfField ? csrfField.value : '';
     const b = document.createElement('button');
     b.type = 'submit';
     b.textContent = 'Ieși din cont';
     b.setAttribute('role', 'menuitem');
-    f.appendChild(ascuns);
+    f.appendChild(hidden);
     f.appendChild(b);
 
     // „Cum se folosește" stă deasupra ieșirii din cont
-    const ajutor = document.createElement('a');
-    ajutor.href = (document.body.dataset.bp || '') + '/ajutor';
-    ajutor.textContent = 'Cum se folosește';
-    ajutor.setAttribute('role', 'menuitem');
+    const help = document.createElement('a');
+    help.href = (document.body.dataset.bp || '') + '/ajutor';
+    help.textContent = 'Cum se folosește';
+    help.setAttribute('role', 'menuitem');
 
-    meniu.appendChild(ajutor);
-    meniu.appendChild(f);
-    document.body.appendChild(meniu);
+    menu.appendChild(help);
+    menu.appendChild(f);
+    document.body.appendChild(menu);
 
     // chiar sub buton, aliniat la dreapta lui
-    const drept = buton.getBoundingClientRect();
-    meniu.style.top = Math.round(drept.bottom + 6) + 'px';
-    meniu.style.right = Math.round(Math.max(8, window.innerWidth - drept.right)) + 'px';
+    const right = button.getBoundingClientRect();
+    menu.style.top = Math.round(right.bottom + 6) + 'px';
+    menu.style.right = Math.round(Math.max(8, window.innerWidth - right.right)) + 'px';
 
-    document.addEventListener('click', peAfara, true);
-    document.addEventListener('keydown', peTasta, true);
-    window.addEventListener('resize', inchide);
-    window.addEventListener('scroll', inchide, true);
+    document.addEventListener('click', onOutsideClick, true);
+    document.addEventListener('keydown', onKey, true);
+    window.addEventListener('resize', close);
+    window.addEventListener('scroll', close, true);
   });
 })();

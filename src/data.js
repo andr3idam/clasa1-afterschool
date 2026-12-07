@@ -1,30 +1,30 @@
 'use strict';
 
-const { calculeazaFactura, platitTotal, rest, rot, resturi } = require('./calc');
+const { calculateInvoice, totalPaid, balance, round2, balances } = require('./calc');
 const h = require('./helpers');
 const cal = require('./calendar');
 
-function listaCopii(db, { doarActivi = true } = {}) {
-  const sql = doarActivi
-    ? 'SELECT * FROM copii WHERE activ = 1 ORDER BY nume COLLATE NOCASE'
-    : 'SELECT * FROM copii ORDER BY activ DESC, nume COLLATE NOCASE';
+function listChildren(db, { onlyActive = true } = {}) {
+  const sql = onlyActive
+    ? 'SELECT * FROM children WHERE active = 1 ORDER BY name COLLATE NOCASE'
+    : 'SELECT * FROM children ORDER BY active DESC, name COLLATE NOCASE';
   return db.prepare(sql).all();
 }
 
 /** Ziua: scoala (ține program?) + meniu + descrierea din calendar, dacă există. */
-function ziInfo(db, data) {
-  const z = db.prepare('SELECT * FROM zile WHERE data = ?').get(data);
-  const dinCalendar = cal.zileNelucratoare(cal.anScolarPentru(data) || '') ;
-  const c = dinCalendar.get(data) || null;
+function dayInfo(db, date) {
+  const z = db.prepare('SELECT * FROM days WHERE date = ?').get(date);
+  const fromCalendar = cal.nonworkingDays(cal.schoolYearFor(date) || '') ;
+  const c = fromCalendar.get(date) || null;
   return {
-    data,
-    scoala: z ? z.scoala : scoalaImplicita(db, data),
-    meniu: z ? z.meniu || '' : '',
-    notata: !!z,
-    descriere: z && z.descriere ? z.descriere : c ? c.nume : null,
-    sursa: z ? z.sursa || null : c ? 'calendar' : null,
-    blocata: !!(z ? z.sursa === 'calendar' : c),
-    weekend: h.ziSaptamana(data) === 0 || h.ziSaptamana(data) === 6,
+    date,
+    school: z ? z.school : defaultSchoolFor(db, date),
+    menu: z ? z.menu || '' : '',
+    recorded: !!z,
+    description: z && z.description ? z.description : c ? c.name : null,
+    source: z ? z.source || null : c ? 'calendar' : null,
+    blocked: !!(z ? z.source === 'calendar' : c),
+    weekend: h.weekday(date) === 0 || h.weekday(date) === 6,
   };
 }
 
@@ -32,63 +32,63 @@ function ziInfo(db, data) {
  * Ține clasa program în ziua respectivă?
  * Ordinea: notarea învățătoarei → calendarul școlar → weekend → luni–vineri.
  */
-function scoalaImplicita(db, data) {
-  const z = db.prepare('SELECT scoala FROM zile WHERE data = ?').get(data);
-  if (z) return z.scoala;
-  const an = cal.anScolarPentru(data);
-  if (an && cal.zileNelucratoare(an).has(data)) return 0;
-  return h.scoalaImplicit(data);
+function defaultSchoolFor(db, date) {
+  const z = db.prepare('SELECT school FROM days WHERE date = ?').get(date);
+  if (z) return z.school;
+  const year = cal.schoolYearFor(date);
+  if (year && cal.nonworkingDays(year).has(date)) return 0;
+  return h.weekdayDefaultSchool(date);
 }
 
-function mapaPrezenta(db, data) {
-  const rows = db.prepare('SELECT * FROM prezenta WHERE data = ?').all(data);
+function attendanceMap(db, date) {
+  const rows = db.prepare('SELECT * FROM attendance WHERE date = ?').all(date);
   const m = new Map();
-  for (const r of rows) m.set(r.copil_id, { prezent: r.prezent, comanda: r.comanda });
+  for (const r of rows) m.set(r.child_id, { present: r.present, meal_order: r.meal_order });
   return m;
 }
 
-function citesteZi(db, copilId, data) {
-  const p = db.prepare('SELECT * FROM prezenta WHERE copil_id = ? AND data = ?').get(copilId, data);
-  return p ? { prezent: p.prezent, comanda: p.comanda } : { prezent: 1, comanda: 0 };
+function readDay(db, childId, date) {
+  const p = db.prepare('SELECT * FROM attendance WHERE child_id = ? AND date = ?').get(childId, date);
+  return p ? { present: p.present, meal_order: p.meal_order } : { present: 1, meal_order: 0 };
 }
 
-function scrieZi(db, copilId, data, { prezent, comanda }) {
+function writeDay(db, childId, date, { present, meal_order }) {
   db.prepare(
-    `INSERT INTO prezenta(copil_id, data, prezent, comanda) VALUES(?,?,?,?)
-     ON CONFLICT(copil_id, data) DO UPDATE SET prezent = excluded.prezent, comanda = excluded.comanda`
-  ).run(copilId, data, prezent ? 1 : 0, comanda ? 1 : 0);
+    `INSERT INTO attendance(child_id, date, present, meal_order) VALUES(?,?,?,?)
+     ON CONFLICT(child_id, date) DO UPDATE SET present = excluded.present, meal_order = excluded.meal_order`
+  ).run(childId, date, present ? 1 : 0, meal_order ? 1 : 0);
 }
 
 /**
  * Scrie ziua. `sursa` = 'manual' implicit (decizia învățătoarei); 'calendar' doar la import.
  */
-function seteazaZi(db, data, { scoala, sursa, descriere, meniu } = {}, userId) {
-  const info = ziInfo(db, data);
-  const nou = {
-    scoala: scoala === undefined ? info.scoala : scoala ? 1 : 0,
-    meniu: meniu === undefined ? info.meniu : meniu || null,
-    descriere: descriere === undefined ? info.descriere : descriere || null,
-    sursa: sursa === undefined ? 'manual' : sursa,
+function setDay(db, date, { school, source, description, menu } = {}, userId) {
+  const info = dayInfo(db, date);
+  const fresh = {
+    school: school === undefined ? info.school : school ? 1 : 0,
+    menu: menu === undefined ? info.menu : menu || null,
+    description: description === undefined ? info.description : description || null,
+    source: source === undefined ? 'manual' : source,
   };
   db.prepare(
-    `INSERT INTO zile(data, scoala, meniu, descriere, sursa, notat_de, notat_la) VALUES(?,?,?,?,?,?,?)
-     ON CONFLICT(data) DO UPDATE SET scoala = excluded.scoala, meniu = excluded.meniu,
-       descriere = excluded.descriere, sursa = excluded.sursa,
-       notat_de = excluded.notat_de, notat_la = excluded.notat_la`
-  ).run(data, nou.scoala, nou.meniu, nou.descriere, nou.sursa, userId || null, new Date().toISOString());
+    `INSERT INTO days(date, school, menu, description, source, recorded_by, recorded_at) VALUES(?,?,?,?,?,?,?)
+     ON CONFLICT(date) DO UPDATE SET school = excluded.school, menu = excluded.menu,
+       description = excluded.description, source = excluded.source,
+       recorded_by = excluded.recorded_by, recorded_at = excluded.recorded_at`
+  ).run(date, fresh.school, fresh.menu, fresh.description, fresh.source, userId || null, new Date().toISOString());
 }
 
-function seteazaMeniu(db, data, meniu, userId) {
-  const info = ziInfo(db, data);
+function setMenu(db, date, menu, userId) {
+  const info = dayInfo(db, date);
   db.prepare(
-    `INSERT INTO zile(data, scoala, meniu, descriere, sursa, notat_de, notat_la) VALUES(?,?,?,?,?,?,?)
-     ON CONFLICT(data) DO UPDATE SET meniu = excluded.meniu, notat_de = excluded.notat_de, notat_la = excluded.notat_la`
+    `INSERT INTO days(date, school, menu, description, source, recorded_by, recorded_at) VALUES(?,?,?,?,?,?,?)
+     ON CONFLICT(date) DO UPDATE SET menu = excluded.menu, recorded_by = excluded.recorded_by, recorded_at = excluded.recorded_at`
   ).run(
-    data,
-    info.scoala ? 1 : 0,
-    meniu || null,
-    info.descriere || null,
-    info.sursa || null,
+    date,
+    info.school ? 1 : 0,
+    menu || null,
+    info.description || null,
+    info.source || null,
     userId || null,
     new Date().toISOString()
   );
@@ -99,227 +99,227 @@ function seteazaMeniu(db, data, meniu, userId) {
  * reîmprospătează descrierile pentru cele venite din calendar. Nu atinge niciodată
  * o zi pe care învățătoarea a notat-o manual — acelea se raportează ca „sărite".
  */
-function aplicaCalendar(db, acum = new Date()) {
-  const an = cal.anScolarPentru(h.aziISO(acum)) || '2026-2027';
-  const zile = cal.zileNelucratoare(an);
-  const citeste = db.prepare('SELECT * FROM zile WHERE data = ?');
-  const insereaza = db.prepare(
-    `INSERT INTO zile(data, scoala, meniu, descriere, sursa, notat_de, notat_la) VALUES(?,0,NULL,?,'calendar',NULL,?)`
+function applyCalendar(db, now = new Date()) {
+  const year = cal.schoolYearFor(h.todayISO(now)) || '2026-2027';
+  const days = cal.nonworkingDays(year);
+  const read = db.prepare('SELECT * FROM days WHERE date = ?');
+  const insert = db.prepare(
+    `INSERT INTO days(date, school, menu, description, source, recorded_by, recorded_at) VALUES(?,0,NULL,?,'calendar',NULL,?)`
   );
-  const actualizeaza = db.prepare("UPDATE zile SET descriere = ? WHERE data = ? AND sursa = 'calendar'");
-  const raport = { an, adaugate: [], actualizate: [], sarite: [] };
-  const acumIso = new Date().toISOString();
+  const update = db.prepare("UPDATE days SET description = ? WHERE date = ? AND source = 'calendar'");
+  const report = { year, added: [], updated: [], skipped: [] };
+  const nowIso = new Date().toISOString();
   const tx = db.transaction(() => {
-    for (const [data, info] of zile) {
-      const z = citeste.get(data);
+    for (const [date, info] of days) {
+      const z = read.get(date);
       if (!z) {
-        insereaza.run(data, info.nume, acumIso);
-        raport.adaugate.push(data);
-      } else if (z.sursa === 'calendar') {
-        actualizeaza.run(info.nume, data);
-        raport.actualizate.push(data);
+        insert.run(date, info.name, nowIso);
+        report.added.push(date);
+      } else if (z.source === 'calendar') {
+        update.run(info.name, date);
+        report.updated.push(date);
       } else {
-        raport.sarite.push({ data, nume: info.nume, scoala: z.scoala });
+        report.skipped.push({ date, name: info.name, school: z.school });
       }
     }
   });
   tx();
-  return raport;
+  return report;
 }
 
 /** Calendarul anului școlar + starea fiecărei zile în aplicație (pentru ecranul Setări). */
-function calendarCuStare(db, anScolar) {
-  const lista = cal.listaCalendar(anScolar);
-  const citeste = db.prepare('SELECT * FROM zile WHERE data = ?');
+function calendarWithState(db, schoolYear) {
+  const list = cal.calendarList(schoolYear);
+  const read = db.prepare('SELECT * FROM days WHERE date = ?');
   return {
-    ...lista,
-    elemente: lista.elemente.map((e) => {
-      const propria = e.de === e.pana ? citeste.get(e.de) : null;
+    ...list,
+    items: list.items.map((e) => {
+      const own = e.from === e.to ? read.get(e.from) : null;
       return {
         ...e,
-        stare: !propria ? 'calendar' : propria.sursa === 'calendar' ? 'calendar' : 'manual',
-        tineProgram: propria ? propria.scoala === 1 : false,
+        state: !own ? 'calendar' : own.source === 'calendar' ? 'calendar' : 'manual',
+        schoolHeld: own ? own.school === 1 : false,
       };
     }),
   };
 }
 
 /** Zilele lunii care intră în calcul + cele cu program dar fără nicio notare. */
-function zileLuniiPentruCalcul(db, luna, acum = new Date()) {
-  const azi = h.aziISO(acum);
-  const esteCurenta = luna === azi.slice(0, 7);
-  const notate = new Map(db.prepare('SELECT * FROM zile').all().map((z) => [z.data, z]));
+function daysForCalculation(db, month, now = new Date()) {
+  const today = h.todayISO(now);
+  const isCurrent = month === today.slice(0, 7);
+  const recorded = new Map(db.prepare('SELECT * FROM days').all().map((z) => [z.date, z]));
   // O zi e „notată" dacă i s-a scris ceva despre zi (școală/meniu, rând în `zile`) SAU dacă s-a
   // marcat măcar un copil în ea (`prezenta`). Altfel avertismentul de dinaintea închiderii minte:
   // învățătoarea marchează prezența din Azi/Oameni fără să atingă niciodată rândul `zile`.
-  const cuPrezenta = new Set(db.prepare('SELECT DISTINCT data FROM prezenta').all().map((r) => r.data));
-  const incluse = [];
-  const nenotate = [];
-  const libere = [];
-  for (const d of h.zileleLunii(luna)) {
-    if (esteCurenta && d > azi) break;
-    const z = notate.get(d);
-    const scoala = scoalaImplicita(db, d);
-    if (!scoala) {
-      const info = ziInfo(db, d);
-      libere.push({ data: d, descriere: info.descriere, weekend: info.weekend });
+  const withAttendance = new Set(db.prepare('SELECT DISTINCT date FROM attendance').all().map((r) => r.date));
+  const included = [];
+  const unrecorded = [];
+  const free = [];
+  for (const d of h.daysOfMonth(month)) {
+    if (isCurrent && d > today) break;
+    const z = recorded.get(d);
+    const school = defaultSchoolFor(db, d);
+    if (!school) {
+      const info = dayInfo(db, d);
+      free.push({ date: d, description: info.description, weekend: info.weekend });
       continue;
     }
-    incluse.push(d);
-    if (!z && !cuPrezenta.has(d)) nenotate.push(d);
+    included.push(d);
+    if (!z && !withAttendance.has(d)) unrecorded.push(d);
   }
-  return { incluse, nenotate, libere };
+  return { included, unrecorded, free };
 }
 
 /** Zilele de program din luna curentă care urmează după azi (pentru confirmarea închiderii). */
-function zileRamase(db, luna, acum = new Date()) {
-  const azi = h.aziISO(acum);
-  if (luna !== azi.slice(0, 7)) return [];
-  return h.zileleLunii(luna).filter((z) => z > azi && scoalaImplicita(db, z) === 1);
+function remainingDays(db, month, now = new Date()) {
+  const today = h.todayISO(now);
+  if (month !== today.slice(0, 7)) return [];
+  return h.daysOfMonth(month).filter((z) => z > today && defaultSchoolFor(db, z) === 1);
 }
 
-function platiFactura(db, facturaId) {
+function invoicePayments(db, invoiceId) {
   return db
     .prepare(
-      `SELECT p.*, COALESCE(p.marcat_de_nume, u.nume) AS autor FROM plati p
-       LEFT JOIN utilizatori u ON u.id = p.marcat_de
-       WHERE p.factura_id = ? ORDER BY p.marcata_la`
+      `SELECT p.*, COALESCE(p.marked_by_name, u.name) AS author FROM payments p
+       LEFT JOIN users u ON u.id = p.marked_by
+       WHERE p.invoice_id = ? ORDER BY p.marked_at`
     )
-    .all(facturaId);
+    .all(invoiceId);
 }
 
 /**
  * Starea unei luni: dacă e închisă, citește facturile înghețate;
  * altfel calculează în timp real din prezență.
  */
-function stareLuna(db, cfg, luna, acum = new Date()) {
-  const l = db.prepare('SELECT * FROM luni WHERE luna = ?').get(luna);
-  const inchisa = !!(l && l.inchisa);
+function monthState(db, cfg, month, now = new Date()) {
+  const l = db.prepare('SELECT * FROM months WHERE month = ?').get(month);
+  const closed = !!(l && l.closed);
 
-  const cuPlati = (f) => {
-    const plati = platiFactura(db, f.id);
-    const platit = platitTotal(plati);
+  const withPayments = (f) => {
+    const payments = invoicePayments(db, f.id);
+    const paid = totalPaid(payments);
     return {
       ...f,
-      plati,
-      platit,
-      rest: rest(f.total, plati),
-      ...resturi(f.totalAfterschool, f.totalMancare, plati),
+      payments,
+      paid,
+      balance: balance(f.total, payments),
+      ...balances(f.totalAfterschool, f.totalFood, payments),
     };
   };
 
-  if (inchisa) {
-    const randuri = db
+  if (closed) {
+    const rows = db
       .prepare(
-        `SELECT f.*, c.nume, c.activ FROM facturi f JOIN copii c ON c.id = f.copil_id
-         WHERE f.luna = ? ORDER BY c.nume COLLATE NOCASE`
+        `SELECT f.*, c.name, c.active FROM invoices f JOIN children c ON c.id = f.child_id
+         WHERE f.month = ? ORDER BY c.name COLLATE NOCASE`
       )
-      .all(luna)
+      .all(month)
       .map((f) =>
-        cuPlati({
+        withPayments({
           id: f.id,
-          luna: f.luna,
-          copil_id: f.copil_id,
-          nume: f.nume,
-          activ: f.activ,
-          zilePrezente: f.zile_prezente,
-          portii: f.portii,
-          absenteCuComanda: 0,
-          lectiiEngleza: f.lectii_engleza || 0,
-          totalEngleza: f.total_engleza || 0,
+          month: f.month,
+          child_id: f.child_id,
+          name: f.name,
+          active: f.active,
+          daysPresent: f.days_present,
+          portions: f.portions,
+          absencesWithMeal: 0,
+          englishLessons: f.english_lessons || 0,
+          totalEnglish: f.total_english || 0,
           totalAfterschool: f.total_afterschool,
-          totalMancare: f.total_mancare,
+          totalFood: f.total_food,
           total: f.total,
-          generata_la: f.generata_la,
-          provizoriu: f.provizoriu || 0,
+          generated_at: f.generated_at,
+          provisional: f.provisional || 0,
         })
       );
     return {
-      luna,
-      inchisa: true,
-      inchisa_la: l.inchisa_la,
-      randuri,
-      zileIncluse: [],
-      zileNenotate: [],
-      totaluri: totaluri(randuri),
+      month,
+      closed: true,
+      closed_at: l.closed_at,
+      rows,
+      includedDays: [],
+      unrecordedDays: [],
+      totals: totals(rows),
     };
   }
 
-  const { incluse, nenotate } = zileLuniiPentruCalcul(db, luna, acum);
-  const randuri = randuriLuniiDeschise(db, cfg, luna, acum, incluse);
+  const { included, unrecorded } = daysForCalculation(db, month, now);
+  const rows = openMonthRows(db, cfg, month, now, included);
 
-  return { luna, inchisa: false, randuri, zileIncluse: incluse, zileNenotate: nenotate, totaluri: totaluri(randuri) };
+  return { month, closed: false, rows, includedDays: included, unrecordedDays: unrecorded, totals: totals(rows) };
 }
 
 /**
  * Rândurile unei luni deschise: totalul se calculează în timp real din prezență, iar plățile
  * se citesc de pe factura provizorie a copilului (dacă există deja una).
  */
-function randuriLuniiDeschise(db, cfg, luna, acum, incluse) {
-  if (!incluse) incluse = zileLuniiPentruCalcul(db, luna, acum).incluse;
-  const copii = listaCopii(db);
-  const prez = db.prepare('SELECT * FROM prezenta WHERE data LIKE ?').all(luna + '-%');
-  const pm = new Map(prez.map((p) => [p.copil_id + '|' + p.data, p]));
-  const gasesteFactura = db.prepare('SELECT id, provizoriu FROM facturi WHERE luna = ? AND copil_id = ?');
+function openMonthRows(db, cfg, month, now, included) {
+  if (!included) included = daysForCalculation(db, month, now).included;
+  const children = listChildren(db);
+  const attRows = db.prepare('SELECT * FROM attendance WHERE date LIKE ?').all(month + '-%');
+  const attMap = new Map(attRows.map((p) => [p.child_id + '|' + p.date, p]));
+  const findInvoice = db.prepare('SELECT id, provisional FROM invoices WHERE month = ? AND child_id = ?');
 
-  const randuri = copii.map((c) => {
-    const zile = incluse.map((d) => {
-      const p = pm.get(c.id + '|' + d);
-      return { data: d, scoala: 1, prezent: p ? p.prezent : 1, comanda: p ? p.comanda : 0 };
+  const rows = children.map((c) => {
+    const days = included.map((d) => {
+      const p = attMap.get(c.id + '|' + d);
+      return { date: d, school: 1, present: p ? p.present : 1, meal_order: p ? p.meal_order : 0 };
     });
-    const calc = calculeazaFactura(zile, cfg.tarifAfterschoolZi, cfg.pretMasaZi, {
-      pret: cfg.pretEnglezaLectie,
-      ziSaptamana: cfg.ziEngleza,
+    const calc = calculateInvoice(days, cfg.afterschoolDayRate, cfg.mealPriceDay, {
+      price: cfg.englishLessonPrice,
+      weekday: cfg.englishDay,
     });
-    const f = gasesteFactura.get(luna, c.id);
-    const plati = f ? platiFactura(db, f.id) : [];
-    const platit = platitTotal(plati);
+    const f = findInvoice.get(month, c.id);
+    const payments = f ? invoicePayments(db, f.id) : [];
+    const paid = totalPaid(payments);
     return {
       id: f ? f.id : null,
-      provizoriu: f ? f.provizoriu : 0,
-      luna,
-      copil_id: c.id,
-      nume: c.nume,
-      activ: c.activ,
+      provisional: f ? f.provisional : 0,
+      month,
+      child_id: c.id,
+      name: c.name,
+      active: c.active,
       ...calc,
-      plati,
-      platit,
-      rest: rest(calc.total, plati),
-      ...resturi(calc.totalAfterschool, calc.totalMancare, plati),
+      payments,
+      paid,
+      balance: balance(calc.total, payments),
+      ...balances(calc.totalAfterschool, calc.totalFood, payments),
     };
   });
 
   // un copil dezactivat după ce i s-a făcut factura nu dispare din listă
-  const activi = new Set(copii.map((c) => c.id));
-  const restul = db
-    .prepare('SELECT f.*, c.nume, c.activ FROM facturi f JOIN copii c ON c.id = f.copil_id WHERE f.luna = ?')
-    .all(luna);
-  for (const f of restul) {
-    if (activi.has(f.copil_id)) continue;
-    const plati = platiFactura(db, f.id);
-    randuri.push({
+  const active = new Set(children.map((c) => c.id));
+  const others = db
+    .prepare('SELECT f.*, c.name, c.active FROM invoices f JOIN children c ON c.id = f.child_id WHERE f.month = ?')
+    .all(month);
+  for (const f of others) {
+    if (active.has(f.child_id)) continue;
+    const payments = invoicePayments(db, f.id);
+    rows.push({
       id: f.id,
-      provizoriu: f.provizoriu || 0,
-      luna,
-      copil_id: f.copil_id,
-      nume: f.nume,
-      activ: f.activ,
-      zilePrezente: f.zile_prezente,
-      portii: f.portii,
-      absenteCuComanda: 0,
-      lectiiEngleza: f.lectii_engleza || 0,
-      totalEngleza: f.total_engleza || 0,
+      provisional: f.provisional || 0,
+      month,
+      child_id: f.child_id,
+      name: f.name,
+      active: f.active,
+      daysPresent: f.days_present,
+      portions: f.portions,
+      absencesWithMeal: 0,
+      englishLessons: f.english_lessons || 0,
+      totalEnglish: f.total_english || 0,
       totalAfterschool: f.total_afterschool,
-      totalMancare: f.total_mancare,
+      totalFood: f.total_food,
       total: f.total,
-      generata_la: f.generata_la,
-      plati,
-      platit: platitTotal(plati),
-      rest: rest(f.total, plati),
-      ...resturi(f.total_afterschool, f.total_mancare, plati),
+      generated_at: f.generated_at,
+      payments,
+      paid: totalPaid(payments),
+      balance: balance(f.total, payments),
+      ...balances(f.total_afterschool, f.total_food, payments),
     });
   }
-  return randuri;
+  return rows;
 }
 
 /**
@@ -327,112 +327,112 @@ function randuriLuniiDeschise(db, cfg, luna, acum, incluse) {
  * ca părintele colector să poată marca banii primiți în timpul lunii, nu doar după închidere.
  * Nu se atinge nimic dacă luna e închisă și nu se șterge niciodată o plată.
  */
-function asiguraFacturiProvizorii(db, cfg, luna, acum = new Date()) {
-  const l = db.prepare('SELECT inchisa FROM luni WHERE luna = ?').get(luna);
-  if (l && l.inchisa) return { ok: false, motiv: 'luna e închisă' };
-  const randuri = randuriLuniiDeschise(db, cfg, luna, acum);
-  const scrie = db.prepare(
-    `INSERT INTO facturi(luna, copil_id, zile_prezente, portii, total_afterschool, total_mancare, total, generata_la, provizoriu,
-       lectii_engleza, total_engleza)
+function ensureProvisionalInvoices(db, cfg, month, now = new Date()) {
+  const l = db.prepare('SELECT closed FROM months WHERE month = ?').get(month);
+  if (l && l.closed) return { ok: false, reason: 'luna e închisă' };
+  const rows = openMonthRows(db, cfg, month, now);
+  const write = db.prepare(
+    `INSERT INTO invoices(month, child_id, days_present, portions, total_afterschool, total_food, total, generated_at, provisional,
+       english_lessons, total_english)
      VALUES(?,?,?,?,?,?,?,?,1,?,?)
-     ON CONFLICT(luna, copil_id) DO UPDATE SET
-       zile_prezente = excluded.zile_prezente, portii = excluded.portii,
-       lectii_engleza = excluded.lectii_engleza, total_engleza = excluded.total_engleza,
-       total_afterschool = excluded.total_afterschool, total_mancare = excluded.total_mancare,
-       total = excluded.total, generata_la = excluded.generata_la, provizoriu = 1`
+     ON CONFLICT(month, child_id) DO UPDATE SET
+       days_present = excluded.days_present, portions = excluded.portions,
+       english_lessons = excluded.english_lessons, total_english = excluded.total_english,
+       total_afterschool = excluded.total_afterschool, total_food = excluded.total_food,
+       total = excluded.total, generated_at = excluded.generated_at, provisional = 1`
   );
   const tx = db.transaction(() => {
-    for (const r of randuri) {
-      scrie.run(luna, r.copil_id, r.zilePrezente, r.portii, r.totalAfterschool, r.totalMancare, r.total, new Date().toISOString(),
-        r.lectiiEngleza || 0, r.totalEngleza || 0);
+    for (const r of rows) {
+      write.run(month, r.child_id, r.daysPresent, r.portions, r.totalAfterschool, r.totalFood, r.total, new Date().toISOString(),
+        r.englishLessons || 0, r.totalEnglish || 0);
     }
   });
   tx();
-  return { ok: true, copii: randuri.length };
+  return { ok: true, children: rows.length };
 }
 
-function totaluri(randuri) {
+function totals(rows) {
   const t = {
-    total: 0, platit: 0, rest: 0, zilePrezente: 0, portii: 0, copii: randuri.length,
-    lectiiEngleza: 0, totalEngleza: 0,
-    totalInvatatoare: 0, totalMasa: 0,
-    platitInvatatoare: 0, platitMasa: 0,
-    restInvatatoare: 0, restMasa: 0,
+    total: 0, paid: 0, balance: 0, daysPresent: 0, portions: 0, children: rows.length,
+    englishLessons: 0, totalEnglish: 0,
+    teacherTotal: 0, mealTotal: 0,
+    teacherPaid: 0, mealPaid: 0,
+    teacherBalance: 0, mealBalance: 0,
   };
-  for (const r of randuri) {
-    t.total = rot(t.total + r.total);
-    t.platit = rot(t.platit + (r.platit || 0));
-    t.rest = rot(t.rest + (r.rest || 0));
-    t.zilePrezente += r.zilePrezente;
-    t.portii += r.portii;
-    t.lectiiEngleza += r.lectiiEngleza || 0;
-    t.totalEngleza = rot(t.totalEngleza + (r.totalEngleza || 0));
-    t.totalInvatatoare = rot(t.totalInvatatoare + (r.totalAfterschool || 0));
-    t.totalMasa = rot(t.totalMasa + (r.totalMancare || 0));
-    t.platitInvatatoare = rot(t.platitInvatatoare + (r.platitInvatatoare || 0));
-    t.platitMasa = rot(t.platitMasa + (r.platitMasa || 0));
-    t.restInvatatoare = rot(t.restInvatatoare + (r.restInvatatoare || 0));
-    t.restMasa = rot(t.restMasa + (r.restMasa || 0));
+  for (const r of rows) {
+    t.total = round2(t.total + r.total);
+    t.paid = round2(t.paid + (r.paid || 0));
+    t.balance = round2(t.balance + (r.balance || 0));
+    t.daysPresent += r.daysPresent;
+    t.portions += r.portions;
+    t.englishLessons += r.englishLessons || 0;
+    t.totalEnglish = round2(t.totalEnglish + (r.totalEnglish || 0));
+    t.teacherTotal = round2(t.teacherTotal + (r.totalAfterschool || 0));
+    t.mealTotal = round2(t.mealTotal + (r.totalFood || 0));
+    t.teacherPaid = round2(t.teacherPaid + (r.teacherPaid || 0));
+    t.mealPaid = round2(t.mealPaid + (r.mealPaid || 0));
+    t.teacherBalance = round2(t.teacherBalance + (r.teacherBalance || 0));
+    t.mealBalance = round2(t.mealBalance + (r.mealBalance || 0));
   }
-  t.totalDoarAfterschool = rot(t.totalInvatatoare - t.totalEngleza); // fără engleză, pentru coloana separată
+  t.totalAfterschoolOnly = round2(t.teacherTotal - t.totalEnglish); // fără engleză, pentru coloana separată
   return t;
 }
 
 /** Închide luna: generează/actualizează facturile și îngheață. */
-function inchideLuna(db, cfg, luna, userId, acum = new Date()) {
-  const stare = stareLuna(db, cfg, luna, acum);
-  if (stare.inchisa) return { deja: true, stare };
+function closeMonth(db, cfg, month, userId, now = new Date()) {
+  const state = monthState(db, cfg, month, now);
+  if (state.closed) return { already: true, state };
   const tx = db.transaction(() => {
-    for (const r of stare.randuri) {
+    for (const r of state.rows) {
       db.prepare(
-        `INSERT INTO facturi(luna, copil_id, zile_prezente, portii, total_afterschool, total_mancare, total, generata_la, provizoriu,
-           lectii_engleza, total_engleza)
+        `INSERT INTO invoices(month, child_id, days_present, portions, total_afterschool, total_food, total, generated_at, provisional,
+           english_lessons, total_english)
          VALUES(?,?,?,?,?,?,?,?,0,?,?)
-         ON CONFLICT(luna, copil_id) DO UPDATE SET
-           zile_prezente = excluded.zile_prezente, portii = excluded.portii,
-           lectii_engleza = excluded.lectii_engleza, total_engleza = excluded.total_engleza,
-           total_afterschool = excluded.total_afterschool, total_mancare = excluded.total_mancare,
-           total = excluded.total, generata_la = excluded.generata_la, provizoriu = 0`
+         ON CONFLICT(month, child_id) DO UPDATE SET
+           days_present = excluded.days_present, portions = excluded.portions,
+           english_lessons = excluded.english_lessons, total_english = excluded.total_english,
+           total_afterschool = excluded.total_afterschool, total_food = excluded.total_food,
+           total = excluded.total, generated_at = excluded.generated_at, provisional = 0`
       ).run(
-        luna,
-        r.copil_id,
-        r.zilePrezente,
-        r.portii,
+        month,
+        r.child_id,
+        r.daysPresent,
+        r.portions,
         r.totalAfterschool,
-        r.totalMancare,
+        r.totalFood,
         r.total,
         new Date().toISOString(),
-        r.lectiiEngleza || 0,
-        r.totalEngleza || 0
+        r.englishLessons || 0,
+        r.totalEnglish || 0
       );
     }
     db.prepare(
-      `INSERT INTO luni(luna, inchisa, inchisa_la, inchisa_de) VALUES(?,1,?,?)
-       ON CONFLICT(luna) DO UPDATE SET inchisa = 1, inchisa_la = excluded.inchisa_la, inchisa_de = excluded.inchisa_de`
-    ).run(luna, new Date().toISOString(), userId || null);
+      `INSERT INTO months(month, closed, closed_at, closed_by) VALUES(?,1,?,?)
+       ON CONFLICT(month) DO UPDATE SET closed = 1, closed_at = excluded.closed_at, closed_by = excluded.closed_by`
+    ).run(month, new Date().toISOString(), userId || null);
   });
   tx();
-  return { deja: false, stare: stareLuna(db, cfg, luna, acum) };
+  return { already: false, state: monthState(db, cfg, month, now) };
 }
 
 /**
  * Redeschide luna, și cu plăți: facturile NU se șterg (plățile sunt legate de ele), ci redevin
  * provizorii și se recalculează din prezență; „Închide luna" le îngheață din nou cu aceleași id-uri.
  */
-function redeschideLuna(db, luna) {
-  const l = db.prepare('SELECT inchisa FROM luni WHERE luna = ?').get(luna);
-  if (!l || !l.inchisa) return { ok: false, motiv: 'luna nu e închisă' };
-  const plati = db
+function reopenMonth(db, month) {
+  const l = db.prepare('SELECT closed FROM months WHERE month = ?').get(month);
+  if (!l || !l.closed) return { ok: false, reason: 'luna nu e închisă' };
+  const payments = db
     .prepare(
-      `SELECT COUNT(*) AS n FROM plati p JOIN facturi f ON f.id = p.factura_id WHERE f.luna = ?`
+      `SELECT COUNT(*) AS n FROM payments p JOIN invoices f ON f.id = p.invoice_id WHERE f.month = ?`
     )
-    .get(luna).n;
+    .get(month).n;
   const tx = db.transaction(() => {
-    db.prepare('UPDATE facturi SET provizoriu = 1 WHERE luna = ?').run(luna);
-    db.prepare('UPDATE luni SET inchisa = 0, inchisa_la = NULL, inchisa_de = NULL WHERE luna = ?').run(luna);
+    db.prepare('UPDATE invoices SET provisional = 1 WHERE month = ?').run(month);
+    db.prepare('UPDATE months SET closed = 0, closed_at = NULL, closed_by = NULL WHERE month = ?').run(month);
   });
   tx();
-  return { ok: true, plati };
+  return { ok: true, payments };
 }
 
 /**
@@ -440,50 +440,50 @@ function redeschideLuna(db, luna) {
  * (meniu, „zi liberă", deblocări). Rămân: zilele din calendarul școlar, copiii, conturile, alte luni.
  * Înainte de ștergere scrie o copie JSON în `<dir bază>/backups/` (nu și pentru baza în memorie).
  */
-function reseteazaLuna(db, luna, userId) {
-  const tipar = luna + '-%';
-  const dinLuna = {
-    plati: db
-      .prepare('SELECT p.* FROM plati p JOIN facturi f ON f.id = p.factura_id WHERE f.luna = ?')
-      .all(luna),
-    facturi: db.prepare('SELECT * FROM facturi WHERE luna = ?').all(luna),
-    luni: db.prepare('SELECT * FROM luni WHERE luna = ?').all(luna),
-    prezenta: db.prepare('SELECT * FROM prezenta WHERE data LIKE ?').all(tipar),
-    zile: db.prepare("SELECT * FROM zile WHERE data LIKE ? AND COALESCE(sursa, '') <> 'calendar'").all(tipar),
+function resetMonth(db, month, userId) {
+  const pattern = month + '-%';
+  const monthData = {
+    payments: db
+      .prepare('SELECT p.* FROM payments p JOIN invoices f ON f.id = p.invoice_id WHERE f.month = ?')
+      .all(month),
+    invoices: db.prepare('SELECT * FROM invoices WHERE month = ?').all(month),
+    months: db.prepare('SELECT * FROM months WHERE month = ?').all(month),
+    attendance: db.prepare('SELECT * FROM attendance WHERE date LIKE ?').all(pattern),
+    days: db.prepare("SELECT * FROM days WHERE date LIKE ? AND COALESCE(source, '') <> 'calendar'").all(pattern),
   };
 
-  let copie = null;
-  const fisierDb = db.name && db.name !== ':memory:' ? db.name : null;
-  if (fisierDb) {
+  let backupFile = null;
+  const dbFilePath = db.name && db.name !== ':memory:' ? db.name : null;
+  if (dbFilePath) {
     const fs = require('fs');
     const path = require('path');
-    const dir = path.join(path.dirname(fisierDb), 'backups');
+    const dir = path.join(path.dirname(dbFilePath), 'backups');
     fs.mkdirSync(dir, { recursive: true });
-    copie = `reset-${luna}-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+    backupFile = `reset-${month}-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
     fs.writeFileSync(
-      path.join(dir, copie),
-      JSON.stringify({ luna, resetata_la: new Date().toISOString(), resetata_de: userId || null, ...dinLuna }, null, 1)
+      path.join(dir, backupFile),
+      JSON.stringify({ month, reset_at: new Date().toISOString(), reset_by: userId || null, ...monthData }, null, 1)
     );
   }
 
   const tx = db.transaction(() => {
-    db.prepare('DELETE FROM plati WHERE factura_id IN (SELECT id FROM facturi WHERE luna = ?)').run(luna);
-    db.prepare('DELETE FROM facturi WHERE luna = ?').run(luna);
-    db.prepare('DELETE FROM luni WHERE luna = ?').run(luna);
-    db.prepare('DELETE FROM prezenta WHERE data LIKE ?').run(tipar);
-    db.prepare("DELETE FROM zile WHERE data LIKE ? AND COALESCE(sursa, '') <> 'calendar'").run(tipar);
+    db.prepare('DELETE FROM payments WHERE invoice_id IN (SELECT id FROM invoices WHERE month = ?)').run(month);
+    db.prepare('DELETE FROM invoices WHERE month = ?').run(month);
+    db.prepare('DELETE FROM months WHERE month = ?').run(month);
+    db.prepare('DELETE FROM attendance WHERE date LIKE ?').run(pattern);
+    db.prepare("DELETE FROM days WHERE date LIKE ? AND COALESCE(source, '') <> 'calendar'").run(pattern);
   });
   tx();
 
-  const sterse = {};
-  for (const [k, v] of Object.entries(dinLuna)) sterse[k] = v.length;
-  return { sterse, copie };
+  const deleted = {};
+  for (const [k, v] of Object.entries(monthData)) deleted[k] = v.length;
+  return { deleted, backupFile };
 }
 
 module.exports = {
-  reseteazaLuna,
-  listaCopii, ziInfo, scoalaImplicita, mapaPrezenta, citesteZi, scrieZi, seteazaZi, seteazaMeniu,
-  aplicaCalendar, calendarCuStare,
-  zileLuniiPentruCalcul, stareLuna, randuriLuniiDeschise, asiguraFacturiProvizorii,
-  inchideLuna, redeschideLuna, platiFactura, totaluri, zileRamase,
+  resetMonth,
+  listChildren, dayInfo, defaultSchoolFor, attendanceMap, readDay, writeDay, setDay, setMenu,
+  applyCalendar, calendarWithState,
+  daysForCalculation, monthState, openMonthRows, ensureProvisionalInvoices,
+  closeMonth, reopenMonth, invoicePayments, totals, remainingDays,
 };

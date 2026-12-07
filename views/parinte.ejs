@@ -1,27 +1,27 @@
 <%- include('partial/head') %>
 <%- include('partial/nav') %>
 <main class="ecran">
-  <% if (!copil) { %>
+  <% if (!child) { %>
     <div class="banner rosu">Contul nu e legat de un copil. Cere ajutor învățătoarei.</div>
   <% } else { %>
   <header class="copilhead">
     <div class="mic">Copilul meu</div>
-    <h1><%= copil.nume %></h1>
+    <h1><%= child.name %></h1>
   </header>
 
   <header class="lunahead">
-    <a class="sageata" href="<%= bp %>/parinte?luna=<%= vecina.trecut %>" aria-label="<%= h.numeLuna(vecina.trecut) %>">‹</a>
-    <div class="zititlu"><div class="data"><%= numeLuna %></div></div>
-    <% if (h.vecinaLuna(luna, 1) <= h.lunaCurenta(clock())) { %>
-      <a class="sageata" href="<%= bp %>/parinte?luna=<%= vecina.viitor %>" aria-label="<%= h.numeLuna(vecina.viitor) %>">›</a>
+    <a class="sageata" href="<%= bp %>/parinte?luna=<%= neighbor.past %>" aria-label="<%= h.monthName(neighbor.past) %>">‹</a>
+    <div class="zititlu"><div class="data"><%= monthName %></div></div>
+    <% if (h.neighborMonth(month, 1) <= h.currentMonth(clock())) { %>
+      <a class="sageata" href="<%= bp %>/parinte?luna=<%= neighbor.future %>" aria-label="<%= h.monthName(neighbor.future) %>">›</a>
     <% } else { %><span class="sageata" style="visibility:hidden"></span><% } %>
   </header>
 
   <div class="card suma-mare">
-    <span class="eticheta">Total luna <%= numeLuna %></span>
-    <strong><%= h.bani(rand ? rand.total : totalCurent) %></strong>
-    <span class="mic"><%= rand ? rand.zilePrezente + ' zile · ' + rand.portii + ' porții' : '' %></span>
-    <% if (!(rand && stare && stare.inchisa) && esteLunaCurenta) { %>
+    <span class="eticheta">Total luna <%= monthName %></span>
+    <strong><%= h.money(row ? row.total : currentTotal) %></strong>
+    <span class="mic"><%= row ? row.daysPresent + ' zile · ' + row.portions + ' porții' : '' %></span>
+    <% if (!(row && state && state.closed) && isCurrentMonth) { %>
       <span class="mic">Sumă provizorie, până la închiderea lunii.</span>
     <% } %>
   </div>
@@ -30,17 +30,17 @@
     <div class="buget-rind">
       <div>
         <span class="eticheta">Afterschool — învățătoarei</span>
-        <strong><%= h.bani(rand ? rand.totalAfterschool : totalAfterschoolCurent) %></strong>
-        <span class="mic"><%= rand ? rand.zilePrezente + ' zile × ' + h.bani(config.tarifAfterschoolZi) : '' %></span>
-        <% if (rand && rand.lectiiEngleza) { %>
-          <span class="mic">+ Engleză: <%= rand.lectiiEngleza %> <%= rand.lectiiEngleza === 1 ? 'lecție' : 'lecții' %> × <%= h.bani(config.pretEnglezaLectie) %> (miercurea)</span>
+        <strong><%= h.money(row ? row.totalAfterschool : currentTotalAfterschool) %></strong>
+        <span class="mic"><%= row ? row.daysPresent + ' zile × ' + h.money(config.afterschoolDayRate) : '' %></span>
+        <% if (row && row.englishLessons) { %>
+          <span class="mic">+ Engleză: <%= row.englishLessons %> <%= row.englishLessons === 1 ? 'lecție' : 'lecții' %> × <%= h.money(config.englishLessonPrice) %> (miercurea)</span>
         <% } %>
       </div>
-      <% if (rand && stare && stare.inchisa) { %>
+      <% if (row && state && state.closed) { %>
         <div class="buget-plata">
-          <span class="mic">plătit <%= h.bani(rand.platitInvatatoare) %></span>
-          <span class="<%= rand.restInvatatoare > 0 ? 'rosu-text' : 'verde-text' %>">
-            <%= rand.restInvatatoare > 0 ? 'de dat: ' + h.bani(rand.restInvatatoare) : 'achitat' %>
+          <span class="mic">plătit <%= h.money(row.teacherPaid) %></span>
+          <span class="<%= row.teacherBalance > 0 ? 'rosu-text' : 'verde-text' %>">
+            <%= row.teacherBalance > 0 ? 'de dat: ' + h.money(row.teacherBalance) : 'achitat' %>
           </span>
         </div>
       <% } %>
@@ -49,23 +49,23 @@
     <div class="buget-rind">
       <div>
         <span class="eticheta">Masă — catering (prin colector)</span>
-        <strong><%= h.bani(rand ? rand.totalMancare : totalMancareCurent) %></strong>
-        <span class="mic"><%= rand ? rand.portii + ' porții × ' + h.bani(config.pretMasaZi) : '' %></span>
+        <strong><%= h.money(row ? row.totalFood : currentTotalFood) %></strong>
+        <span class="mic"><%= row ? row.portions + ' porții × ' + h.money(config.mealPriceDay) : '' %></span>
       </div>
-      <% if (rand && stare && stare.inchisa) { %>
+      <% if (row && state && state.closed) { %>
         <div class="buget-plata">
-          <span class="mic">plătit <%= h.bani(rand.platitMasa) %></span>
-          <span class="<%= rand.restMasa > 0 ? 'rosu-text' : 'verde-text' %>">
-            <%= rand.restMasa > 0 ? 'de trimis: ' + h.bani(rand.restMasa) : 'achitat' %>
+          <span class="mic">plătit <%= h.money(row.mealPaid) %></span>
+          <span class="<%= row.mealBalance > 0 ? 'rosu-text' : 'verde-text' %>">
+            <%= row.mealBalance > 0 ? 'de trimis: ' + h.money(row.mealBalance) : 'achitat' %>
           </span>
         </div>
       <% } %>
     </div>
 
-    <% if (rand && rand.plati.length) { %>
+    <% if (row && row.payments.length) { %>
       <ul class="istoric">
-      <% rand.plati.forEach(function (p) { %>
-        <li><%= h.bani(p.suma) %> · <%= p.categorie === 'masa' ? 'masă' : 'afterschool' %> · <%= p.metoda === 'cash' ? 'cash la învățătoare' : 'transfer la colector' %><%= p.motiv ? ' · ' + p.motiv : '' %></li>
+      <% row.payments.forEach(function (p) { %>
+        <li><%= h.money(p.amount) %> · <%= p.category === 'meal' ? 'masă' : 'afterschool' %> · <%= p.method === 'cash' ? 'cash la învățătoare' : 'transfer la colector' %><%= p.reason ? ' · ' + p.reason : '' %></li>
       <% }) %>
       </ul>
     <% } %>
@@ -73,15 +73,15 @@
 
   <h2 class="subtitlu">Zilele lunii</h2>
   <ul class="zilele">
-  <% zile.forEach(function (z) { %>
-    <li class="<%= z.libera ? 'libera' : '' %>">
-      <span class="zi-d"><%= h.formateazaData(z.data) %></span>
-      <% if (z.libera) { %>
+  <% days.forEach(function (z) { %>
+    <li class="<%= z.free ? 'libera' : '' %>">
+      <span class="zi-d"><%= h.formatDate(z.date) %></span>
+      <% if (z.free) { %>
         <span class="mic">fără program</span>
       <% } else { %>
-        <span class="<%= z.prezent ? 'verde-text' : 'gri-text' %>"><%= z.prezent ? 'prezent' : 'absent' %></span>
-        <% if (z.prezent) { %><span class="mic"><%= z.comanda ? 'comandă' : 'fără masă' %><%= z.engleza ? ' · engleză' : '' %></span><% } %>
-        <span class="suma"><%= h.bani(z.cost) %></span>
+        <span class="<%= z.present ? 'verde-text' : 'gri-text' %>"><%= z.present ? 'prezent' : 'absent' %></span>
+        <% if (z.present) { %><span class="mic"><%= z.meal_order ? 'comandă' : 'fără masă' %><%= z.english ? ' · engleză' : '' %></span><% } %>
+        <span class="suma"><%= h.money(z.cost) %></span>
       <% } %>
     </li>
   <% }) %>

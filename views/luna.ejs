@@ -1,39 +1,39 @@
 <%- include('partial/head') %>
 <%- include('partial/nav') %>
 <%
-  var vacante = [];
-  zile.forEach(function (z) {
-    if (z.dinCalendar && z.descriere && vacante.indexOf(z.descriere) < 0) vacante.push(z.descriere);
+  var holidays = [];
+  days.forEach(function (z) {
+    if (z.fromCalendar && z.description && holidays.indexOf(z.description) < 0) holidays.push(z.description);
   });
 %>
 <main class="ecran">
   <header class="lunahead">
-    <a class="sageata" href="<%= bp %>/luna?luna=<%= vecina.trecut %>">‹</a>
+    <a class="sageata" href="<%= bp %>/luna?luna=<%= neighbor.past %>">‹</a>
     <div class="zititlu">
-      <div class="data"><%= numeLuna %></div>
-      <div class="sub"><%= inchisa ? 'lună închisă' : 'deschisă' %></div>
+      <div class="data"><%= monthName %></div>
+      <div class="sub"><%= closed ? 'lună închisă' : 'deschisă' %></div>
     </div>
-    <a class="sageata" href="<%= bp %>/luna?luna=<%= vecina.viitor %>">›</a>
+    <a class="sageata" href="<%= bp %>/luna?luna=<%= neighbor.future %>">›</a>
   </header>
 
-  <% if (vacante.length) { %>
+  <% if (holidays.length) { %>
     <div class="banner galben">
-      <% vacante.forEach(function (v) { %><div>· <%= v %></div><% }) %>
+      <% holidays.forEach(function (v) { %><div>· <%= v %></div><% }) %>
       <div class="mic">Zile libere din calendarul școlar — se pot debloca din ecranul unei zile.</div>
     </div>
   <% } %>
 
   <div class="calendar">
     <% ['L', 'M', 'M', 'J', 'V', 'S', 'D'].forEach(function (z) { %><div class="capzi"><%= z %></div><% }) %>
-    <% var goluri = (zile[0].zi + 6) % 7; %>
-    <% for (var g = 0; g < goluri; g++) { %><div class="zi goala"></div><% } %>
-    <% zile.forEach(function (z) { %>
-      <a href="<%= bp %>/azi?data=<%= z.data %>"
-         title="<%= z.descriere ? z.descriere : (z.weekend ? 'weekend' : (z.scoala ? 'cu program' : 'liberă')) %>"
-         class="zi <%= z.scoala ? '' : 'libera' %> <%= z.azi ? 'azi' : '' %> <%= z.dinCalendar ? 'vacanta' : (z.weekend && !z.scoala ? 'weekend' : '') %> <%= z.notata ? 'notata' : (z.viitoare ? 'viitoare' : '') %>">
-        <span class="numar"><%= z.numar %></span>
-        <% if (z.scoala && z.portii) { %><span class="por"><%= z.portii %></span><% } %>
-        <% if (z.dinCalendar) { %><span class="insigna">V</span><% } %>
+    <% var gaps = (days[0].day + 6) % 7; %>
+    <% for (var g = 0; g < gaps; g++) { %><div class="zi goala"></div><% } %>
+    <% days.forEach(function (z) { %>
+      <a href="<%= bp %>/azi?data=<%= z.date %>"
+         title="<%= z.description ? z.description : (z.weekend ? 'weekend' : (z.school ? 'cu program' : 'liberă')) %>"
+         class="zi <%= z.school ? '' : 'libera' %> <%= z.today ? 'azi' : '' %> <%= z.fromCalendar ? 'vacanta' : (z.weekend && !z.school ? 'weekend' : '') %> <%= z.recorded ? 'notata' : (z.future ? 'viitoare' : '') %>">
+        <span class="numar"><%= z.number %></span>
+        <% if (z.school && z.portions) { %><span class="por"><%= z.portions %></span><% } %>
+        <% if (z.fromCalendar) { %><span class="insigna">V</span><% } %>
       </a>
     <% }) %>
   </div>
@@ -45,8 +45,8 @@
   </p>
 
   <div class="actiuni">
-    <a class="btn" href="<%= bp %>/azi?data=<%= luna === lunaCurenta ? '' : zile[0].data %>">Deschide o zi</a>
-    <a class="btn sec" href="<%= bp %>/facturi?luna=<%= luna %>">Facturile lunii</a>
+    <a class="btn" href="<%= bp %>/azi?data=<%= month === currentMonth ? '' : days[0].date %>">Deschide o zi</a>
+    <a class="btn sec" href="<%= bp %>/facturi?luna=<%= month %>">Facturile lunii</a>
   </div>
 </main>
 <%- include('partial/foot') %>

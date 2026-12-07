@@ -2,98 +2,98 @@
    Fără JS, butoanele fac POST normal. */
 (function () {
   const { bp, csrf, banner } = window.c1;
-  const stare = document.getElementById('stare-salvare');
+  const state = document.getElementById('stare-salvare');
 
   // trimite o modificare; erorile de rețea (și 5xx) sunt marcate ca reîncercabile
-  async function trimite(m) {
+  async function send(m) {
     let r;
     try {
       r = await fetch(bp + '/api/azi', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-csrf-token': csrf },
-        body: JSON.stringify({ data: m.data, copilId: m.copilId, camp: m.camp, valoare: m.valoare }),
+        body: JSON.stringify({ date: m.date, childId: m.childId, field: m.field, value: m.value }),
       });
     } catch (e) {
-      throw Object.assign(new Error('fără conexiune'), { retea: true });
+      throw Object.assign(new Error('fără conexiune'), { network: true });
     }
-    const j = await r.json().catch(() => ({ ok: false, eroare: 'răspuns invalid' }));
-    if (r.status >= 500) throw Object.assign(new Error(j.eroare || 'server'), { retea: true });
+    const j = await r.json().catch(() => ({ ok: false, error: 'răspuns invalid' }));
+    if (r.status >= 500) throw Object.assign(new Error(j.error || 'server'), { network: true });
     if (!r.ok || !j.ok) {
-      const msg = j.eroare === 'csrf' ? 'sesiunea a expirat — reîncarcă pagina' : j.eroare || 'eroare ' + r.status;
+      const msg = j.error === 'csrf' ? 'sesiunea a expirat — reîncarcă pagina' : j.error || 'eroare ' + r.status;
       throw Object.assign(new Error(msg), { status: r.status });
     }
     return j;
   }
 
-  const coada = window.c1Coada.creeazaCoada({ stocare: window.localStorage, trimite });
+  const queue = window.c1Queue.createQueue({ storage: window.localStorage, send });
 
-  function arataStare(s) {
-    if (!stare) return;
-    stare.dataset.stare = s.stare;
-    stare.textContent =
-      s.stare === 'salvat' ? 'Salvat ✓'
-        : s.stare === 'se-salveaza' ? 'Se salvează…'
-          : 'Nesalvat (' + s.nesalvate + ') — reîncerc automat';
+  function showState(s) {
+    if (!state) return;
+    state.dataset.stare = s.state;
+    state.textContent =
+      s.state === 'salvat' ? 'Salvat ✓'
+        : s.state === 'se-salveaza' ? 'Se salvează…'
+          : 'Nesalvat (' + s.unsaved + ') — reîncerc automat';
   }
-  coada.asculta(arataStare);
+  queue.listen(showState);
 
-  function contor(c) {
+  function counter(c) {
     if (!c) return;
     const a = document.getElementById('c-prezenti');
     const b = document.getElementById('c-portii');
-    if (a) a.textContent = c.prezenti;
-    if (b) b.textContent = c.portii;
+    if (a) a.textContent = c.presentCount;
+    if (b) b.textContent = c.portions;
   }
 
-  function picteaza(form, prezent, comanda) {
-    const bPrez = form.querySelector('[data-camp=prezent]');
-    const bMas = form.querySelector('[data-camp=comanda]');
-    bPrez.dataset.activ = prezent ? '1' : '0';
-    bPrez.className = 'tap stare ' + (prezent ? 'prezent' : 'absent');
-    bPrez.textContent = prezent ? 'Prezent' : 'Absent';
-    bMas.dataset.activ = comanda ? '1' : '0';
-    bMas.className = 'tap masa ' + (comanda && prezent ? 'are' : '');
-    bMas.textContent = comanda && prezent ? '🍽 Masă' : 'Fără masă';
-    bMas.disabled = !prezent;
+  function paint(form, present, meal_order) {
+    const bPresent = form.querySelector('[data-camp=present]');
+    const bMeal = form.querySelector('[data-camp=meal_order]');
+    bPresent.dataset.activ = present ? '1' : '0';
+    bPresent.className = 'tap stare ' + (present ? 'prezent' : 'absent');
+    bPresent.textContent = present ? 'Prezent' : 'Absent';
+    bMeal.dataset.activ = meal_order ? '1' : '0';
+    bMeal.className = 'tap masa ' + (meal_order && present ? 'are' : '');
+    bMeal.textContent = meal_order && present ? '🍽 Masă' : 'Fără masă';
+    bMeal.disabled = !present;
   }
 
   // modificări rămase nesalvate de data trecută (alt tab / telefonul s-a închis): arată-le pe ecran
-  function aplicaDinCoada() {
-    for (const m of coada.toate()) {
-      const form = document.querySelector('.rind[data-copil="' + m.copilId + '"]');
-      if (!form || form.querySelector('[name=data]').value !== m.data) continue;
-      const bPrez = form.querySelector('[data-camp=prezent]');
-      const bMas = form.querySelector('[data-camp=comanda]');
-      const p = m.camp === 'prezent' ? !!m.valoare : bPrez.dataset.activ === '1';
-      const c = m.camp === 'comanda' ? !!m.valoare : bMas.dataset.activ === '1';
-      picteaza(form, p, c);
+  function applyFromQueue() {
+    for (const m of queue.all()) {
+      const form = document.querySelector('.rind[data-copil="' + m.childId + '"]');
+      if (!form || form.querySelector('[name=date]').value !== m.date) continue;
+      const bPresent = form.querySelector('[data-camp=present]');
+      const bMeal = form.querySelector('[data-camp=meal_order]');
+      const p = m.field === 'present' ? !!m.value : bPresent.dataset.activ === '1';
+      const c = m.field === 'meal_order' ? !!m.value : bMeal.dataset.activ === '1';
+      paint(form, p, c);
     }
   }
 
   document.querySelectorAll('.rind').forEach(function (form) {
     form.addEventListener('submit', function (ev) {
-      const buton = ev.submitter;
-      if (!buton || !buton.dataset.camp) return;
+      const button = ev.submitter;
+      if (!button || !button.dataset.camp) return;
       ev.preventDefault();
 
-      const data = form.querySelector('[name=data]').value;
-      const copilId = Number(form.dataset.copil);
-      const camp = buton.dataset.camp;
-      const nou = buton.dataset.activ !== '1' ? 1 : 0;
-      const bPrez = form.querySelector('[data-camp=prezent]');
-      const bMas = form.querySelector('[data-camp=comanda]');
-      const inainte = { prezent: bPrez.dataset.activ === '1', comanda: bMas.dataset.activ === '1' };
-      const dupa = { ...inainte, [camp]: !!nou };
-      picteaza(form, dupa.prezent, dupa.comanda); // optimist
+      const date = form.querySelector('[name=date]').value;
+      const childId = Number(form.dataset.copil);
+      const field = button.dataset.camp;
+      const fresh = button.dataset.activ !== '1' ? 1 : 0;
+      const bPresent = form.querySelector('[data-camp=present]');
+      const bMeal = form.querySelector('[data-camp=meal_order]');
+      const before = { present: bPresent.dataset.activ === '1', meal_order: bMeal.dataset.activ === '1' };
+      const after = { ...before, [field]: !!fresh };
+      paint(form, after.present, after.meal_order); // optimist
 
-      coada.adauga({ data: data, copilId: copilId, camp: camp, valoare: nou }).then(function (rez) {
-        if (rez.stare === 'salvat') {
-          picteaza(form, rez.raspuns.prezent, rez.raspuns.comanda);
-          contor(rez.raspuns.contor);
-          if (rez.raspuns.avertisment) banner(rez.raspuns.avertisment, 'galben');
-        } else if (rez.stare === 'refuzat') {
-          picteaza(form, inainte.prezent, inainte.comanda);
-          banner('Nu s-a salvat: ' + rez.eroare, 'rosu');
+      queue.add({ date: date, childId: childId, field: field, value: fresh }).then(function (result) {
+        if (result.state === 'salvat') {
+          paint(form, result.response.present, result.response.meal_order);
+          counter(result.response.counter);
+          if (result.response.warning) banner(result.response.warning, 'galben');
+        } else if (result.state === 'refuzat') {
+          paint(form, before.present, before.meal_order);
+          banner('Nu s-a salvat: ' + result.error, 'rosu');
         }
         // 'in-coada': rămâne afișat, se trimite când revine rețeaua
       });
@@ -101,35 +101,35 @@
   });
 
   // reîncercări: când revine rețeaua, când revii în aplicație și periodic
-  window.addEventListener('online', function () { coada.reincearca(); });
+  window.addEventListener('online', function () { queue.retry(); });
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') coada.reincearca();
+    if (document.visibilityState === 'visible') queue.retry();
   });
-  setInterval(function () { if (coada.nesalvate()) coada.reincearca(); }, 8000);
+  setInterval(function () { if (queue.unsaved()) queue.retry(); }, 8000);
 
   // avertisment la plecarea de pe pagină cu modificări nesalvate
   window.addEventListener('beforeunload', function (ev) {
-    if (coada.nesalvate() || coada.ocupat()) {
+    if (queue.unsaved() || queue.busy()) {
       ev.preventDefault();
       ev.returnValue = '';
     }
   });
   document.querySelectorAll('a[href]').forEach(function (a) {
     a.addEventListener('click', async function (ev) {
-      if (!coada.nesalvate()) return;
+      if (!queue.unsaved()) return;
       ev.preventDefault();
-      await coada.reincearca();
-      if (!coada.nesalvate()) { location.href = a.href; return; }
-      const pleaca = await window.c1.cereConfirmare({
-        titlu: 'Ai modificări nesalvate',
-        detaliu: coada.nesalvate() + ' notări nu au ajuns încă la server (fără conexiune). Rămân pe telefon și ' +
+      await queue.retry();
+      if (!queue.unsaved()) { location.href = a.href; return; }
+      const leaves = await window.c1.askConfirmation({
+        title: 'Ai modificări nesalvate',
+        detail: queue.unsaved() + ' notări nu au ajuns încă la server (fără conexiune). Rămân pe telefon și ' +
           'se trimit automat când deschizi din nou ecranul Azi.',
-        etichetaButon: 'Pleacă oricum',
+        buttonLabel: 'Pleacă oricum',
       });
-      if (pleaca) location.href = a.href;
+      if (leaves) location.href = a.href;
     });
   });
 
-  aplicaDinCoada();
-  if (coada.nesalvate()) { arataStare({ stare: 'nesalvat', nesalvate: coada.nesalvate() }); coada.reincearca(); }
+  applyFromQueue();
+  if (queue.unsaved()) { showState({ state: 'nesalvat', unsaved: queue.unsaved() }); queue.retry(); }
 })();

@@ -5,7 +5,7 @@
  * Toate sumele sunt în RON, rotunjite la 2 zecimale.
  */
 
-function rot(x) {
+function round2(x) {
   const v = Math.round((Number(x) + Number.EPSILON) * 100) / 100;
   return v === 0 ? 0 : v;
 }
@@ -17,66 +17,66 @@ function rot(x) {
  * @param {{pret:number, ziSaptamana:number}} [engleza]  lecția de engleză: în ziua `ziSaptamana`
  *        (0 = duminică … 3 = miercuri), pentru fiecare copil prezent într-o zi cu program; intră la afterschool.
  */
-function calculeazaFactura(zile, tarifZi, pretMasa, engleza) {
-  const tz = Number(tarifZi) || 0;
-  const pm = Number(pretMasa) || 0;
-  const pe = engleza ? Number(engleza.pret) || 0 : 0;
-  const ziEng = engleza ? Number(engleza.ziSaptamana) : -1;
-  let zilePrezente = 0;
-  let portii = 0;
-  let absenteCuComanda = 0;
-  let lectiiEngleza = 0;
+function calculateInvoice(days, dayRate, mealPrice, english) {
+  const dayRateNum = Number(dayRate) || 0;
+  const mealPriceNum = Number(mealPrice) || 0;
+  const englishPriceNum = english ? Number(english.price) || 0 : 0;
+  const englishDayNum = english ? Number(english.weekday) : -1;
+  let daysPresent = 0;
+  let portions = 0;
+  let absencesWithMeal = 0;
+  let englishLessons = 0;
 
-  for (const z of zile || []) {
+  for (const z of days || []) {
     if (!z) continue;
-    const scoala = z.scoala === 1 || z.scoala === true;
-    if (!scoala) continue;
-    const prezent = !(z.prezent === 0 || z.prezent === false);
-    const comanda = z.comanda === 1 || z.comanda === true;
-    if (!prezent) {
-      if (comanda) absenteCuComanda++;
+    const school = z.school === 1 || z.school === true;
+    if (!school) continue;
+    const present = !(z.present === 0 || z.present === false);
+    const meal_order = z.meal_order === 1 || z.meal_order === true;
+    if (!present) {
+      if (meal_order) absencesWithMeal++;
       continue;
     }
-    zilePrezente++;
-    if (comanda) portii++;
-    if (pe && z.data && new Date(z.data + 'T12:00:00Z').getUTCDay() === ziEng) lectiiEngleza++;
+    daysPresent++;
+    if (meal_order) portions++;
+    if (englishPriceNum && z.date && new Date(z.date + 'T12:00:00Z').getUTCDay() === englishDayNum) englishLessons++;
   }
 
-  const totalEngleza = rot(lectiiEngleza * pe);
-  const totalAfterschool = rot(zilePrezente * tz + totalEngleza);
-  const totalMancare = rot(portii * pm);
+  const totalEnglish = round2(englishLessons * englishPriceNum);
+  const totalAfterschool = round2(daysPresent * dayRateNum + totalEnglish);
+  const totalFood = round2(portions * mealPriceNum);
   return {
-    zilePrezente,
-    portii,
-    absenteCuComanda,
-    lectiiEngleza,
-    totalEngleza,
+    daysPresent,
+    portions,
+    absencesWithMeal,
+    englishLessons,
+    totalEnglish,
     totalAfterschool,
-    totalMancare,
-    total: rot(totalAfterschool + totalMancare),
+    totalFood,
+    total: round2(totalAfterschool + totalFood),
   };
 }
 
 /** @param {number} total @param {Array<{suma:number}|number>} plati */
-function rest(total, plati) {
-  const suma = (plati || []).reduce((acc, p) => acc + Number((p && p.suma !== undefined ? p.suma : p) || 0), 0);
-  return rot(Number(total || 0) - suma);
+function balance(total, payments) {
+  const amount = (payments || []).reduce((acc, p) => acc + Number((p && p.amount !== undefined ? p.amount : p) || 0), 0);
+  return round2(Number(total || 0) - amount);
 }
 
-function platitTotal(plati) {
-  return rot((plati || []).reduce((acc, p) => acc + Number((p && p.suma !== undefined ? p.suma : p) || 0), 0));
+function totalPaid(payments) {
+  return round2((payments || []).reduce((acc, p) => acc + Number((p && p.amount !== undefined ? p.amount : p) || 0), 0));
 }
 
 /** Categoria unei plăți: 'invatatoare' (afterschool) sau 'masa' (catering). */
-function categorie(plata) {
-  return plata && plata.categorie === 'masa' ? 'masa' : 'invatatoare';
+function category(payment) {
+  return payment && payment.category === 'meal' ? 'meal' : 'teacher';
 }
 
 /** Suma încasată pe fiecare categorie. */
-function sumePeCategorii(plati) {
-  const out = { invatatoare: 0, masa: 0 };
-  for (const p of plati || []) {
-    out[categorie(p)] = rot(out[categorie(p)] + Number((p && p.suma !== undefined ? p.suma : p) || 0));
+function amountsByCategory(payments) {
+  const out = { teacher: 0, meal: 0 };
+  for (const p of payments || []) {
+    out[category(p)] = round2(out[category(p)] + Number((p && p.amount !== undefined ? p.amount : p) || 0));
   }
   return out;
 }
@@ -85,14 +85,14 @@ function sumePeCategorii(plati) {
  * Restul pe fiecare categorie — cele două „buzunare" se urmăresc separat:
  * afterschool-ul se dă învățătoarei, masa se plătește cateringului (prin colector).
  */
-function resturi(totalAfterschool, totalMancare, plati) {
-  const s = sumePeCategorii(plati);
+function balances(totalAfterschool, totalFood, payments) {
+  const s = amountsByCategory(payments);
   return {
-    platitInvatatoare: s.invatatoare,
-    platitMasa: s.masa,
-    restInvatatoare: rot(Number(totalAfterschool || 0) - s.invatatoare),
-    restMasa: rot(Number(totalMancare || 0) - s.masa),
+    teacherPaid: s.teacher,
+    mealPaid: s.meal,
+    teacherBalance: round2(Number(totalAfterschool || 0) - s.teacher),
+    mealBalance: round2(Number(totalFood || 0) - s.meal),
   };
 }
 
-module.exports = { calculeazaFactura, rest, platitTotal, rot, categorie, sumePeCategorii, resturi };
+module.exports = { calculateInvoice, balance, totalPaid, round2, category, amountsByCategory, balances };

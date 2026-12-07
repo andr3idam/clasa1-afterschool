@@ -3,37 +3,37 @@
 <main class="ecran ingust">
   <h1 class="marca">Setări</h1>
   <div class="card">
-    <p><span class="eticheta">Clasă</span> <strong><%= config.numeClasa %></strong></p>
-    <p><span class="eticheta">Cod de înregistrare</span> <strong><%= config.codClasa %></strong></p>
-    <p><span class="eticheta">Utilizatorul meu</span> <strong><%= user.nume_utilizator %></strong></p>
-    <p><span class="eticheta">Afterschool</span> <strong><%= h.bani(config.tarifAfterschoolZi) %> / zi</strong></p>
-    <p><span class="eticheta">Masă</span> <strong><%= h.bani(config.pretMasaZi) %> / porție</strong></p>
-    <p><span class="eticheta">Total</span> <strong><%= h.bani(config.tarifAfterschoolZi + config.pretMasaZi) %> / zi cu masă</strong></p>
+    <p><span class="eticheta">Clasă</span> <strong><%= config.classroomName %></strong></p>
+    <p><span class="eticheta">Cod de înregistrare</span> <strong><%= config.classroomCode %></strong></p>
+    <p><span class="eticheta">Utilizatorul meu</span> <strong><%= user.username %></strong></p>
+    <p><span class="eticheta">Afterschool</span> <strong><%= h.money(config.afterschoolDayRate) %> / zi</strong></p>
+    <p><span class="eticheta">Masă</span> <strong><%= h.money(config.mealPriceDay) %> / porție</strong></p>
+    <p><span class="eticheta">Total</span> <strong><%= h.money(config.afterschoolDayRate + config.mealPriceDay) %> / zi cu masă</strong></p>
   </div>
 
-  <h2 class="subtitlu">Calendarul școlar <%= calendar.anScolar %></h2>
+  <h2 class="subtitlu">Calendarul școlar <%= calendar.schoolYear %></h2>
   <p class="mic">
-    Zile fără cursuri pentru județul <strong><%= calendar.judet %></strong>.
+    Zile fără cursuri pentru județul <strong><%= calendar.county %></strong>.
     Zilele de mai jos sunt marcate automat ca libere (nu se taxează) și nu pot fi editate din greșeală;
     dacă totuși ați ținut program într-o astfel de zi, o deblochezi din ecranul „Azi" al zilei.
   </p>
   <ul class="calendar-lista">
-  <% calendar.elemente.forEach(function (e) { %>
-    <li class="<%= e.stare === 'manual' && e.tineProgram ? 'modificata' : '' %>">
+  <% calendar.items.forEach(function (e) { %>
+    <li class="<%= e.state === 'manual' && e.schoolHeld ? 'modificata' : '' %>">
       <span class="nume">
-        <%= e.nume %>
-        <% if (e.stare === 'manual' && e.tineProgram) { %><span class="eticheta-gri">program ținut</span><% } %>
+        <%= e.name %>
+        <% if (e.state === 'manual' && e.schoolHeld) { %><span class="eticheta-gri">program ținut</span><% } %>
       </span>
       <span class="mic">
-        <% if (e.de === e.pana) { %><%= h.formateazaData(e.de) %>
-        <% } else { %><%= h.formateazaData(e.de) %> – <%= h.formateazaData(e.pana) %>
-          <span class="eticheta-gri"><%= e.zile %> zile</span>
+        <% if (e.from === e.to) { %><%= h.formatDate(e.from) %>
+        <% } else { %><%= h.formatDate(e.from) %> – <%= h.formatDate(e.to) %>
+          <span class="eticheta-gri"><%= e.days %> zile</span>
         <% } %>
       </span>
     </li>
   <% }) %>
   </ul>
-  <p class="mic">Sursa: <%= calendar.sursa %>.</p>
+  <p class="mic">Sursa: <%= calendar.source %>.</p>
   <p class="mic">Tarifele și codul clasei se schimbă din fișierul de configurare al aplicației; după modificare aplicația se repornește.</p>
   <p class="mic">Parola ta: <a href="<%= bp %>/schimba-parola">schimb-o aici</a>.</p>
 </main>

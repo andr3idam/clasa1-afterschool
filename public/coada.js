@@ -5,87 +5,87 @@
  * Erorile de la server (luna închisă, zi blocată) nu se reîncearcă — se raportează.
  * Merge și în Node (pentru teste) și în browser (window.c1Coada).
  */
-(function (radacina) {
+(function (root) {
   'use strict';
 
-  const CHEIE = 'c1-coada';
-  const VECHIME_MAX = 12 * 3600 * 1000;
+  const KEY = 'c1-coada';
+  const MAX_AGE = 12 * 3600 * 1000;
 
-  function creeazaCoada({ stocare, trimite, acum = () => Date.now() }) {
-    const ascultatori = [];
-    let inLucru = 0;
+  function createQueue({ storage, send, now = () => Date.now() }) {
+    const listeners = [];
+    let inProgress = 0;
 
-    function citeste() {
+    function read() {
       let o = {};
-      try { o = JSON.parse(stocare.getItem(CHEIE) || '{}') || {}; } catch (e) { o = {}; }
-      const limita = acum() - VECHIME_MAX;
-      for (const k of Object.keys(o)) if (!o[k] || o[k].la < limita) delete o[k];
+      try { o = JSON.parse(storage.getItem(KEY) || '{}') || {}; } catch (e) { o = {}; }
+      const limit = now() - MAX_AGE;
+      for (const k of Object.keys(o)) if (!o[k] || o[k].at < limit) delete o[k];
       return o;
     }
-    function scrie(o) {
+    function write(o) {
       try {
-        if (Object.keys(o).length) stocare.setItem(CHEIE, JSON.stringify(o));
-        else stocare.removeItem(CHEIE);
+        if (Object.keys(o).length) storage.setItem(KEY, JSON.stringify(o));
+        else storage.removeItem(KEY);
       } catch (e) { /* stocare plină / mod privat: rămâne doar în memorie */ }
     }
-    const cheie = (m) => m.data + '|' + m.copilId + '|' + m.camp;
-    const nesalvate = () => Object.keys(citeste()).length;
+    const key = (m) => m.date + '|' + m.childId + '|' + m.field;
+    const unsaved = () => Object.keys(read()).length;
 
-    function anunta(stare) {
-      const s = { stare, nesalvate: nesalvate() };
-      for (const f of ascultatori) { try { f(s); } catch (e) { /* ignoră */ } }
+    function announce(state) {
+      const s = { state, unsaved: unsaved() };
+      for (const f of listeners) { try { f(s); } catch (e) { /* ignoră */ } }
     }
 
-    async function trimiteUna(m) {
-      inLucru++;
+    async function sendOne(m) {
+      inProgress++;
       try {
-        const rasp = await trimite(m);
-        const o = citeste();
+        const resp = await send(m);
+        const o = read();
         // scoate doar dacă între timp nu a apărut o valoare mai nouă pentru aceeași celulă
-        if (o[cheie(m)] && o[cheie(m)].la === m.la) { delete o[cheie(m)]; scrie(o); }
-        return { stare: 'salvat', raspuns: rasp };
+        if (o[key(m)] && o[key(m)].at === m.at) { delete o[key(m)]; write(o); }
+        return { state: 'salvat', response: resp };
       } catch (e) {
-        if (e && e.retea) return { stare: 'in-coada' };
-        const o = citeste();
-        if (o[cheie(m)] && o[cheie(m)].la === m.la) { delete o[cheie(m)]; scrie(o); }
-        return { stare: 'refuzat', eroare: (e && e.message) || 'eroare' };
+        if (e && e.network) return { state: 'in-coada' };
+        const o = read();
+        if (o[key(m)] && o[key(m)].at === m.at) { delete o[key(m)]; write(o); }
+        return { state: 'refuzat', error: (e && e.message) || 'eroare' };
       } finally {
-        inLucru--;
+        inProgress--;
       }
     }
 
-    async function adauga(modificare) {
-      const m = { ...modificare, la: acum() };
-      const o = citeste();
-      o[cheie(m)] = m;
-      scrie(o);
-      anunta('se-salveaza');
-      const rez = await trimiteUna(m);
-      anunta(nesalvate() ? 'nesalvat' : 'salvat');
-      return rez;
+    async function add(change) {
+      const m = { ...change, at: now() };
+      const o = read();
+      o[key(m)] = m;
+      write(o);
+      announce('se-salveaza');
+      const result = await sendOne(m);
+      announce(unsaved() ? 'nesalvat' : 'salvat');
+      return result;
     }
 
-    async function reincearca() {
-      const toate = Object.values(citeste());
-      if (!toate.length) return;
-      anunta('se-salveaza');
-      for (const m of toate) {
-        const r = await trimiteUna(m);
-        if (r.stare === 'in-coada') break; // tot fără rețea: nu insista acum
+    async function retry() {
+      const all = Object.values(read());
+      if (!all.length) return;
+      announce('se-salveaza');
+      for (const m of all) {
+        const r = await sendOne(m);
+        if (r.state === 'in-coada') break; // tot fără rețea: nu insista acum
       }
-      anunta(nesalvate() ? 'nesalvat' : 'salvat');
+      announce(unsaved() ? 'nesalvat' : 'salvat');
     }
 
     return {
-      adauga,
-      reincearca,
-      nesalvate,
-      ocupat: () => inLucru > 0,
-      asculta: (f) => ascultatori.push(f),
-      toate: () => Object.values(citeste()),
+      add,
+      retry,
+      unsaved,
+      busy: () => inProgress > 0,
+      listen: (f) => listeners.push(f),
+      all: () => Object.values(read()),
     };
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = { creeazaCoada };
-  else radacina.c1Coada = { creeazaCoada };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { createQueue };
+  else root.c1Queue = { createQueue };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -2,7 +2,7 @@
 <html lang="ro">
 <head>
 <meta charset="utf-8">
-<title>Raport <%= numeLuna %> · <%= config.numeClasa %></title>
+<title>Raport <%= monthName %> · <%= config.classroomName %></title>
 <style>
   body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; color:#111; margin: 14mm; font-size: 11pt; }
   h1 { font-size: 16pt; margin: 0 0 2mm; }
@@ -23,28 +23,28 @@
 </style>
 </head>
 <body>
-  <h1><%= config.numeClasa %> — raport <%= numeLuna %></h1>
-  <div class="sub">Afterschool: <%= h.bani(config.tarifAfterschoolZi) %>/zi · Masă: <%= h.bani(config.pretMasaZi) %>/porție · Engleză: <%= h.bani(config.pretEnglezaLectie) %>/lecție · De dat învățătoarei = Afterschool + Engleză</div>
+  <h1><%= config.classroomName %> — raport <%= monthName %></h1>
+  <div class="sub">Afterschool: <%= h.money(config.afterschoolDayRate) %>/zi · Masă: <%= h.money(config.mealPriceDay) %>/porție · Engleză: <%= h.money(config.englishLessonPrice) %>/lecție · De dat învățătoarei = Afterschool + Engleză</div>
   <table>
     <thead><tr><th>Copil</th><th class="r">Zile</th><th class="r">Porții</th><th class="r">Afterschool</th><th class="r">Engleză</th><th class="r">Învățătoare</th><th class="r">Masă</th><th class="r col-total">Total</th><th class="r">Rest înv.</th><th class="r">Rest masă</th></tr></thead>
     <tbody>
-    <% stare.randuri.forEach(function (r) { %>
-      <tr><td><%= r.nume %></td><td class="r"><%= r.zilePrezente %></td><td class="r"><%= r.portii %></td><td class="r"><%= h.bani(r.totalAfterschool - (r.totalEngleza || 0)) %></td><td class="r"><%= h.bani(r.totalEngleza || 0) %><% if (r.lectiiEngleza) { %> <small>(<%= r.lectiiEngleza %>)</small><% } %></td><td class="r"><strong><%= h.bani(r.totalAfterschool) %></strong></td><td class="r"><%= h.bani(r.totalMancare) %></td><td class="r col-total"><%= h.bani(r.total) %></td><td class="r"><%= h.bani(r.restInvatatoare) %></td><td class="r"><%= h.bani(r.restMasa) %></td></tr>
+    <% state.rows.forEach(function (r) { %>
+      <tr><td><%= r.name %></td><td class="r"><%= r.daysPresent %></td><td class="r"><%= r.portions %></td><td class="r"><%= h.money(r.totalAfterschool - (r.totalEnglish || 0)) %></td><td class="r"><%= h.money(r.totalEnglish || 0) %><% if (r.englishLessons) { %> <small>(<%= r.englishLessons %>)</small><% } %></td><td class="r"><strong><%= h.money(r.totalAfterschool) %></strong></td><td class="r"><%= h.money(r.totalFood) %></td><td class="r col-total"><%= h.money(r.total) %></td><td class="r"><%= h.money(r.teacherBalance) %></td><td class="r"><%= h.money(r.mealBalance) %></td></tr>
     <% }) %>
     </tbody>
-    <tfoot><tr><td>Total</td><td class="r"><%= stare.totaluri.zilePrezente %></td><td class="r"><%= stare.totaluri.portii %></td><td class="r"><%= h.bani(stare.totaluri.totalDoarAfterschool) %></td><td class="r"><%= h.bani(stare.totaluri.totalEngleza || 0) %></td><td class="r"><strong><%= h.bani(stare.totaluri.totalInvatatoare) %></strong></td><td class="r"><%= h.bani(stare.totaluri.totalMasa) %></td><td class="r col-total"><%= h.bani(stare.totaluri.total) %></td><td class="r"><%= h.bani(stare.totaluri.restInvatatoare) %></td><td class="r"><%= h.bani(stare.totaluri.restMasa) %></td></tr></tfoot>
+    <tfoot><tr><td>Total</td><td class="r"><%= state.totals.daysPresent %></td><td class="r"><%= state.totals.portions %></td><td class="r"><%= h.money(state.totals.totalAfterschoolOnly) %></td><td class="r"><%= h.money(state.totals.totalEnglish || 0) %></td><td class="r"><strong><%= h.money(state.totals.teacherTotal) %></strong></td><td class="r"><%= h.money(state.totals.mealTotal) %></td><td class="r col-total"><%= h.money(state.totals.total) %></td><td class="r"><%= h.money(state.totals.teacherBalance) %></td><td class="r"><%= h.money(state.totals.mealBalance) %></td></tr></tfoot>
   </table>
   <table class="sume">
     <tbody>
-      <tr><td>Total de dat învățătoarei (afterschool + engleză)</td><td class="r"><%= h.bani(stare.totaluri.totalInvatatoare) %></td><td class="r">din care încasat <%= h.bani(stare.totaluri.platitInvatatoare) %></td><td class="r"><strong>rest <%= h.bani(stare.totaluri.restInvatatoare) %></strong></td></tr>
-      <tr><td>Total de plătit cateringului (masa, prin colector)</td><td class="r"><%= h.bani(stare.totaluri.totalMasa) %></td><td class="r">din care încasat <%= h.bani(stare.totaluri.platitMasa) %></td><td class="r"><strong>rest <%= h.bani(stare.totaluri.restMasa) %></strong></td></tr>
-      <tr class="total secundar"><td>Total general <small>(ce plătesc părinții în total; banii merg în două locuri)</small></td><td class="r"><%= h.bani(stare.totaluri.total) %></td><td class="r">încasat <%= h.bani(stare.totaluri.platit) %></td><td class="r">rest <%= h.bani(stare.totaluri.rest) %></td></tr>
+      <tr><td>Total de dat învățătoarei (afterschool + engleză)</td><td class="r"><%= h.money(state.totals.teacherTotal) %></td><td class="r">din care încasat <%= h.money(state.totals.teacherPaid) %></td><td class="r"><strong>rest <%= h.money(state.totals.teacherBalance) %></strong></td></tr>
+      <tr><td>Total de plătit cateringului (masa, prin colector)</td><td class="r"><%= h.money(state.totals.mealTotal) %></td><td class="r">din care încasat <%= h.money(state.totals.mealPaid) %></td><td class="r"><strong>rest <%= h.money(state.totals.mealBalance) %></strong></td></tr>
+      <tr class="total secundar"><td>Total general <small>(ce plătesc părinții în total; banii merg în două locuri)</small></td><td class="r"><%= h.money(state.totals.total) %></td><td class="r">încasat <%= h.money(state.totals.paid) %></td><td class="r">rest <%= h.money(state.totals.balance) %></td></tr>
     </tbody>
   </table>
 
   <div class="nota">
-    <%= stare.inchisa ? 'Luna este închisă; sumele sunt finale.' : 'Lună deschisă; sumele sunt provizorii.' %>
-    <% if (stare.zileIncluse && stare.zileIncluse.length) { %>Zile calculate: <%= stare.zileIncluse.length %>.<% } %>
+    <%= state.closed ? 'Luna este închisă; sumele sunt finale.' : 'Lună deschisă; sumele sunt provizorii.' %>
+    <% if (state.includedDays && state.includedDays.length) { %>Zile calculate: <%= state.includedDays.length %>.<% } %>
   </div>
   <div class="semn"><span>Învățătoare: ____________________</span><span>Colector: ____________________</span></div>
   <p class="noprint" style="margin-top:12mm"><button onclick="window.print()">Printează</button></p>
