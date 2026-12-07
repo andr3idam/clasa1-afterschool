@@ -377,6 +377,13 @@ Checks on a copy of the production database (they do not touch production):
     request answered 500 — the phone stayed stuck until the cookies were deleted, and on the shared domain any
     sister application could set a broken cookie. Now `parseCookies` ignores the invalid pair; any other input
     decoded from outside must be treated the same way.
+16. **Never open the production database read-write from a side process.** Opening `better-sqlite3` read-write
+    inside the running container and closing it unlinked `-wal` and `-shm` while the app still had them mapped:
+    the app kept writing into the *deleted* inode, so its writes were invisible to every other connection and
+    would have vanished at the next restart. Side checks must read with `new Database(path, { readonly: true })`;
+    writes go through the app (HTTP) or with the container **stopped**. Symptom: `ls -l /proc/1/fd | grep clasa1`
+    shows `clasa1.db-wal (deleted)`. Fix: restart the container (writes sitting in the deleted inode are lost);
+    a WAL copy taken from `/proc/1/fd/19` can be opened to see what they were.
 
 ## To do / in progress
 
