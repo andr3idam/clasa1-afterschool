@@ -26,7 +26,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # Aceeași versiune majoră ca imaginea de producție (Dockerfile: node:22-bookworm-slim).
+          node-version: 22
           cache: npm
       # `npm ci` respectă package-lock.json (CI-2.2): versiunile din lock, nu altele.
       - run: npm ci
