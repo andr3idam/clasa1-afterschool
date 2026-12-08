@@ -1,0 +1,325 @@
+#!/usr/bin/env bash
+# clasa1-deploy: deploy a GHCR image to the Docker stack, roll back, or report status.
+#
+# Installed on the app host at /opt/clasa1/bin/clasa1-deploy and invoked through
+# clasa1-deploy-ssh (forced command). Runs as a docker-group user; needs no sudo.
+# Configuration comes from $CLASA1_DEPLOY_ENV (default /opt/clasa1/deploy.env).
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR
+readonly ENV_FILE="${CLASA1_DEPLOY_ENV:-/opt/clasa1/deploy.env}"
+readonly DB_FILE="/app/data/clasa1.db"
+readonly DB_DIR="/app/data"
+readonly BACKUP_PREFIX="pre-deploy"
+
+if [ -f "$ENV_FILE" ]; then
+  set -a
+  # shellcheck source=/dev/null
+  . "$ENV_FILE"
+  set +a
+fi
+
+: "${IMAGE_REPO:=ghcr.io/andr3idam/clasa1}"
+: "${GITHUB_REPO:=andr3idam/clasa1-afterschool}"
+: "${GITHUB_API:=https://api.github.com}"
+: "${CONTAINER:=clasa1}"
+: "${PROD_TAG:=clasa1:2}"
+: "${DATA_VOLUME:=clasa1_clasa1_data}"
+: "${STACK_VOLUME:=dockhand_data}"
+: "${STACK_DIR:=/app/data/stacks/clasa1}"
+: "${CLI_IMAGE:=docker:27-cli}"
+: "${CONFIG_DIR:=/opt/clasa1/config}"
+: "${STATE_DIR:=/opt/clasa1/state}"
+: "${LOG_FILE:=/opt/clasa1/deploy.log}"
+: "${HEALTH_URL:=http://127.0.0.1:8099/healthz}"
+: "${HEALTH_TIMEOUT:=120}"
+: "${HEALTH_INTERVAL:=3}"
+: "${BACKUP_KEEP:=10}"
+: "${SECRETS_SOURCE:=file}"
+
+usage() {
+  printf 'usage: clasa1-deploy deploy <40-hex sha> | rollback | status\n' >&2
+  exit 2
+}
+
+log_line() { # action old new result secrets
+  printf '%s %s old=%s new=%s result=%s secrets=%s\n' \
+    "$(date -Is)" "$1" "$2" "$3" "$4" "$5" >> "$LOG_FILE"
+}
+
+read_state() {
+  cat "$STATE_DIR/$1" 2>/dev/null || true
+}
+
+write_state() { # name value
+  mkdir -p "$STATE_DIR"
+  printf '%s\n' "$2" > "$STATE_DIR/$1.tmp"
+  mv -f "$STATE_DIR/$1.tmp" "$STATE_DIR/$1"
+}
+
+lock_or_busy() {
+  mkdir -p "$STATE_DIR"
+  exec 9>"$STATE_DIR/deploy.lock"
+  if ! flock -n 9; then
+    echo "busy: another deploy is running" >&2
+    exit 8
+  fi
+}
+
+provenance_ok() { # sha
+  local sha="$1" json status
+  json="$(curl -fsS "$GITHUB_API/repos/$GITHUB_REPO/compare/$sha...main" 2>/dev/null)" || return 1
+  status="$(jq -r '.status // empty' <<<"$json" 2>/dev/null)" || return 1
+  [ "$status" = identical ] || [ "$status" = behind ]
+}
+
+image_label() { # image
+  docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$1" 2>/dev/null || true
+}
+
+container_image_id() {
+  docker inspect -f '{{.Image}}' "$PROD_TAG" 2>/dev/null || true
+}
+
+db_user_version() {
+  docker exec "$CONTAINER" node -e "
+const D = require('better-sqlite3');
+const db = new D('$DB_FILE', { readonly: true });
+process.stdout.write(String(db.pragma('user_version', { simple: true })));
+" 2>/dev/null || true
+}
+
+backup_db() { # backup file name, inside the container's /app/data
+  local name="$1"
+  docker exec "$CONTAINER" node -e "
+const fs = require('fs');
+const D = require('better-sqlite3');
+const dir = '$DB_DIR/backups';
+fs.mkdirSync(dir, { recursive: true });
+const db = new D('$DB_FILE');
+db.backup(dir + '/$name').then(() => {
+  db.close();
+  const keep = $BACKUP_KEEP;
+  const files = fs.readdirSync(dir).filter((f) => f.startsWith('$BACKUP_PREFIX-') && f.endsWith('.db')).sort();
+  for (const f of files.slice(0, Math.max(0, files.length - keep))) fs.unlinkSync(dir + '/' + f);
+  process.exit(0);
+}).catch((e) => {
+  console.error(e.message);
+  process.exit(1);
+});
+"
+}
+
+refresh_secrets() {
+  local helper="$SCRIPT_DIR/clasa1-secrets" out rc
+  if [ ! -x "$helper" ]; then
+    printf 'fallback: secrets helper missing'
+    return 0
+  fi
+  set +e
+  out="$("$helper" refresh 2>/dev/null)"
+  rc=$?
+  set -e
+  case "$rc" in
+    0 | 10) printf '%s' "${out:-fallback: helper returned no output}" ;;
+    *) printf 'fallback: helper exit %s' "$rc" ;;
+  esac
+}
+
+compose_up() {
+  docker run --rm \
+    -v "$STACK_VOLUME:/app/data" \
+    -v /var/run/docker.sock:/var/run/docker.sock \
+    -w "$STACK_DIR" \
+    "$CLI_IMAGE" sh -c 'docker compose --env-file .env up -d --force-recreate'
+}
+
+healthy() {
+  local status body
+  status="$(docker inspect -f '{{.State.Health.Status}}' "$CONTAINER" 2>/dev/null || true)"
+  [ "$status" = healthy ] || return 1
+  body="$(curl -fsS "$HEALTH_URL" 2>/dev/null || true)"
+  [ "$(jq -r '.ok // false' <<<"$body" 2>/dev/null || true)" = true ]
+}
+
+wait_healthy() {
+  local start=$SECONDS
+  while :; do
+    healthy && return 0
+    [ $((SECONDS - start)) -ge "$HEALTH_TIMEOUT" ] && return 1
+    sleep "$HEALTH_INTERVAL"
+  done
+}
+
+tag_current() { # old sha
+  local old_sha="$1"
+  if docker image inspect "$PROD_TAG" >/dev/null 2>&1; then
+    docker tag "$PROD_TAG" clasa1:previous
+    if [ -n "$old_sha" ] && [ "$old_sha" != "-" ]; then
+      docker tag "$PROD_TAG" "clasa1:pre-${old_sha:0:12}"
+    fi
+  fi
+}
+
+restore_db() { # backup file name
+  local backup_name="$1" ts
+  ts="$(date +%Y%m%dT%H%M%S)"
+  docker run --rm -v "$DATA_VOLUME:/data" "$CLI_IMAGE" sh -c \
+    "cd /data && cp -f clasa1.db backups/clasa1-rolledback-$ts.db && cp -f backups/$backup_name clasa1.db && rm -f clasa1.db-wal clasa1.db-shm"
+}
+
+rollback_after_failure() { # old new before_ver backup_name secrets
+  local old_sha="$1" new_sha="$2" before_ver="$3" backup_name="$4" secrets="$5" now_ver
+  now_ver="$(db_user_version)"
+  if [ "${now_ver:-0}" != "${before_ver:-0}" ]; then
+    echo "rollback: schema changed ($before_ver -> $now_ver); restoring the pre-deploy backup" >&2
+    docker stop "$CONTAINER" >/dev/null 2>&1 || true
+    if ! restore_db "$backup_name"; then
+      echo "rollback failed: could not restore the database" >&2
+      log_line deploy "$old_sha" "$new_sha" failed "$secrets"
+      exit 7
+    fi
+  fi
+  docker tag clasa1:previous "$PROD_TAG"
+  compose_up || true
+  wait_healthy || true
+  write_state current_sha "$old_sha"
+  write_state previous_sha ""
+  log_line deploy "$old_sha" "$new_sha" rolled-back "$secrets"
+  exit 6
+}
+
+deploy() {
+  local new_sha="$1" old_sha old_image before_ver after_ver backup_name secrets_summary
+
+  lock_or_busy
+
+  old_sha="$(read_state current_sha)"
+  : "${old_sha:--}"
+
+  if ! provenance_ok "$new_sha"; then
+    echo "refused: $new_sha is not on main" >&2
+    log_line deploy "$old_sha" "$new_sha" refused "fallback: not attempted"
+    exit 3
+  fi
+
+  if ! docker pull "$IMAGE_REPO:$new_sha" >/dev/null; then
+    echo "pull failed: $IMAGE_REPO:$new_sha" >&2
+    exit 4
+  fi
+
+  if [ "$(image_label "$IMAGE_REPO:$new_sha")" != "$new_sha" ]; then
+    echo "refused: image label does not match $new_sha" >&2
+    log_line deploy "$old_sha" "$new_sha" refused "fallback: not attempted"
+    exit 3
+  fi
+
+  if [ "$old_sha" = "$new_sha" ] && healthy; then
+    log_line deploy "$old_sha" "$new_sha" ok "fallback: not refreshed"
+    exit 0
+  fi
+
+  old_image="$(container_image_id)"
+  write_state image_id "$old_image"
+  before_ver="$(db_user_version)"
+  : "${before_ver:=0}"
+
+  backup_name="${BACKUP_PREFIX}-${new_sha:0:12}-$(date +%Y%m%dT%H%M%S).db"
+  if ! backup_db "$backup_name"; then
+    echo "backup failed" >&2
+    exit 5
+  fi
+
+  secrets_summary="$(refresh_secrets)"
+  tag_current "$old_sha"
+  docker tag "$IMAGE_REPO:$new_sha" "$PROD_TAG"
+
+  if ! compose_up; then
+    echo "compose failed" >&2
+    rollback_after_failure "$old_sha" "$new_sha" "$before_ver" "$backup_name" "$secrets_summary"
+  fi
+  if ! wait_healthy; then
+    echo "unhealthy after deploy" >&2
+    rollback_after_failure "$old_sha" "$new_sha" "$before_ver" "$backup_name" "$secrets_summary"
+  fi
+
+  after_ver="$(db_user_version)"
+  : "${after_ver:=$before_ver}"
+  write_state current_sha "$new_sha"
+  write_state previous_sha "$old_sha"
+  write_state user_version "$before_ver"
+  write_state last_backup "$backup_name"
+  log_line deploy "$old_sha" "$new_sha" ok "$secrets_summary"
+}
+
+rollback() {
+  local prev before_ver now_ver backup_name
+  lock_or_busy
+
+  if ! docker image inspect clasa1:previous >/dev/null 2>&1; then
+    echo "nothing to roll back: no clasa1:previous image" >&2
+    exit 7
+  fi
+
+  prev="$(read_state previous_sha)"
+  : "${prev:--}"
+  before_ver="$(read_state user_version)"
+  : "${before_ver:=0}"
+  backup_name="$(read_state last_backup)"
+  now_ver="$(db_user_version)"
+  : "${now_ver:=0}"
+
+  if [ "$now_ver" != "$before_ver" ]; then
+    echo "rollback: schema changed ($before_ver -> $now_ver); restoring the pre-deploy backup" >&2
+    if [ -z "$backup_name" ]; then
+      echo "nothing to roll back: schema changed and no pre-deploy backup recorded" >&2
+      exit 7
+    fi
+    docker stop "$CONTAINER" >/dev/null 2>&1 || true
+    if ! restore_db "$backup_name"; then
+      echo "rollback failed: could not restore the database" >&2
+      exit 7
+    fi
+  fi
+
+  docker tag clasa1:previous "$PROD_TAG"
+  if ! compose_up; then
+    log_line rollback "$prev" "-" failed "fallback: not refreshed"
+    exit 7
+  fi
+  if ! wait_healthy; then
+    log_line rollback "$prev" "-" failed "fallback: not refreshed"
+    exit 7
+  fi
+  write_state current_sha "$prev"
+  write_state previous_sha ""
+  log_line rollback "$prev" "-" ok "fallback: not refreshed"
+  exit 0
+}
+
+status() {
+  local cur prev health
+  cur="$(read_state current_sha)"
+  : "${cur:--}"
+  prev="$(read_state previous_sha)"
+  : "${prev:--}"
+  health="$(docker inspect -f '{{.State.Health.Status}}' "$CONTAINER" 2>/dev/null || echo unknown)"
+  printf 'current: %s\nprevious: %s\nhealth: %s\nsecrets source: %s\n' "$cur" "$prev" "$health" "$SECRETS_SOURCE"
+}
+
+case "${1:-}" in
+  deploy)
+    if [ "$#" -ne 2 ] || [[ ! "${2:-}" =~ ^[0-9a-f]{40}$ ]]; then
+      usage
+    fi
+    deploy "$2"
+    ;;
+  rollback | status)
+    [ "$#" -eq 1 ] || usage
+    "$1"
+    ;;
+  *)
+    usage
+    ;;
+esac
