@@ -11,7 +11,12 @@ if [ "${FAKE_CURL_BAO_FAIL:-0}" = 1 ]; then
 fi
 case "$url" in
   *compare*) printf '%s' "${FAKE_CURL_COMPARE:-}" ;;
-  *healthz*) printf '%s' "${FAKE_CURL_HEALTH:-}" ;;
+  *healthz*)
+    if [ -f "${FAKE_LOG:-/nonexistent}.rolledback" ] && [ "${FAKE_ROLLBACK_HEALTH:-healthy}" != unhealthy ]; then
+      printf '%s' '{"ok":true}'
+    else
+      printf '%s' "${FAKE_CURL_HEALTH:-}"
+    fi ;;
   *auth/approle/login*) printf '%s' "${FAKE_CURL_BAO_LOGIN:-}" ;;
   *kv/data*) printf '%s' "${FAKE_CURL_BAO_KV:-}" ;;
   *) exit 22 ;;

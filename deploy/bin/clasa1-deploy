@@ -36,6 +36,7 @@ fi
 : "${HEALTH_TIMEOUT:=120}"
 : "${HEALTH_INTERVAL:=3}"
 : "${BACKUP_KEEP:=10}"
+: "${ROLLBACK_DB_MAX_AGE:=60}"
 : "${SECRETS_SOURCE:=file}"
 
 usage() {
@@ -78,10 +79,6 @@ image_label() { # image
   docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$1" 2>/dev/null || true
 }
 
-container_image_id() {
-  docker inspect -f '{{.Image}}' "$PROD_TAG" 2>/dev/null || true
-}
-
 db_user_version() {
   docker exec "$CONTAINER" node -e "
 const D = require('better-sqlite3');
@@ -97,7 +94,7 @@ const fs = require('fs');
 const D = require('better-sqlite3');
 const dir = '$DB_DIR/backups';
 fs.mkdirSync(dir, { recursive: true });
-const db = new D('$DB_FILE');
+const db = new D('$DB_FILE', { readonly: true });
 db.backup(dir + '/$name').then(() => {
   db.close();
   const keep = $BACKUP_KEEP;
@@ -152,6 +149,15 @@ wait_healthy() {
   done
 }
 
+backup_is_recent() { # backup file name
+  local name="$1" stamp epoch age
+  stamp="${name##*-}"
+  stamp="${stamp%.db}"
+  epoch="$(date -d "${stamp:0:8} ${stamp:9:2}:${stamp:11:2}:${stamp:13:2}" +%s 2>/dev/null)" || return 1
+  age=$(($(date +%s) - epoch))
+  [ "$age" -le $((ROLLBACK_DB_MAX_AGE * 60)) ]
+}
+
 tag_current() { # old sha
   local old_sha="$1"
   if docker image inspect "$PROD_TAG" >/dev/null 2>&1; then
@@ -182,8 +188,14 @@ rollback_after_failure() { # old new before_ver backup_name secrets
     fi
   fi
   docker tag clasa1:previous "$PROD_TAG"
-  compose_up || true
-  wait_healthy || true
+  if ! compose_up; then
+    log_line deploy "$old_sha" "$new_sha" failed "$secrets"
+    exit 7
+  fi
+  if ! wait_healthy; then
+    log_line deploy "$old_sha" "$new_sha" failed "$secrets"
+    exit 7
+  fi
   write_state current_sha "$old_sha"
   write_state previous_sha ""
   log_line deploy "$old_sha" "$new_sha" rolled-back "$secrets"
@@ -191,7 +203,7 @@ rollback_after_failure() { # old new before_ver backup_name secrets
 }
 
 deploy() {
-  local new_sha="$1" old_sha old_image before_ver after_ver backup_name secrets_summary
+  local new_sha="$1" old_sha before_ver after_ver backup_name secrets_summary
 
   lock_or_busy
 
@@ -206,6 +218,7 @@ deploy() {
 
   if ! docker pull "$IMAGE_REPO:$new_sha" >/dev/null; then
     echo "pull failed: $IMAGE_REPO:$new_sha" >&2
+    log_line deploy "$old_sha" "$new_sha" failed "fallback: not refreshed"
     exit 4
   fi
 
@@ -220,14 +233,13 @@ deploy() {
     exit 0
   fi
 
-  old_image="$(container_image_id)"
-  write_state image_id "$old_image"
   before_ver="$(db_user_version)"
   : "${before_ver:=0}"
 
   backup_name="${BACKUP_PREFIX}-${new_sha:0:12}-$(date +%Y%m%dT%H%M%S).db"
   if ! backup_db "$backup_name"; then
     echo "backup failed" >&2
+    log_line deploy "$old_sha" "$new_sha" failed "fallback: not refreshed"
     exit 5
   fi
 
@@ -257,13 +269,16 @@ rollback() {
   local prev before_ver now_ver backup_name
   lock_or_busy
 
+  prev="$(read_state previous_sha)"
+  if [ -z "$prev" ] || [ "$prev" = "-" ]; then
+    echo "nothing to roll back: no previous SHA recorded" >&2
+    exit 7
+  fi
+
   if ! docker image inspect clasa1:previous >/dev/null 2>&1; then
     echo "nothing to roll back: no clasa1:previous image" >&2
     exit 7
   fi
-
-  prev="$(read_state previous_sha)"
-  : "${prev:--}"
   before_ver="$(read_state user_version)"
   : "${before_ver:=0}"
   backup_name="$(read_state last_backup)"
@@ -274,6 +289,10 @@ rollback() {
     echo "rollback: schema changed ($before_ver -> $now_ver); restoring the pre-deploy backup" >&2
     if [ -z "$backup_name" ]; then
       echo "nothing to roll back: schema changed and no pre-deploy backup recorded" >&2
+      exit 7
+    fi
+    if ! backup_is_recent "$backup_name"; then
+      echo "manual DB restore needed: $backup_name is older than ${ROLLBACK_DB_MAX_AGE} minutes" >&2
       exit 7
     fi
     docker stop "$CONTAINER" >/dev/null 2>&1 || true
