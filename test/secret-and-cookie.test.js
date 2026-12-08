@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const request = require('supertest');
-const { createApp, seedTeacher, parseCookies } = require('../src/app');
+const { createApp, parseCookies } = require('../src/app');
 const { openDb } = require('../src/db');
 const { loadConfig } = require('../src/config');
 

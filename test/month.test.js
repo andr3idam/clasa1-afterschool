@@ -34,7 +34,7 @@ test('remainingDays: the school days after today, without weekends and holidays'
   const r = d.remainingDays(db, '2026-12', CLOCK());
   // 4–22 Dec: working days until the winter holiday (Cluj calendar 2026-2027)
   assert.ok(r.length > 0);
-  assert.ok(!r.includes('2026-12-03'), 'today is not „remaining\"');
+  assert.ok(!r.includes('2026-12-03'), 'today is not „remaining"');
   assert.ok(!r.includes('2026-12-05'), 'Saturday is not a school day');
   assert.ok(r.every((z) => d.defaultSchoolFor(db, z) === 1));
   assert.deepStrictEqual(d.remainingDays(db, '2026-11', CLOCK()), [], 'last month has no remaining days');
@@ -56,7 +56,7 @@ test('closing the current month with confirmation: it closes', async () => {
   assert.strictEqual(db.prepare("SELECT closed FROM months WHERE month = '2026-12'").get().closed, 1);
 });
 
-test('confirmation also comes from the form („1\" text)', async () => {
+test('confirmation also comes from the form („1" text)', async () => {
   const { db, a, csrf } = await build();
   const r = await a.post('/api/inchide-luna').set('x-csrf-token', csrf).type('form').send({ month: '2026-12', confirmRemainingDays: '1' });
   assert.strictEqual(r.status, 200);

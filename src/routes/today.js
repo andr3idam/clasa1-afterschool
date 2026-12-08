@@ -72,7 +72,6 @@ module.exports = function (r, ctx) {
       return { child: c, present: p.present, meal_order: p.meal_order };
     });
     const c = counter(db, date);
-    const month = date.slice(0, 7);
     const v = neighbors(date);
     res.render('azi', {
       title: 'Azi',

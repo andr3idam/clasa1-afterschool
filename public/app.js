@@ -102,7 +102,7 @@ window.c1 = (function () {
         done = true;
         try {
           dlg.close();
-        } catch (e) {
+        } catch {
           /* the dialog may already be closed */
         }
         resolve(value);
@@ -225,7 +225,7 @@ window.c1 = (function () {
       function finish(v) {
         if (done) return;
         done = true;
-        try { dlg.close(); } catch (e) { /* already closed */ }
+        try { dlg.close(); } catch { /* already closed */ }
         resolve(v);
       }
       dlg.querySelector('.dlg-da').onclick = function () {
@@ -279,7 +279,7 @@ window.c1 = (function () {
       function finish() {
         if (done) return;
         done = true;
-        try { dlg.close(); } catch (e) { /* already closed */ }
+        try { dlg.close(); } catch { /* already closed */ }
         resolve(true);
       }
       dlg.querySelector('.dlg-ok').onclick = finish;
@@ -307,11 +307,11 @@ window.c1 = (function () {
     document.querySelectorAll('.plata[data-de-incasat]').forEach(function (el) {
       el.classList.toggle('ascunsa', f === 'rest' && el.dataset.deIncasat !== '1');
     });
-    try { sessionStorage.setItem(key, f); } catch (e) { /* private mode */ }
+    try { sessionStorage.setItem(key, f); } catch { /* private mode */ }
   }
   buttons.forEach(function (b) { b.addEventListener('click', function () { apply(b.dataset.filtru); }); });
   let initial = 'rest';
-  try { initial = sessionStorage.getItem(key) || 'rest'; } catch (e) { /* private mode */ }
+  try { initial = sessionStorage.getItem(key) || 'rest'; } catch { /* private mode */ }
   if (!document.querySelector('.plata[data-de-incasat="1"]')) initial = 'toti';
   apply(initial);
 })();
@@ -330,7 +330,7 @@ window.c1 = (function () {
   async function copy(text) {
     try {
       await navigator.clipboard.writeText(text);
-    } catch (e) {
+    } catch {
       // the clipboard needs HTTPS + permission; old fallback, but it works on http too
       const textarea = document.createElement('textarea');
       textarea.value = text;
@@ -339,7 +339,7 @@ window.c1 = (function () {
       textarea.style.top = '-1000px';
       document.body.appendChild(textarea);
       textarea.select();
-      try { document.execCommand('copy'); } catch (e2) { /* nothing */ }
+      try { document.execCommand('copy'); } catch { /* nothing */ }
       textarea.remove();
     }
     say('Rezumatul e copiat — lipește-l în WhatsApp.', 'verde');

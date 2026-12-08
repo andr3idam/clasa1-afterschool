@@ -4,7 +4,7 @@ const d = require('../data');
 const { isMonthClosed } = require('./today');
 
 module.exports = function (r, ctx) {
-  const { db, config, bp, h } = ctx;
+  const { db, config, h } = ctx;
 
   r.get('/facturi', ctx.requireTeacher, (req, res) => {
     const month = h.isMonth(req.query.luna) ? req.query.luna : h.currentMonth(ctx.clock());

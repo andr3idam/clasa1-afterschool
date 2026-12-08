@@ -17,7 +17,7 @@
 
     function read() {
       let o = {};
-      try { o = JSON.parse(storage.getItem(KEY) || '{}') || {}; } catch (e) { o = {}; }
+      try { o = JSON.parse(storage.getItem(KEY) || '{}') || {}; } catch { o = {}; }
       const limit = now() - MAX_AGE;
       for (const k of Object.keys(o)) if (!o[k] || o[k].at < limit) delete o[k];
       return o;
@@ -26,14 +26,14 @@
       try {
         if (Object.keys(o).length) storage.setItem(KEY, JSON.stringify(o));
         else storage.removeItem(KEY);
-      } catch (e) { /* storage full / private mode: stays in memory only */ }
+      } catch { /* storage full / private mode: stays in memory only */ }
     }
     const key = (m) => m.date + '|' + m.childId + '|' + m.field;
     const unsaved = () => Object.keys(read()).length;
 
     function announce(state) {
       const s = { state, unsaved: unsaved() };
-      for (const f of listeners) { try { f(s); } catch (e) { /* ignore */ } }
+      for (const f of listeners) { try { f(s); } catch { /* ignore */ } }
     }
 
     async function sendOne(m) {

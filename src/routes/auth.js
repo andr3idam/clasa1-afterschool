@@ -4,7 +4,7 @@ const d = require('../data');
 const { limiter } = require('../auth');
 
 module.exports = function (r, ctx) {
-  const { db, config, bp, h, auth } = ctx;
+  const { db, config, bp, auth } = ctx;
   const rateLimiter = limiter({ max: 10, windowMs: 15 * 60 * 1000 });
 
   r.get('/', (req, res) => {

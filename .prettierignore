@@ -1,0 +1,8 @@
+*.md
+views/
+public/*.css
+data/
+package-lock.json
+docs/
+*.yaml
+*.yml

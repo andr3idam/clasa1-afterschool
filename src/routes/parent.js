@@ -38,7 +38,7 @@ function dayDetails(db, config, childId, month, now = new Date()) {
 }
 
 module.exports = function (r, ctx) {
-  const { db, config, bp, h } = ctx;
+  const { db, config, h } = ctx;
 
   r.get('/parinte', ctx.requireParent, (req, res) => {
     const month = h.isMonth(req.query.luna) ? req.query.luna : h.currentMonth(ctx.clock());

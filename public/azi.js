@@ -13,7 +13,7 @@
         headers: { 'content-type': 'application/json', 'x-csrf-token': csrf },
         body: JSON.stringify({ date: m.date, childId: m.childId, field: m.field, value: m.value }),
       });
-    } catch (e) {
+    } catch {
       throw Object.assign(new Error('fără conexiune'), { network: true });
     }
     const j = await r.json().catch(() => ({ ok: false, error: 'răspuns invalid' }));

@@ -4,7 +4,7 @@ const auth = require('../auth');
 const d = require('../data');
 
 module.exports = function (r, ctx) {
-  const { db, bp, h, config } = ctx;
+  const { db, h, config } = ctx;
 
   r.get('/copii', ctx.requireTeacher, (req, res) => {
     const children = db
