@@ -1,4 +1,4 @@
-# Temporary diagnostic: show which GHCR scopes the job's GITHUB_TOKEN is granted.
+# Temporary diagnostic: compare a push to a brand-new package with a push to clasa1.
 name: ghcr-token-probe
 on:
   pull_request:
@@ -12,18 +12,25 @@ jobs:
       contents: read
       packages: write
     steps:
-      - name: Probe token scopes
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ACTOR: ${{ github.actor }}
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Probe pushes
         run: |
           set -uo pipefail
-          for pkg in clasa1 clasa1-diag-probe; do
-            echo "pkg=$pkg"
-            resp="$(curl -sS -u "$ACTOR:$GH_TOKEN" "https://ghcr.io/token?service=ghcr.io&scope=repository:andr3idam/$pkg:push,pull")"
-            echo "$resp" | jq -c '{keys: keys, token_type: (.token | type)}' 2>/dev/null || echo 'not json'
-            tok="$(echo "$resp" | jq -r '.token // empty' 2>/dev/null)"
-            if [ -z "$tok" ]; then echo 'no token'; continue; fi
-            echo "segments=$(awk -F. '{print NF}' <<<"$tok")"
-            node -e 'const t=process.argv[1].split(".")[1]; if(!t){console.log("not a jwt"); process.exit(0)}; const pad=t.padEnd(Math.ceil(t.length/4)*4,"="); console.log(JSON.stringify(JSON.parse(Buffer.from(pad,"base64").toString("utf8")).access ?? null))' "$tok"
-          done
+          printf 'FROM scratch\nLABEL org.opencontainers.image.source=https://github.com/andr3idam/clasa1-afterschool\n' > /tmp/Dockerfile.probe
+          docker build -f /tmp/Dockerfile.probe -t "ghcr.io/andr3idam/clasa1-diag-probe:probe-$GITHUB_RUN_ID" /tmp
+          if docker push "ghcr.io/andr3idam/clasa1-diag-probe:probe-$GITHUB_RUN_ID"; then
+            echo 'NEW_PACKAGE_PUSH=ok'
+          else
+            echo 'NEW_PACKAGE_PUSH=denied'
+          fi
+          docker tag "ghcr.io/andr3idam/clasa1-diag-probe:probe-$GITHUB_RUN_ID" "ghcr.io/andr3idam/clasa1:diag-$GITHUB_RUN_ID"
+          if docker push "ghcr.io/andr3idam/clasa1:diag-$GITHUB_RUN_ID"; then
+            echo 'CLASA1_PUSH=ok'
+          else
+            echo 'CLASA1_PUSH=denied'
+          fi
