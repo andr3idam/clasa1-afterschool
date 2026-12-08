@@ -126,7 +126,12 @@ test('bao unreachable -> fallback and files untouched', { skip }, () => {
 });
 
 test('invalid secret data -> fallback', { skip }, () => {
-  const cases = [kvBody({ session: 'x'.repeat(31) }), kvBody({ config: '{nope' }), kvBody({ omitSession: true })];
+  const cases = [
+    kvBody({ session: 'x'.repeat(31) }),
+    kvBody({ session: 'a'.repeat(32) + '\n' }),
+    kvBody({ config: '{nope' }),
+    kvBody({ omitSession: true }),
+  ];
   for (const body of cases) {
     const ctx = setup();
     const before = fs.readFileSync(ctx.configFile);

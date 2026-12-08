@@ -15,12 +15,22 @@ case "$cmd" in
     # docker image inspect <ref>
     if [ "${3:-}" = "clasa1:previous" ] && [ "${FAKE_HAS_PREVIOUS:-1}" != 1 ]; then exit 1; fi
     exit 0 ;;
-  tag|stop|rm) exit 0 ;;
+  tag)
+    # A rollback retag marks the moment the old image is restored; health can then recover
+    # unless the test asks for a failing rollback too (FAKE_ROLLBACK_HEALTH=unhealthy).
+    if [ "${2:-}" = "clasa1:previous" ]; then : > "${FAKE_LOG}.rolledback"; fi
+    exit 0 ;;
+  stop|rm) exit 0 ;;
   inspect)
     # docker inspect -f <format> <target>
     case "${3:-}" in
       *revision*) printf '%s\n' "${FAKE_LABEL_SHA:-}" ;;
-      *Health*) printf '%s\n' "${FAKE_HEALTH:-healthy}" ;;
+      *Health*)
+        result="${FAKE_HEALTH:-healthy}"
+        if [ "$result" = unhealthy ] && [ -f "${FAKE_LOG}.rolledback" ] && [ "${FAKE_ROLLBACK_HEALTH:-healthy}" != unhealthy ]; then
+          result=healthy
+        fi
+        printf '%s\n' "$result" ;;
       *Image*) printf '%s\n' "${FAKE_IMAGE_ID:-sha256:old}" ;;
       *) printf '\n' ;;
     esac
