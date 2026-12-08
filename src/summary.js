@@ -14,7 +14,11 @@
 const THRESHOLD = 0.005;
 
 function lei(n) {
-  return Number(n || 0).toFixed(2).replace('.', ',') + ' lei';
+  return (
+    Number(n || 0)
+      .toFixed(2)
+      .replace('.', ',') + ' lei'
+  );
 }
 
 function plural(n, one, many) {
@@ -23,7 +27,9 @@ function plural(n, one, many) {
 
 /** Names go into the text with `*`/`_`: we strip them so they do not break the WhatsApp formatting. */
 function cleanName(name) {
-  return String(name || '').replace(/[*_~`]/g, '').trim();
+  return String(name || '')
+    .replace(/[*_~`]/g, '')
+    .trim();
 }
 
 function teacherRow(r) {

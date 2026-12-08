@@ -58,7 +58,12 @@ test('resetting the month deletes payments, invoices, closing, attendance and da
   const r = await ctx.a.post('/api/reseteaza-luna').set('x-csrf-token', ctx.csrf).send({ month: '2026-11', confirmation: '2026-11' });
   assert.strictEqual(r.status, 200);
   assert.deepStrictEqual(
-    { payments: r.body.deleted.payments, invoices: r.body.deleted.invoices, attendance: r.body.deleted.attendance, months: r.body.deleted.months },
+    {
+      payments: r.body.deleted.payments,
+      invoices: r.body.deleted.invoices,
+      attendance: r.body.deleted.attendance,
+      months: r.body.deleted.months,
+    },
     { payments: 1, invoices: 1, attendance: 1, months: 1 }
   );
   const { db } = ctx;
@@ -89,7 +94,10 @@ test('after reset the month can be worked on again (it is open again, everyone p
   const state = d.monthState(ctx.db, CONFIG, '2026-11', CLOCK());
   assert.strictEqual(state.closed, false);
   assert.strictEqual(state.rows[0].paid, 0);
-  const ok = await ctx.a.post('/api/azi').set('x-csrf-token', ctx.csrf).send({ date: '2026-11-05', childId: 1, field: 'present', value: 0 });
+  const ok = await ctx.a
+    .post('/api/azi')
+    .set('x-csrf-token', ctx.csrf)
+    .send({ date: '2026-11-05', childId: 1, field: 'present', value: 0 });
   assert.strictEqual(ok.status, 200);
 });
 
@@ -114,10 +122,12 @@ test('reset writes a JSON copy of everything it deleted, next to the database', 
 test('a parent cannot reset a month', async () => {
   const ctx = await build();
   const auth = require('../src/auth');
-  ctx.db.prepare(
-    `INSERT INTO users(username, password_hash, name, role, child_id, collector, state, created_at)
+  ctx.db
+    .prepare(
+      `INSERT INTO users(username, password_hash, name, role, child_id, collector, state, created_at)
      VALUES('popescu', ?, 'P', 'parent', 1, 1, 'active', 'x')`
-  ).run(await auth.hashPassword('parola12345'));
+    )
+    .run(await auth.hashPassword('parola12345'));
   const p = request.agent(ctx.a.app);
   await p.post('/login').type('form').send({ username: 'popescu', password: 'parola12345' });
   const csrf = (await p.get('/parinte')).text.match(/data-csrf="([^"]+)"/)[1];

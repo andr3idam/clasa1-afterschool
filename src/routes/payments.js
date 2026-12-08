@@ -11,9 +11,7 @@ module.exports = function (r, ctx) {
     const month = h.isMonth(req.query.luna) ? req.query.luna : h.currentMonth(ctx.clock());
     if (ctx.billableMonth(month)) d.ensureProvisionalInvoices(db, config, month, ctx.clock());
     const state = d.monthState(db, config, month, ctx.clock());
-    const collectors = db
-      .prepare("SELECT id, name FROM users WHERE collector = 1 AND state = 'active'")
-      .all();
+    const collectors = db.prepare("SELECT id, name FROM users WHERE collector = 1 AND state = 'active'").all();
     res.render('plati', {
       title: 'Plăți',
       state,
@@ -39,9 +37,7 @@ module.exports = function (r, ctx) {
     const state = d.monthState(db, config, month, ctx.clock());
     const text = summaryText({
       rows: state.rows,
-      title: [ctx.brand && ctx.brand.title, ctx.brand && ctx.brand.classroom, ctx.brand && ctx.brand.name]
-        .filter(Boolean)
-        .join(' '),
+      title: [ctx.brand && ctx.brand.title, ctx.brand && ctx.brand.classroom, ctx.brand && ctx.brand.name].filter(Boolean).join(' '),
       monthName: h.monthName(month),
       closed: state.closed,
     });

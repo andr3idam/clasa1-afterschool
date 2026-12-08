@@ -24,7 +24,7 @@ function makeWorld() {
 }
 
 test('days without any attendance stay flagged', () => {
-  const { db, config } = makeWorld();
+  const { db } = makeWorld();
   db.prepare("INSERT INTO children(name, active, created_at) VALUES('Popescu Ana', 1, 'x')").run();
   d.applyCalendar(db, CLOCK());
   const { unrecorded, included } = d.daysForCalculation(db, '2026-12', CLOCK());

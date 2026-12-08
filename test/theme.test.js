@@ -33,7 +33,9 @@ test('/tema/clasic sets the cookie and returns to the page it came from', async 
 });
 
 test('an unknown theme is ignored', async () => {
-  const r = await request(await app()).get('/clasa1/login').set('Cookie', 'c1tema=<script>');
+  const r = await request(await app())
+    .get('/clasa1/login')
+    .set('Cookie', 'c1tema=<script>');
   assert.match(r.text, /data-tema="albinute"/);
   const t = await request(await app()).get('/clasa1/tema/hacker');
   assert.strictEqual(t.status, 404);

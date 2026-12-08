@@ -14,7 +14,7 @@ function listChildren(db, { onlyActive = true } = {}) {
 /** The day: school (is there a program?) + menu + the calendar description, if any. */
 function dayInfo(db, date) {
   const z = db.prepare('SELECT * FROM days WHERE date = ?').get(date);
-  const fromCalendar = cal.nonworkingDays(cal.schoolYearFor(date) || '') ;
+  const fromCalendar = cal.nonworkingDays(cal.schoolYearFor(date) || '');
   const c = fromCalendar.get(date) || null;
   return {
     date,
@@ -83,15 +83,7 @@ function setMenu(db, date, menu, userId) {
   db.prepare(
     `INSERT INTO days(date, school, menu, description, source, recorded_by, recorded_at) VALUES(?,?,?,?,?,?,?)
      ON CONFLICT(date) DO UPDATE SET menu = excluded.menu, recorded_by = excluded.recorded_by, recorded_at = excluded.recorded_at`
-  ).run(
-    date,
-    info.school ? 1 : 0,
-    menu || null,
-    info.description || null,
-    info.source || null,
-    userId || null,
-    new Date().toISOString()
-  );
+  ).run(date, info.school ? 1 : 0, menu || null, info.description || null, info.source || null, userId || null, new Date().toISOString());
 }
 
 /**
@@ -148,11 +140,21 @@ function calendarWithState(db, schoolYear) {
 function daysForCalculation(db, month, now = new Date()) {
   const today = h.todayISO(now);
   const isCurrent = month === today.slice(0, 7);
-  const recorded = new Map(db.prepare('SELECT * FROM days').all().map((z) => [z.date, z]));
+  const recorded = new Map(
+    db
+      .prepare('SELECT * FROM days')
+      .all()
+      .map((z) => [z.date, z])
+  );
   // A day is "recorded" if something was written about the day (school/menu, a row in `days`) OR if at
   // least one child was marked in it (`attendance`). Otherwise the warning before closing lies:
   // the teacher marks attendance from Today/People without ever touching the `days` row.
-  const withAttendance = new Set(db.prepare('SELECT DISTINCT date FROM attendance').all().map((r) => r.date));
+  const withAttendance = new Set(
+    db
+      .prepare('SELECT DISTINCT date FROM attendance')
+      .all()
+      .map((r) => r.date)
+  );
   const included = [];
   const unrecorded = [];
   const free = [];
@@ -343,8 +345,18 @@ function ensureProvisionalInvoices(db, cfg, month, now = new Date()) {
   );
   const tx = db.transaction(() => {
     for (const r of rows) {
-      write.run(month, r.child_id, r.daysPresent, r.portions, r.totalAfterschool, r.totalFood, r.total, new Date().toISOString(),
-        r.englishLessons || 0, r.totalEnglish || 0);
+      write.run(
+        month,
+        r.child_id,
+        r.daysPresent,
+        r.portions,
+        r.totalAfterschool,
+        r.totalFood,
+        r.total,
+        new Date().toISOString(),
+        r.englishLessons || 0,
+        r.totalEnglish || 0
+      );
     }
   });
   tx();
@@ -353,11 +365,20 @@ function ensureProvisionalInvoices(db, cfg, month, now = new Date()) {
 
 function totals(rows) {
   const t = {
-    total: 0, paid: 0, balance: 0, daysPresent: 0, portions: 0, children: rows.length,
-    englishLessons: 0, totalEnglish: 0,
-    teacherTotal: 0, mealTotal: 0,
-    teacherPaid: 0, mealPaid: 0,
-    teacherBalance: 0, mealBalance: 0,
+    total: 0,
+    paid: 0,
+    balance: 0,
+    daysPresent: 0,
+    portions: 0,
+    children: rows.length,
+    englishLessons: 0,
+    totalEnglish: 0,
+    teacherTotal: 0,
+    mealTotal: 0,
+    teacherPaid: 0,
+    mealPaid: 0,
+    teacherBalance: 0,
+    mealBalance: 0,
   };
   for (const r of rows) {
     t.total = round2(t.total + r.total);
@@ -422,11 +443,7 @@ function closeMonth(db, cfg, month, userId, now = new Date()) {
 function reopenMonth(db, month) {
   const l = db.prepare('SELECT closed FROM months WHERE month = ?').get(month);
   if (!l || !l.closed) return { ok: false, reason: 'luna nu e închisă' };
-  const payments = db
-    .prepare(
-      `SELECT COUNT(*) AS n FROM payments p JOIN invoices f ON f.id = p.invoice_id WHERE f.month = ?`
-    )
-    .get(month).n;
+  const payments = db.prepare(`SELECT COUNT(*) AS n FROM payments p JOIN invoices f ON f.id = p.invoice_id WHERE f.month = ?`).get(month).n;
   const tx = db.transaction(() => {
     db.prepare('UPDATE invoices SET provisional = 1 WHERE month = ?').run(month);
     db.prepare('UPDATE months SET closed = 0, closed_at = NULL, closed_by = NULL WHERE month = ?').run(month);
@@ -443,9 +460,7 @@ function reopenMonth(db, month) {
 function resetMonth(db, month, userId) {
   const pattern = month + '-%';
   const monthData = {
-    payments: db
-      .prepare('SELECT p.* FROM payments p JOIN invoices f ON f.id = p.invoice_id WHERE f.month = ?')
-      .all(month),
+    payments: db.prepare('SELECT p.* FROM payments p JOIN invoices f ON f.id = p.invoice_id WHERE f.month = ?').all(month),
     invoices: db.prepare('SELECT * FROM invoices WHERE month = ?').all(month),
     months: db.prepare('SELECT * FROM months WHERE month = ?').all(month),
     attendance: db.prepare('SELECT * FROM attendance WHERE date LIKE ?').all(pattern),
@@ -482,8 +497,23 @@ function resetMonth(db, month, userId) {
 
 module.exports = {
   resetMonth,
-  listChildren, dayInfo, defaultSchoolFor, attendanceMap, readDay, writeDay, setDay, setMenu,
-  applyCalendar, calendarWithState,
-  daysForCalculation, monthState, openMonthRows, ensureProvisionalInvoices,
-  closeMonth, reopenMonth, invoicePayments, totals, remainingDays,
+  listChildren,
+  dayInfo,
+  defaultSchoolFor,
+  attendanceMap,
+  readDay,
+  writeDay,
+  setDay,
+  setMenu,
+  applyCalendar,
+  calendarWithState,
+  daysForCalculation,
+  monthState,
+  openMonthRows,
+  ensureProvisionalInvoices,
+  closeMonth,
+  reopenMonth,
+  invoicePayments,
+  totals,
+  remainingDays,
 };

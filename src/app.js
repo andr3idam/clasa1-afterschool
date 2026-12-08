@@ -28,15 +28,7 @@ async function seedTeacher(db, config) {
   db.prepare(
     `INSERT INTO users(username, password_hash, name, role, state, temporary_password, created_at)
      VALUES(?,?,?,?,?,?,?)`
-  ).run(
-    config.teacher.username,
-    hash,
-    'Învățătoarea',
-    'teacher',
-    'active',
-    1,
-    new Date().toISOString()
-  );
+  ).run(config.teacher.username, hash, 'Învățătoarea', 'teacher', 'active', 1, new Date().toISOString());
   return true;
 }
 
@@ -52,7 +44,11 @@ function staticVersion({ fresh = false } = {}) {
   const pub = path.join(__dirname, '..', 'public');
   const hash = crypto.createHash('sha256');
   for (const f of ['app.css', 'app.js', 'azi.js', 'coada.js']) {
-    try { hash.update(fs.readFileSync(path.join(pub, f))); } catch { /* missing */ }
+    try {
+      hash.update(fs.readFileSync(path.join(pub, f)));
+    } catch {
+      /* missing */
+    }
   }
   _version = hash.digest('hex').slice(0, 10);
   return _version;
@@ -192,7 +188,9 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
       .send(
         '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
           '<title>Pagina e veche</title><p style="font:18px sans-serif;padding:16px">Pagina a stat deschisă prea mult ' +
-          'și acțiunea nu s-a salvat. <a href="' + bp + '/">Reîncarcă</a> și încearcă din nou.</p>'
+          'și acțiunea nu s-a salvat. <a href="' +
+          bp +
+          '/">Reîncarcă</a> și încearcă din nou.</p>'
       );
   });
 

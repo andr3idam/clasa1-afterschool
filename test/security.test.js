@@ -30,7 +30,17 @@ async function build({ temporary = false, parents = [] } = {}) {
     db.prepare(
       `INSERT INTO users(username, password_hash, name, role, child_id, collector, state, temporary_password, created_at)
        VALUES(?,?,?,?,?,?,?,?,?)`
-    ).run(p.username, await auth.hashPassword(p.password), p.username, 'parent', 1, p.collector ? 1 : 0, 'active', p.temporary ? 1 : 0, 'x');
+    ).run(
+      p.username,
+      await auth.hashPassword(p.password),
+      p.username,
+      'parent',
+      1,
+      p.collector ? 1 : 0,
+      'active',
+      p.temporary ? 1 : 0,
+      'x'
+    );
   }
   const app = createApp({ db, config: CONFIG, basePath: '', sessionSecret: 'test-secret', clock: CLOCK });
   return { db, app };
@@ -227,7 +237,10 @@ test('form with an old csrf, valid session: HTML page with a link back', async (
   const { app } = await build();
   const a = request.agent(app);
   await enterAs(a);
-  const r = await a.post('/azi/toggle').type('form').send({ _csrf: 'vechi', date: '2026-12-02', childId: '1', field: 'present', value: '0' });
+  const r = await a
+    .post('/azi/toggle')
+    .type('form')
+    .send({ _csrf: 'vechi', date: '2026-12-02', childId: '1', field: 'present', value: '0' });
   assert.strictEqual(r.status, 403);
   assert.match(r.headers['content-type'], /text\/html/);
   assert.ok(/Reîncarcă/.test(r.text));

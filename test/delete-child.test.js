@@ -47,7 +47,10 @@ async function csrf(agent) {
 
 test('a child without payments is deleted along with attendance and accounts', async () => {
   const { db, prof } = await makeWorld();
-  const r = await prof.post('/api/copil/sterge').set('x-csrf-token', await csrf(prof)).send({ id: 1 });
+  const r = await prof
+    .post('/api/copil/sterge')
+    .set('x-csrf-token', await csrf(prof))
+    .send({ id: 1 });
   assert.strictEqual(r.status, 200, JSON.stringify(r.body));
   assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM children WHERE id = 1').get().c, 0);
   assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM attendance WHERE child_id = 1').get().c, 0);
@@ -60,9 +63,14 @@ test('with payments in the history, deletion without the typed name is refused (
   const { db, prof, config } = await makeWorld();
   d.ensureProvisionalInvoices(db, config, '2026-12', CLOCK());
   const f = db.prepare('SELECT * FROM invoices WHERE child_id = 1').get();
-  db.prepare("INSERT INTO payments(invoice_id, amount, method, category, marked_by, marked_by_name, marked_at) VALUES(?,30,'cash','teacher',1,'Învățătoare','2026-12-03')").run(f.id);
+  db.prepare(
+    "INSERT INTO payments(invoice_id, amount, method, category, marked_by, marked_by_name, marked_at) VALUES(?,30,'cash','teacher',1,'Învățătoare','2026-12-03')"
+  ).run(f.id);
 
-  const r = await prof.post('/api/copil/sterge').set('x-csrf-token', await csrf(prof)).send({ id: 1 });
+  const r = await prof
+    .post('/api/copil/sterge')
+    .set('x-csrf-token', await csrf(prof))
+    .send({ id: 1 });
   assert.strictEqual(r.status, 400);
   assert.match(r.body.error, /are o plată/);
   assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM children WHERE id = 1').get().c, 1, 'stays untouched');
@@ -78,8 +86,9 @@ test('with the name typed correctly, the child disappears together with invoices
   const { db, prof, config } = await makeWorld();
   d.ensureProvisionalInvoices(db, config, '2026-12', CLOCK());
   const invoices = db.prepare('SELECT * FROM invoices').all();
-  db.prepare("INSERT INTO payments(invoice_id, amount, method, category, marked_by, marked_by_name, marked_at) VALUES(?,30,'cash','teacher',1,'Învățătoare','2026-12-03')")
-    .run(invoices.find((f) => f.child_id === 1).id);
+  db.prepare(
+    "INSERT INTO payments(invoice_id, amount, method, category, marked_by, marked_by_name, marked_at) VALUES(?,30,'cash','teacher',1,'Învățătoare','2026-12-03')"
+  ).run(invoices.find((f) => f.child_id === 1).id);
 
   const r = await prof
     .post('/api/copil/sterge')
@@ -89,21 +98,27 @@ test('with the name typed correctly, the child disappears together with invoices
   assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM children WHERE id = 1').get().c, 0);
   assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM invoices WHERE child_id = 1').get().c, 0);
   assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM payments').get().c, 0);
-  assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM invoices').get().c, 1, 'the other child\'s invoice stays');
+  assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM invoices').get().c, 1, "the other child's invoice stays");
 });
 
 test('a parent cannot delete a child', async () => {
   const { db, app } = await makeWorld();
   const p = request.agent(app);
   await p.post('/login').type('form').send({ username: 'popescu', password: 'parola12345' });
-  const r = await p.post('/api/copil/sterge').set('x-csrf-token', await csrf(p)).send({ id: 1 });
+  const r = await p
+    .post('/api/copil/sterge')
+    .set('x-csrf-token', await csrf(p))
+    .send({ id: 1 });
   assert.strictEqual(r.status, 403);
   assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM children WHERE id = 1').get().c, 1);
 });
 
 test('nonexistent child → 404', async () => {
   const { prof } = await makeWorld();
-  const r = await prof.post('/api/copil/sterge').set('x-csrf-token', await csrf(prof)).send({ id: 999 });
+  const r = await prof
+    .post('/api/copil/sterge')
+    .set('x-csrf-token', await csrf(prof))
+    .send({ id: 999 });
   assert.strictEqual(r.status, 404);
 });
 
@@ -111,7 +126,9 @@ test('/copii shows the delete button and the number of payments', async () => {
   const { db, prof, config } = await makeWorld();
   d.ensureProvisionalInvoices(db, config, '2026-12', CLOCK());
   const f = db.prepare('SELECT * FROM invoices WHERE child_id = 1').get();
-  db.prepare("INSERT INTO payments(invoice_id, amount, method, category, marked_by, marked_by_name, marked_at) VALUES(?,30,'cash','teacher',1,'Învățătoare','2026-12-03')").run(f.id);
+  db.prepare(
+    "INSERT INTO payments(invoice_id, amount, method, category, marked_by, marked_by_name, marked_at) VALUES(?,30,'cash','teacher',1,'Învățătoare','2026-12-03')"
+  ).run(f.id);
   const r = await prof.get('/copii');
   assert.match(r.text, /data-sterge-copil="1"/);
   assert.match(r.text, /data-nume="Popescu Ana" data-plati="1" data-suma="30,00 lei"/);

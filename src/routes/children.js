@@ -4,7 +4,7 @@ const auth = require('../auth');
 const d = require('../data');
 
 module.exports = function (r, ctx) {
-  const { db, bp, h, config } = ctx;
+  const { db, h, config } = ctx;
 
   r.get('/copii', ctx.requireTeacher, (req, res) => {
     const children = db
@@ -18,9 +18,7 @@ module.exports = function (r, ctx) {
          FROM children c ORDER BY c.active DESC, c.name COLLATE NOCASE`
       )
       .all();
-    const parents = db
-      .prepare("SELECT * FROM users WHERE role = 'parent' ORDER BY state, name COLLATE NOCASE")
-      .all();
+    const parents = db.prepare("SELECT * FROM users WHERE role = 'parent' ORDER BY state, name COLLATE NOCASE").all();
     res.render('copii', {
       title: 'Copii & conturi',
       children,
@@ -90,9 +88,7 @@ module.exports = function (r, ctx) {
       db.prepare('DELETE FROM users WHERE id = ?').run(u.id);
       return res.json({ ok: true, deleted: true });
     }
-    const n = db
-      .prepare("SELECT COUNT(*) AS n FROM users WHERE child_id = ? AND state = 'active' AND id != ?")
-      .get(u.child_id, u.id).n;
+    const n = db.prepare("SELECT COUNT(*) AS n FROM users WHERE child_id = ? AND state = 'active' AND id != ?").get(u.child_id, u.id).n;
     if (n >= 2) return res.status(409).json({ ok: false, error: 'copilul are deja 2 conturi active' });
     db.prepare("UPDATE users SET state = 'active' WHERE id = ?").run(u.id);
     res.json({ ok: true, deleted: false });
@@ -104,9 +100,10 @@ module.exports = function (r, ctx) {
     if (!u) return res.status(404).json({ ok: false, error: 'cont inexistent' });
     const password = auth.temporaryPassword();
     const hash = await auth.hashPassword(password);
-    db.prepare(
-      'UPDATE users SET password_hash = ?, temporary_password = 1, session_version = session_version + 1 WHERE id = ?'
-    ).run(hash, u.id);
+    db.prepare('UPDATE users SET password_hash = ?, temporary_password = 1, session_version = session_version + 1 WHERE id = ?').run(
+      hash,
+      u.id
+    );
     res.json({ ok: true, password, username: u.username });
   });
 
@@ -123,9 +120,7 @@ module.exports = function (r, ctx) {
     if (db.prepare('SELECT id FROM users WHERE username = ?').get(username)) {
       return res.status(409).json({ ok: false, error: 'numele de utilizator e luat' });
     }
-    const n = db
-      .prepare("SELECT COUNT(*) AS n FROM users WHERE child_id = ? AND state = 'active'")
-      .get(child.id).n;
+    const n = db.prepare("SELECT COUNT(*) AS n FROM users WHERE child_id = ? AND state = 'active'").get(child.id).n;
     if (n >= 2) return res.status(409).json({ ok: false, error: 'copilul are deja 2 conturi active' });
 
     const password = auth.temporaryPassword();
@@ -153,7 +148,7 @@ module.exports = function (r, ctx) {
     if (!u) return res.status(404).json({ ok: false, error: 'cont inexistent' });
     // deactivation also kills the sessions: a later reactivation requires a fresh sign-in
     db.prepare(
-      'UPDATE users SET state = ?, session_version = session_version + (CASE WHEN ? = \'disabled\' THEN 1 ELSE 0 END) WHERE id = ?'
+      "UPDATE users SET state = ?, session_version = session_version + (CASE WHEN ? = 'disabled' THEN 1 ELSE 0 END) WHERE id = ?"
     ).run(state, state, u.id);
     res.json({ ok: true });
   });

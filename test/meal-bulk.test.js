@@ -29,20 +29,32 @@ async function build() {
   d.writeDay(db, 2, DAY, { present: 0, meal_order: 0 }); // Mihai absent
   return { db, a, csrf };
 }
-const state = (db) => [1, 2, 3].map((id) => { const z = d.readDay(db, id, DAY); return [z.present, z.meal_order]; });
+const state = (db) =>
+  [1, 2, 3].map((id) => {
+    const z = d.readDay(db, id, DAY);
+    return [z.present, z.meal_order];
+  });
 
 test('„Masă pentru toți" (form, text „1"): meal only for those present, attendance unchanged', async () => {
   const { db, a, csrf } = await build();
   const r = await a.post('/azi/bulk').type('form').send({ _csrf: csrf, date: DAY, meal_order: '1' });
   assert.strictEqual(r.status, 302);
-  assert.deepStrictEqual(state(db), [[1, 1], [0, 0], [1, 1]]);
+  assert.deepStrictEqual(state(db), [
+    [1, 1],
+    [0, 0],
+    [1, 1],
+  ]);
 });
 
 test('„Fără masă" (form, text „0" — must not be read as true): nobody has a meal anymore', async () => {
   const { db, a, csrf } = await build();
   await a.post('/azi/bulk').type('form').send({ _csrf: csrf, date: DAY, meal_order: '1' });
   await a.post('/azi/bulk').type('form').send({ _csrf: csrf, date: DAY, meal_order: '0' });
-  assert.deepStrictEqual(state(db), [[1, 0], [0, 0], [1, 0]]);
+  assert.deepStrictEqual(state(db), [
+    [1, 0],
+    [0, 0],
+    [1, 0],
+  ]);
 });
 
 test('the JSON API does the same thing and returns the counter', async () => {
@@ -56,7 +68,10 @@ test('„Toți absenți" stays as it was (does not touch the meal through the ne
   const { db, a, csrf } = await build();
   await a.post('/azi/bulk').type('form').send({ _csrf: csrf, date: DAY, meal_order: '1' });
   await a.post('/azi/bulk').type('form').send({ _csrf: csrf, date: DAY, present: '0' });
-  assert.deepStrictEqual(state(db).map((x) => x[0]), [0, 0, 0]);
+  assert.deepStrictEqual(
+    state(db).map((x) => x[0]),
+    [0, 0, 0]
+  );
 });
 
 test('day blocked by the calendar: bulk meal is refused', async () => {
@@ -69,7 +84,11 @@ test('request without present and without order: 400, nothing changed', async ()
   const { db, a, csrf } = await build();
   const r = await a.post('/azi/bulk').type('form').send({ _csrf: csrf, date: DAY });
   assert.strictEqual(r.status, 400);
-  assert.deepStrictEqual(state(db), [[1, 0], [0, 0], [1, 0]]);
+  assert.deepStrictEqual(state(db), [
+    [1, 0],
+    [0, 0],
+    [1, 0],
+  ]);
 });
 
 test('the bottom bar has the meal buttons', async () => {
