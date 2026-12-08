@@ -38,7 +38,6 @@ model, on the condition that it is **reversible**: it can be switched off or rem
 - A staging environment (DEL-1.2). One environment stays; noted as the next ladder step.
 - Kubernetes, Terraform, a new hosting place. Hosting stays on <app01> (decision in AGENTS.md).
 - Changing the app's behaviour or UI. The only code changes are formatting/lint fixes with no behaviour change.
-- Moving to `<new-public-url>` (separate, planned after mid-December).
 - The accelerator / SDLC process setup (next step).
 
 ## Anti-goals (a failure even if it "works")
@@ -50,7 +49,7 @@ model, on the condition that it is **reversible**: it can be switched off or rem
 - A deploy that can lose data with no way back — any deploy may carry a schema migration (the v9 rename may
   already be in production: <app01> has `backup-0111b17/` and `backup-261f9ec/`; P1 checks `user_version`), and
   older code cannot read a newer schema.
-- Editing the Dockhand-managed `docker-compose.yml` on <app01> (AGENTS.md pitfall 7).
+- Editing the Dockhand-managed `compose.yaml` on <app01> (AGENTS.md pitfall 7).
 - Breaking the existing manual deploy path before the new one is proven.
 
 ## Constraints
@@ -68,7 +67,7 @@ model, on the condition that it is **reversible**: it can be switched off or rem
 - Addresses (P0 report): runner CT <runner-ct> `<runner-ip>/24`, OpenBao CT <bao-ct> `<bao-ip>/24`, storage `<storage>`,
   bridge `<bridge>`, gateway `<gateway>`, template `<debian-13-template>`. The Proxmox firewall is
   disabled cluster-wide; enabling it affects every guest, so the new LXCs use their own `nftables` rules instead.
-- Health endpoint: `http://127.0.0.1:8099/clasa1/healthz` → `{"ok":true,"app":"clasa1"}`; the image already has a
+- Health endpoint: `http://127.0.0.1:8099/healthz` → `{"ok":true,"app":"clasa1"}`; the image already has a
   Docker `HEALTHCHECK`.
 - The test suite takes ~50 s (bcrypt cost 12). Node 22, `package-lock.json` committed, `npm ci` works.
 - The home network already runs Proxmox containers (e.g. CT <proxy-ct> for Caddy).
@@ -108,7 +107,7 @@ schedule ─► uptime.yml (GitHub-hosted, every 15 min) curl public /healthz, f
 - Job `check` (ubuntu-latest): checkout, setup-node 22 with npm cache, `npm ci`, `npm run lint`,
   `npm run format:check`, `npm test`.
 - Job `docker` (ubuntu-latest): build the image (no push), run it with a throwaway `SESSION_SECRET` (≥32 chars,
-  generated in the job) and a temp config copied from `config/config.example.json`, wait for `/clasa1/healthz`
+  generated in the job) and a temp config copied from `config/config.example.json`, wait for `/healthz`
   to return `ok:true`, stop it.
 - Job `image` (only on push to `main`, `needs: [check, docker]`, `permissions: packages: write`): build and push
   `ghcr.io/<owner>/clasa1:<full-sha>` and `:main`, with OCI labels (source, revision).
@@ -166,7 +165,7 @@ schedule ─► uptime.yml (GitHub-hosted, every 15 min) curl public /healthz, f
      tag the new image as `$PROD_TAG`. **The compose file is not changed** — it keeps pointing at `clasa1:2`.
   6. Recreate through the stack's compose exactly as AGENTS.md does today
      (`docker compose --env-file .env up -d --force-recreate` in `/app/data/stacks/clasa1` of `dockhand_data`).
-  7. Wait up to 120 s for the container to be `healthy` **and** `/clasa1/healthz` to return `ok:true`.
+  7. Wait up to 120 s for the container to be `healthy` **and** `/healthz` to return `ok:true`.
   8. On failure → automatic rollback (below), exit non-zero (the GitHub job goes red).
   9. Append one line to `/opt/clasa1/deploy.log` (time, old SHA, new SHA, result) and record the current and
      previous SHA in `/opt/clasa1/state/`.
@@ -241,7 +240,7 @@ last good files stay in place and the app still starts (power cut, reboot, Bao b
 ### 6. Uptime probe (`.github/workflows/uptime.yml`)
 
 - `schedule: */15 * * * *` + `workflow_dispatch`, GitHub-hosted: `curl` the public
-  `https://<public-url>/clasa1/healthz` with retries; failure → the run fails → GitHub e-mails the user.
+  `https://albinute.labflix.cfd/healthz` with retries; failure → the run fails → GitHub e-mails the user.
   Scheduled runs are best-effort (can be delayed); good enough for L1, not a pager.
 
 ### 7. Documentation

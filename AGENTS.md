@@ -164,7 +164,7 @@ code, and the teacher approves the account. The teacher can create accounts dire
 - Public URL: **`https://albinute.labflix.cfd/`** — its own hostname since 2026-12-07, `BASE_PATH=""`
   (own cookie, not shared with `myflix.go.ro`). `albinute.labflix.cfd` is a CNAME to `myflix.go.ro`, so it
   follows Digi's dynamic IP. The old path `myflix.go.ro/clasa1/*` answers **301** to the same path here.
-- Container `clasa1` on **app01 (`dam@192.168.1.12`)**, internal port `8099`.
+- Container `clasa1` on **app01 (`<admin-user>@<app01>`)**, internal port `8099`.
 - Source on the server: `/opt/clasa1/app`; config: `/opt/clasa1/config/config.json` (bind, read-only);
   data: the Docker volume `clasa1_clasa1_data` → `/app/data/clasa1.db` (+ WAL, + `data/backups/`).
 - Variables in the container: `BASE_PATH=""` (root of the hostname; `server.js` uses `??`, so an empty value
@@ -175,7 +175,7 @@ code, and the teacher approves the account. The teacher can create accounts dire
   (a stack managed with Dockhand; see the skill `dockhand-stacks` and
   `homelab-stacks/app01/stacks/clasa1/README.md`).
 - The Caddy route: a site block `albinute.labflix.cfd` → `app01:8099` (no prefix, no strip) in
-  `/root/homelab-stacks/public/caddy/Caddyfile`; the `/clasa1` handles are now only a redirect.
+  `<caddy-dir>/Caddyfile`; the `/clasa1` handles are now only a redirect.
 
 ### How to publish a change
 
@@ -183,14 +183,14 @@ code, and the teacher approves the account. The teacher can create accounts dire
 cd ~/clasa1
 npm test                                   # the whole suite, not only the new test
 H=$(git rev-parse --short HEAD)
-ssh dam@192.168.1.12 "sudo docker tag clasa1:1 clasa1:pre-$H"   # the old image, for rollback
+ssh <admin-user>@<app01> "sudo docker tag clasa1:1 clasa1:pre-$H"   # the old image, for rollback
 tar czf - src views public scripts package.json package-lock.json Dockerfile \
-  | ssh dam@192.168.1.12 'sudo tar xzf - -C /opt/clasa1/app'
-ssh dam@192.168.1.12 'sudo docker build -q -t clasa1:1 /opt/clasa1/app'
-# restart through the stack's compose (do not edit the deployment's docker-compose.yml at random)
-ssh dam@192.168.1.12 'docker run --rm -v dockhand_data:/app/data -v /var/run/docker.sock:/var/run/docker.sock \
+  | ssh <admin-user>@<app01> 'sudo tar xzf - -C /opt/clasa1/app'
+ssh <admin-user>@<app01> 'sudo docker build -q -t clasa1:1 /opt/clasa1/app'
+# restart through the stack's compose (do not edit the deployment's compose.yaml at random)
+ssh <admin-user>@<app01> 'docker run --rm -v dockhand_data:/app/data -v /var/run/docker.sock:/var/run/docker.sock \
   -w /app/data/stacks/clasa1 docker:27-cli sh -c "docker compose --env-file .env up -d --force-recreate"'
-ssh dam@192.168.1.12 'docker ps --filter name=clasa1 --format "{{.Status}}"'   # expected: Up (... healthy)
+ssh <admin-user>@<app01> 'docker ps --filter name=clasa1 --format "{{.Status}}"'   # expected: Up (... healthy)
 ```
 
 After publishing, check: `curl -s https://albinute.labflix.cfd/healthz` → `{"ok":true,"app":"clasa1"}`.
@@ -356,7 +356,7 @@ Checks on a copy of the production database (they do not touch production):
    `data/backups/`).
 6. **A month without any records bills all the children** for all the school days (default = present). The
    `/facturi` screen warns how many days have no record before closing — read the warning.
-7. **Remote deploy only as a member of `docker`** (`dam@192.168.1.12`), the deployment's `docker-compose.yml` is
+7. **Remote deploy only as a member of `docker`** (`<admin-user>@<app01>`), the deployment's `compose.yaml` is
    not edited without reason (it differs from the one in the source by the retention annotations).
 8. **Check the money flows in a real browser**, not only with HTTP tests: tests passed while the dialog closed
    without saving (see point 1).
@@ -405,7 +405,7 @@ Checks on a copy of the production database (they do not touch production):
   application with parent accounts does not go there. Reevaluate only if power/internet outages become a problem.
 - **Done 2026-12-07: the app moved to its own subdomain `albinute.labflix.cfd`** (a cookie isolated from the
   rest of `myflix.go.ro`, which was the reason for the move). `albinute` is a CNAME → `myflix.go.ro` at
-  Spaceship, a Caddy site block on CT 111 proxies `:8099` without a prefix, `BASE_PATH=""`, and
+  Spaceship, a Caddy site block on the proxy CT proxies `:8099` without a prefix, `BASE_PATH=""`, and
   `myflix.go.ro/clasa1/*` answers 301. Everyone logged in again once. (`1c.labflix.cfd` was the original
   idea; `albinute` won.) Still true until mid-December: the domain `labflix.cfd` (bought 2026-11-16) counts as
   "newly registered" for ~30 days, so school/corporate filters may block it; mobile data and home are fine.
