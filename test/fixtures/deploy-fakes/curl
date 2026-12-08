@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Test double for curl(1): answers by URL substring from FAKE_CURL_* variables.
 set -u
+if [ -n "${FAKE_CURL_LOG:-}" ]; then printf 'curl %s\n' "$*" >> "$FAKE_CURL_LOG"; fi
 url=''
 for arg in "$@"; do
   case "$arg" in http*) url="$arg" ;; esac

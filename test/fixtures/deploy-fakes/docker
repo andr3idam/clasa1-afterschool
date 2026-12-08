@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Test double for docker(1).
 # Records every call in $FAKE_LOG and answers deterministically from FAKE_* variables.
+# `docker run` against absolute, existing bind mounts is emulated: the inner `sh -c`
+# script runs on the host with container paths translated, so file writes are real.
 set -u
 printf 'docker %s\n' "$*" >> "${FAKE_LOG:?FAKE_LOG must be set}"
 
@@ -40,6 +42,59 @@ case "$cmd" in
         [ "${FAKE_BACKUP_FAIL:-0}" = 1 ] && exit 1 ;;
     esac
     exit 0 ;;
-  run) exit 0 ;;
+  run)
+    shift
+    mounts=()
+    workdir=''
+    inner=''
+    rest=()
+    while [ "$#" -gt 0 ]; do
+      case "$1" in
+        -v) mounts+=("$2"); shift 2 ;;
+        -w) workdir="$2"; shift 2 ;;
+        -e | --env | -p | --name | --env-file) shift 2 ;;
+        -i | --rm | -d | -t) shift ;;
+        sh)
+          shift
+          if [ "${1:-}" = "-c" ]; then
+            shift
+            inner="${1:-}"
+            shift
+          fi
+          rest=("$@")
+          break ;;
+        *) shift ;;
+      esac
+    done
+    [ -z "$inner" ] && exit 0
+    # The compose/restore calls do not write through the mounts we can emulate.
+    case "$inner" in docker\ *) exit 0 ;; esac
+    emulate=1
+    declare -A map=()
+    for m in "${mounts[@]}"; do
+      host="${m%%:*}"
+      cont="${m#*:}"
+      if [[ "$host" != /* ]] || [ ! -d "$host" ]; then emulate=0; fi
+      map["$cont"]="$host"
+    done
+    [ "$emulate" = 1 ] || exit 0
+    translate() {
+      local v="$1" c h
+      for c in "${!map[@]}"; do
+        h="${map[$c]}"
+        if [ "$v" = "$c" ]; then
+          v="$h"
+        elif [[ "$v" == "$c/"* ]]; then
+          v="$h/${v#"$c"/}"
+        fi
+      done
+      printf '%s' "$v"
+    }
+    workdir="$(translate "$workdir")"
+    translated=()
+    for arg in "${rest[@]}"; do translated+=("$(translate "$arg")"); done
+    cd "${workdir:-/}" 2>/dev/null || exit 1
+    bash -c "$inner" "${translated[@]}"
+    exit $? ;;
 esac
 exit 0
