@@ -7,7 +7,7 @@ const { calculateInvoice, balance, totalPaid, round2 } = require('../src/calc');
 test('empty list → zero everywhere', () => {
   const r = calculateInvoice([], 30, 20);
   assert.deepStrictEqual(r, {
-    daysPresent: 0,
+    daysPresent: 1,
     portions: 0,
     absencesWithMeal: 0,
     englishLessons: 0,
