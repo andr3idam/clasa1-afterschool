@@ -144,7 +144,7 @@ A table per month: child · total · cash received by the teacher · transfer re
 ## 7. Architecture
 
 ```
-Phone/PC ──HTTPS──> Caddy (CT 111, myflix.go.ro) ──/clasa1/*──> app01:8099 (container "clasa1")
+Phone/PC ──HTTPS──> Caddy (<proxy-ct>, public hostname) ──/clasa1/*──> app01:8099 (container "clasa1")
                                                                     Express + better-sqlite3 + EJS
                                                                     DB: docker volume clasa1_data
 ```
@@ -155,7 +155,7 @@ Phone/PC ──HTTPS──> Caddy (CT 111, myflix.go.ro) ──/clasa1/*──> 
 - Structure (as originally planned): `src/app.js`, `src/db.js`, `src/calc.js` (the pure calculation function), `src/auth.js`, `src/routes/`, `views/`, `public/{app.css,*.js}`, `test/`. The route files in the current code are `src/routes/{help,today,children,invoices,parent,payments,auth}.js`.
 - Sub-path: all links and assets **relative** (`./`, `../`) and `<base href="/clasa1/">`; `BASE_PATH` from env, default `/clasa1`. No absolute URLs in the HTML.
 - Config: `/app/config/config.json` (bind-mount), the rest in env (`SESSION_SECRET`, `BASE_PATH`, `TZ=Europe/Bucharest`).
-- Backup: the SQLite file in the volume `clasa1_data`; the container writes a daily `sqlite3 .backup` into `clasa1_data/backups/` (kept 14 days) — plus the daily PBS backup of VM 101.
+- Backup: the SQLite file in the volume `clasa1_data`; the container writes a daily `sqlite3 .backup` into `clasa1_data/backups/` (kept 14 days) — plus the daily PBS backup of VM <vm-id>.
 
 ## 8. Testing
 
@@ -168,7 +168,7 @@ Phone/PC ──HTTPS──> Caddy (CT 111, myflix.go.ro) ──/clasa1/*──> 
 
 1. A new repo `/root/clasa1` (private on GitHub), deployed as a **Dockhand** stack on app01 (`clasa1`), an image built locally (a multi-stage Dockerfile, `node:22-alpine`, a non-root user).
 2. A Caddy route in `homelab-stacks/public/caddy/Caddyfile`:
-   `handle /clasa1/* { reverse_proxy 192.168.1.12:8090 }` + a redirect `/clasa1` → `/clasa1/`.
+   `handle /clasa1/* { reverse_proxy <app01>:8099 }` + a redirect `/clasa1` → `/clasa1/`.
 3. External check: `curl -I https://myflix.go.ro/clasa1/` → 200; parent and teacher login from a phone.
 4. Documented in `claude-handoff/INFRASTRUCTURE.md` + a skill/handbook at the end.
 
