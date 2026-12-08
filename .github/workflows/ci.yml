@@ -3,32 +3,97 @@
 # (vezi "producția e mereu ultimul commit de pe main" în AGENTS.md).
 #
 # Regula ladder (SDLC Maturity Ladder, CI-1.1..1.3, TEST-1.1..1.2):
-# pipeline-ul rulează automat pe fiecare pull request și pe fiecare push în `main`,
-# iar un test căzut blochează merge-ul — asta cere și "Require status checks to pass"
-# pe branch protection, cu `teste` bifat ca check obligatoriu.
+# pipeline-ul rulează automat pe fiecare pull request spre `main` și pe fiecare push în `main`,
+# iar un pas căzut blochează merge-ul — asta cere și "Require status checks to pass",
+# cu joburile `check` și `docker` bifate ca check-uri obligatorii.
+#
+# `workflow_dispatch` acceptă un SHA opțional: îl folosește mai târziu jobul de deploy
+# (Task 7) pentru redeploy manual pe un commit specific.
 name: ci
 
 on:
   pull_request:
+    branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: 'Commit SHA to check/deploy (default: the dispatched ref)'
+        required: false
+        default: ''
 
 # CI-2.5: token-ul de workflow primește doar citire; nimic aici nu scrie în repo.
 permissions:
   contents: read
 
+# Anulează rulările vechi pe același ref, dar doar pentru PR-uri
+# (push-urile pe main rulăm până la capăt, să vedem starea reală).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  teste:
-    name: teste
+  check:
+    name: check
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           # Aceeași versiune majoră ca imaginea de producție (Dockerfile: node:22-bookworm-slim).
           node-version: 22
           cache: npm
       # `npm ci` respectă package-lock.json (CI-2.2): versiunile din lock, nu altele.
       - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      # shellcheck pe scripturile de deploy — dar jobul de CI există înaintea lor,
+      # deci sări pasul atâta timp cât directorul nu e încă în repo (Task 4).
+      - name: shellcheck deploy/bin
+        run: |
+          if compgen -G 'deploy/bin/*' >/dev/null; then
+            shellcheck deploy/bin/*
+          else
+            echo 'deploy/bin absent — shellcheck skipped'
+          fi
       - run: npm test
+
+  docker:
+    name: docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Build image
+        run: docker build -t clasa1:ci .
+      # Smoke test real: pornește containerul cu config de exemplu și un secret
+      # generat pe loc (mascat în loguri) și așteaptă /healthz să răspundă {"ok":true}.
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          cfg="$(mktemp -d)"
+          cp config/config.example.json "$cfg/config.json"
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          cid="$(docker run -d \
+            -e BASE_PATH= \
+            -e SESSION_SECRET="$secret" \
+            -v "$cfg:/app/config:ro" \
+            -p 8099:8099 \
+            clasa1:ci)"
+          # Containerul se șterge indiferent de rezultat ( succes sau fail ).
+          trap 'docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
+          ok=0
+          for _ in $(seq 1 60); do
+            body="$(curl -fsS http://127.0.0.1:8099/healthz 2>/dev/null || true)"
+            case "$body" in *'"ok":true'*) ok=1; break ;; esac
+            sleep 1
+          done
+          if [ "$ok" != 1 ]; then
+            echo '::error::healthz did not return {"ok":true} within 60s'
+            docker logs "$cid" 2>&1 || true
+            exit 1
+          fi
+          echo "healthz: $body"
