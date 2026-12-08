@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Forced-command wrapper for the restricted SSH key on the deploy host.
+#
+# sshd runs this with SSH_ORIGINAL_COMMAND set to whatever the client asked for.
+# Exactly three commands are allowed; everything else is refused before the
+# deploy script is reached, so malformed or hostile input never executes.
+set -euo pipefail
+
+readonly DEPLOY_BIN="${CLASA1_DEPLOY_BIN:-/opt/clasa1/bin/clasa1-deploy}"
+readonly CMD="${SSH_ORIGINAL_COMMAND:-}"
+
+refuse() {
+  printf 'refused: only "deploy <40-hex sha>", "rollback" and "status" are allowed\n' >&2
+  if command -v logger >/dev/null 2>&1; then
+    # One line only: flatten embedded newlines so input cannot forge extra log lines.
+    logger -t clasa1-deploy -- "refused: ${CMD//$'\n'/ }" || true
+  fi
+  exit 2
+}
+
+# Lowercase 40-hex only: no uppercase, short SHAs, extra words or shell syntax.
+if [[ ! "$CMD" =~ ^(deploy\ [0-9a-f]{40}|rollback|status)$ ]]; then
+  refuse
+fi
+
+# Split the already-validated string ourselves — never eval, never re-parse input.
+read -r action sha <<< "$CMD"
+if [[ -n "${sha:-}" ]]; then
+  exec "$DEPLOY_BIN" "$action" "$sha"
+fi
+exec "$DEPLOY_BIN" "$action"
