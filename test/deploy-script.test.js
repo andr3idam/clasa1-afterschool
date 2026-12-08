@@ -48,6 +48,7 @@ function setup() {
       'HEALTH_TIMEOUT=2',
       'HEALTH_INTERVAL=0.1',
       'BACKUP_KEEP=10',
+      'ROLLBACK_DB_MAX_AGE=60',
       'SECRETS_SOURCE=file',
     ].join('\n') + '\n'
   );
@@ -85,6 +86,14 @@ function writeState(ctx, name, value) {
   fs.writeFileSync(path.join(ctx.state, name), value + '\n');
 }
 
+function timestamp(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return (
+    `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}` +
+    `T${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`
+  );
+}
+
 async function waitForFile(file, ms) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
@@ -119,6 +128,9 @@ test('happy path deploys and records state', { skip }, () => {
     tags.every((tag) => !tag.includes('clasa1:1')),
     tags.join('\n')
   );
+
+  const raw = fs.readFileSync(ctx.dockerLog, 'utf8');
+  assert.match(raw, /new D\('\/app\/data\/clasa1\.db', \{ readonly: true \}\);\ndb\.backup/, 'backup opens the DB readonly');
 });
 
 test('sha not on main is refused', { skip }, () => {
@@ -141,6 +153,7 @@ test('pull failure exits 4', { skip }, () => {
   const ctx = setup();
   const r = run(ctx, ['deploy', NEW_SHA], { ...GOOD, FAKE_PULL_FAIL: '1' });
   assert.strictEqual(r.status, 4, r.stderr);
+  assert.match(deployLog(ctx), /result=failed/);
 });
 
 test('backup failure exits 5 and touches nothing', { skip }, () => {
@@ -148,6 +161,7 @@ test('backup failure exits 5 and touches nothing', { skip }, () => {
   writeState(ctx, 'current_sha', OLD_SHA);
   const r = run(ctx, ['deploy', NEW_SHA], { ...GOOD, FAKE_BACKUP_FAIL: '1' });
   assert.strictEqual(r.status, 5, r.stderr);
+  assert.match(deployLog(ctx), /result=failed/);
   const calls = dockerCalls(ctx);
   assert.ok(!calls.some((c) => c.startsWith('docker tag')), 'no tag');
   assert.ok(!calls.some((c) => c.startsWith('docker run')), 'no compose');
@@ -201,6 +215,59 @@ test('200 without ok:true is unhealthy', { skip }, () => {
     const r = run(ctx, ['deploy', NEW_SHA], { ...GOOD, FAKE_CURL_HEALTH: body });
     assert.strictEqual(r.status, 6, `${body}: ${r.stderr}`);
   }
+});
+
+test('unhealthy deploy and unhealthy rollback exits 7', { skip }, () => {
+  const ctx = setup();
+  writeState(ctx, 'current_sha', OLD_SHA);
+  const r = run(ctx, ['deploy', NEW_SHA], {
+    ...GOOD,
+    FAKE_HEALTH: 'unhealthy',
+    FAKE_ROLLBACK_HEALTH: 'unhealthy',
+  });
+  assert.strictEqual(r.status, 7, r.stderr);
+  assert.match(deployLog(ctx), /result=failed/);
+});
+
+test('rollback without a recorded previous sha exits 7 and leaves state alone', { skip }, () => {
+  const ctx = setup();
+  writeState(ctx, 'current_sha', NEW_SHA);
+  const r = run(ctx, ['rollback'], GOOD);
+  assert.strictEqual(r.status, 7, r.stderr);
+  assert.match(r.stderr, /nothing to roll back/);
+  assert.strictEqual(stateFile(ctx, 'current_sha'), NEW_SHA);
+  assert.deepStrictEqual(dockerCalls(ctx), [], 'no docker calls');
+});
+
+test('manual rollback refuses a stale backup when the schema changed', { skip }, () => {
+  const ctx = setup();
+  writeState(ctx, 'current_sha', NEW_SHA);
+  writeState(ctx, 'previous_sha', OLD_SHA);
+  writeState(ctx, 'user_version', '8');
+  writeState(ctx, 'last_backup', `pre-deploy-${NEW_SHA.slice(0, 12)}-20200101T000000.db`);
+  const r = run(ctx, ['rollback'], { ...GOOD, FAKE_USER_VERSION_BEFORE: '9' });
+  assert.strictEqual(r.status, 7, r.stderr);
+  assert.match(r.stderr, /manual DB restore needed/);
+  assert.ok(!dockerCalls(ctx).some((c) => c.includes('rolledback')), 'no restore attempted');
+});
+
+test('manual rollback restores a recent backup when the schema changed', { skip }, () => {
+  const ctx = setup();
+  writeState(ctx, 'current_sha', NEW_SHA);
+  writeState(ctx, 'previous_sha', OLD_SHA);
+  writeState(ctx, 'user_version', '8');
+  writeState(ctx, 'last_backup', `pre-deploy-${NEW_SHA.slice(0, 12)}-${timestamp()}.db`);
+  const r = run(ctx, ['rollback'], { ...GOOD, FAKE_USER_VERSION_BEFORE: '9' });
+  assert.strictEqual(r.status, 0, r.stderr);
+  const calls = dockerCalls(ctx);
+  assert.ok(
+    calls.some((c) => c.startsWith('docker stop')),
+    'container stopped'
+  );
+  assert.ok(
+    calls.some((c) => c.includes('rolledback')),
+    'DB restored'
+  );
 });
 
 test('rollback without previous exits 7 and changes nothing', { skip }, () => {
