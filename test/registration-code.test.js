@@ -43,7 +43,11 @@ test('wrong code: still no names', async () => {
 test('wrong code in the full form: the response contains no names', async () => {
   const { app } = await build();
   const r = await request(app).post('/inregistrare').type('form').send({
-    classroomCode: 'GRESIT', username: 'popescu', name: 'Mama', child_id: 1, password: 'parola12345',
+    classroomCode: 'GRESIT',
+    username: 'popescu',
+    name: 'Mama',
+    child_id: 1,
+    password: 'parola12345',
   });
   assert.strictEqual(r.status, 400);
   assert.ok(!hasName(r.text));
@@ -61,7 +65,11 @@ test('correct code: the list of children appears, with the code kept in the form
 test('correct code + full form: the request is registered', async () => {
   const { db, app } = await build();
   const r = await request(app).post('/inregistrare').type('form').send({
-    classroomCode: 'ALBINE7', username: 'popescu', name: 'Mama', child_id: 1, password: 'parola12345',
+    classroomCode: 'ALBINE7',
+    username: 'popescu',
+    name: 'Mama',
+    child_id: 1,
+    password: 'parola12345',
   });
   assert.strictEqual(r.status, 200);
   assert.ok(r.text.includes('Cererea a fost trimisă'));
@@ -71,7 +79,10 @@ test('correct code + full form: the request is registered', async () => {
 test('too many wrong codes from the same IP: 429, and the good code is refused for a while', async () => {
   const { app } = await build();
   for (let i = 0; i < 10; i++) {
-    const r = await request(app).post('/inregistrare').type('form').send({ classroomCode: 'X' + i });
+    const r = await request(app)
+      .post('/inregistrare')
+      .type('form')
+      .send({ classroomCode: 'X' + i });
     assert.strictEqual(r.status, 400);
   }
   const blocked = await request(app).post('/inregistrare').type('form').send({ classroomCode: 'X10' });

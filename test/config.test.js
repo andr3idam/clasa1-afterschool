@@ -10,15 +10,28 @@ const { loadConfig } = require('../src/config');
 function withFile(obj, fn) {
   const f = path.join(os.tmpdir(), `c1-cfg-${process.pid}-${Math.random().toString(36).slice(2)}.json`);
   fs.writeFileSync(f, JSON.stringify(obj));
-  try { return fn(f); } finally { fs.unlinkSync(f); }
+  try {
+    return fn(f);
+  } finally {
+    fs.unlinkSync(f);
+  }
 }
 
 test('config with English keys', () => {
-  const c = withFile({
-    classroomName: 'Clasa 2', classroomCode: 'COD-NOU', afterschoolDayRate: 35, mealPriceDay: 25,
-    englishLessonPrice: 15, englishDay: 2, firstMonth: '2026-10', sessionDays: 7,
-    teacher: { username: 'profa', initialPassword: 'parola-noua' },
-  }, loadConfig);
+  const c = withFile(
+    {
+      classroomName: 'Clasa 2',
+      classroomCode: 'COD-NOU',
+      afterschoolDayRate: 35,
+      mealPriceDay: 25,
+      englishLessonPrice: 15,
+      englishDay: 2,
+      firstMonth: '2026-10',
+      sessionDays: 7,
+      teacher: { username: 'profa', initialPassword: 'parola-noua' },
+    },
+    loadConfig
+  );
   assert.strictEqual(c.classroomName, 'Clasa 2');
   assert.strictEqual(c.classroomCode, 'COD-NOU');
   assert.strictEqual(c.afterschoolDayRate, 35);
@@ -31,11 +44,20 @@ test('config with English keys', () => {
 });
 
 test('old config, with Romanian keys (the production file), is read the same way', () => {
-  const c = withFile({
-    numeClasa: 'Clasa 1', codClasa: 'ALBINE7', tarifAfterschoolZi: 31, pretMasaZi: 22, pretEnglezaLectie: 18,
-    ziEngleza: 4, primaLuna: '2026-09', zileSesiune: 14,
-    invatatoare: { utilizator: 'invatatoare', parolaInitiala: 'secret-vechi' },
-  }, loadConfig);
+  const c = withFile(
+    {
+      numeClasa: 'Clasa 1',
+      codClasa: 'ALBINE7',
+      tarifAfterschoolZi: 31,
+      pretMasaZi: 22,
+      pretEnglezaLectie: 18,
+      ziEngleza: 4,
+      primaLuna: '2026-09',
+      zileSesiune: 14,
+      invatatoare: { utilizator: 'invatatoare', parolaInitiala: 'secret-vechi' },
+    },
+    loadConfig
+  );
   assert.strictEqual(c.classroomName, 'Clasa 1');
   assert.strictEqual(c.classroomCode, 'ALBINE7');
   assert.strictEqual(c.afterschoolDayRate, 31);

@@ -84,7 +84,10 @@ test('attendance: toggle absent and order, correct calculation', async () => {
   assert.strictEqual(abs.status, 200);
   assert.strictEqual(abs.body.present, 0);
 
-  const meal = await agent.post('/api/azi').set('x-csrf-token', csrf).send({ date: '2026-12-03', childId: 1, field: 'meal_order', value: 1 });
+  const meal = await agent
+    .post('/api/azi')
+    .set('x-csrf-token', csrf)
+    .send({ date: '2026-12-03', childId: 1, field: 'meal_order', value: 1 });
   assert.strictEqual(meal.status, 200);
   assert.strictEqual(meal.body.counter.portions, 1);
 
@@ -148,7 +151,10 @@ test('payments: partial cash, overpayment rejected, parent cannot mark cash', as
   const negative = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: invoice.id, amount: -10, method: 'cash' });
   assert.strictEqual(negative.status, 400); // correction without a reason
 
-  const negativeOk = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: invoice.id, amount: -10, method: 'cash', reason: 'greșeală' });
+  const negativeOk = await agent
+    .post('/api/plata')
+    .set('x-csrf-token', csrf)
+    .send({ invoiceId: invoice.id, amount: -10, method: 'cash', reason: 'greșeală' });
   assert.strictEqual(negativeOk.status, 200);
   assert.strictEqual(negativeOk.body.balance, 10);
 
@@ -201,22 +207,38 @@ test('parent registration: wrong code, good code → pending → approval → lo
   const { db, app } = await build({ children: ['Ana Popescu'] });
 
   const wrong = await request(app).post('/inregistrare').type('form').send({
-    classroomCode: 'NU', username: 'popescu', name: 'Mama', child_id: 1, password: 'parola12345',
+    classroomCode: 'NU',
+    username: 'popescu',
+    name: 'Mama',
+    child_id: 1,
+    password: 'parola12345',
   });
   assert.strictEqual(wrong.status, 400);
 
   const wrongCode = await request(app).post('/inregistrare').type('form').send({
-    classroomCode: 'CLASA-XYZ', username: 'popescu', name: 'Mama', child_id: 1, password: 'parola12345',
+    classroomCode: 'CLASA-XYZ',
+    username: 'popescu',
+    name: 'Mama',
+    child_id: 1,
+    password: 'parola12345',
   });
   assert.ok(wrongCode.text.includes('Codul clasei'));
 
   const wrongUser = await request(app).post('/inregistrare').type('form').send({
-    classroomCode: CONFIG.classroomCode, username: 'a', name: 'Mama', child_id: 1, password: 'parola12345',
+    classroomCode: CONFIG.classroomCode,
+    username: 'a',
+    name: 'Mama',
+    child_id: 1,
+    password: 'parola12345',
   });
   assert.ok(wrongUser.text.includes('Numele de utilizator'));
 
   const good = await request(app).post('/inregistrare').type('form').send({
-    classroomCode: CONFIG.classroomCode, username: 'popescu', name: 'Mama', child_id: 1, password: 'parola12345',
+    classroomCode: CONFIG.classroomCode,
+    username: 'popescu',
+    name: 'Mama',
+    child_id: 1,
+    password: 'parola12345',
   });
   assert.strictEqual(good.status, 200);
   assert.ok(good.text.includes('Cererea a fost trimisă'));
@@ -252,10 +274,7 @@ test('the teacher creates an account directly, with a temporary password (no ema
   assert.strictEqual(double.status, 409);
 
   // the created account can log in directly and is forced to change the password
-  const entry = await request(app)
-    .post('/login')
-    .type('form')
-    .send({ username: 'popescu', password: created.body.password });
+  const entry = await request(app).post('/login').type('form').send({ username: 'popescu', password: created.body.password });
   assert.strictEqual(entry.status, 302);
   assert.ok(entry.headers.location.endsWith('/schimba-parola'));
 
@@ -274,7 +293,11 @@ test('a third parent of the same child is refused', async () => {
     ],
   });
   const r = await request(app).post('/inregistrare').type('form').send({
-    classroomCode: CONFIG.classroomCode, username: 'popescu.t', name: 'Tata', child_id: 1, password: 'parola12345',
+    classroomCode: CONFIG.classroomCode,
+    username: 'popescu.t',
+    name: 'Tata',
+    child_id: 1,
+    password: 'parola12345',
   });
   assert.strictEqual(r.status, 400);
   assert.ok(r.text.includes('maxim 2'));
@@ -286,7 +309,11 @@ test('duplicate username at registration is refused', async () => {
     parents: [{ username: 'ionescu', password: 'parola12345', childId: 2 }],
   });
   const r = await request(app).post('/inregistrare').type('form').send({
-    classroomCode: CONFIG.classroomCode, username: 'ionescu', name: 'Mama', child_id: 1, password: 'parola12345',
+    classroomCode: CONFIG.classroomCode,
+    username: 'ionescu',
+    name: 'Mama',
+    child_id: 1,
+    password: 'parola12345',
   });
   assert.strictEqual(r.status, 400);
   assert.ok(r.text.includes('luat'));
@@ -301,15 +328,15 @@ test('„Toți absenți" from the bottom bar (form, text value "0") really makes
   // a child explicitly marked present, so the difference is visible
   await agent.post('/api/azi').set('x-csrf-token', csrf).send({ date, childId: 1, field: 'present', value: 1 });
 
-  const r = await agent
-    .post('/azi/bulk')
-    .type('form')
-    .send({ _csrf: csrf, date, present: '0' });
+  const r = await agent.post('/azi/bulk').type('form').send({ _csrf: csrf, date, present: '0' });
   assert.strictEqual(r.status, 302);
 
   const rows = db.prepare('SELECT * FROM attendance WHERE date = ?').all(date);
   assert.strictEqual(rows.length, 2);
-  assert.ok(rows.every((x) => x.present === 0), 'all must be absent');
+  assert.ok(
+    rows.every((x) => x.present === 0),
+    'all must be absent'
+  );
 
   const page = await agent.get('/azi?data=' + date);
   assert.ok(page.text.includes('0 prezenți') || /<span id="c-prezenti">0<\/span>/.test(page.text));
@@ -317,7 +344,10 @@ test('„Toți absenți" from the bottom bar (form, text value "0") really makes
   // and the reverse: "Toți prezenți"
   await agent.post('/azi/bulk').type('form').send({ _csrf: csrf, date, present: '1' });
   const after = db.prepare('SELECT * FROM attendance WHERE date = ?').all(date);
-  assert.ok(after.every((x) => x.present === 1), 'all must be present');
+  assert.ok(
+    after.every((x) => x.present === 1),
+    'all must be present'
+  );
 });
 
 test('the total is split: cash on afterschool does not cover the meal and vice versa', async () => {
@@ -338,14 +368,20 @@ test('the total is split: cash on afterschool does not cover the meal and vice v
   assert.strictEqual(too.status, 400);
   assert.ok(too.body.error.includes('afterschool'));
 
-  const cashAfterschool = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: f.id, amount: 60, method: 'cash', category: 'teacher' });
+  const cashAfterschool = await agent
+    .post('/api/plata')
+    .set('x-csrf-token', csrf)
+    .send({ invoiceId: f.id, amount: 60, method: 'cash', category: 'teacher' });
   assert.strictEqual(cashAfterschool.status, 200);
   assert.strictEqual(cashAfterschool.body.teacherBalance, 0);
   assert.strictEqual(cashAfterschool.body.mealBalance, 20);
   assert.strictEqual(cashAfterschool.body.balance, 20);
 
   // the meal is not collected in cash by the teacher — it is paid by transfer to the collector
-  const cashMeal = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: f.id, amount: 25, method: 'cash', category: 'meal' });
+  const cashMeal = await agent
+    .post('/api/plata')
+    .set('x-csrf-token', csrf)
+    .send({ invoiceId: f.id, amount: 25, method: 'cash', category: 'meal' });
   assert.strictEqual(cashMeal.status, 403);
   assert.ok(cashMeal.body.error.includes('colector'));
 });
@@ -381,11 +417,17 @@ test('the collector marks transfer only on the meal and the screen shows both po
   assert.strictEqual(t.body.teacherBalance, 60);
 
   // the collector cannot mark cash
-  const cash = await col.post('/api/plata').set('x-csrf-token', m[1]).send({ invoiceId: f.id, amount: 10, method: 'cash', category: 'meal' });
+  const cash = await col
+    .post('/api/plata')
+    .set('x-csrf-token', m[1])
+    .send({ invoiceId: f.id, amount: 10, method: 'cash', category: 'meal' });
   assert.strictEqual(cash.status, 403);
 
   // ...nor transfer on afterschool (that is given as cash to the teacher)
-  const transferAfterschool = await col.post('/api/plata').set('x-csrf-token', m[1]).send({ invoiceId: f.id, amount: 10, method: 'transfer', category: 'teacher' });
+  const transferAfterschool = await col
+    .post('/api/plata')
+    .set('x-csrf-token', m[1])
+    .send({ invoiceId: f.id, amount: 10, method: 'transfer', category: 'teacher' });
   assert.strictEqual(transferAfterschool.status, 403);
 
   // the collector screen offers no button for afterschool
@@ -400,8 +442,8 @@ test('the collector marks transfer only on the meal and the screen shows both po
   assert.ok(!/undefined|NaN/.test(parentView.text));
   assert.ok(parentView.text.includes('Afterschool — învățătoarei'));
   assert.ok(parentView.text.includes('Masă — catering'));
-  assert.ok(parentView.text.includes('de dat: 60,00 lei'));   // afterschool not yet paid
-  assert.ok(parentView.text.includes('achitat'));             // the meal was paid by transfer
+  assert.ok(parentView.text.includes('de dat: 60,00 lei')); // afterschool not yet paid
+  assert.ok(parentView.text.includes('achitat')); // the meal was paid by transfer
   assert.strictEqual((await noCollector.get('/clasa')).status, 403);
 });
 
@@ -424,7 +466,10 @@ test('the teacher payments screen: cash only on afterschool, the meal is by tran
   assert.ok(page.text.includes('app.js'));
 
   const f = db.prepare("SELECT * FROM invoices WHERE month = '2026-12'").get();
-  const cashMeal = await agent.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: f.id, amount: 20, method: 'cash', category: 'meal' });
+  const cashMeal = await agent
+    .post('/api/plata')
+    .set('x-csrf-token', csrf)
+    .send({ invoiceId: f.id, amount: 20, method: 'cash', category: 'meal' });
   assert.strictEqual(cashMeal.status, 403);
 });
 
@@ -439,10 +484,10 @@ test('all teacher screens render cleanly (no undefined/NaN)', async () => {
 
   const screens = [
     '/azi',
-    '/azi?data=2026-12-24',   // holiday day
-    '/azi?data=2026-12-05',   // Saturday
+    '/azi?data=2026-12-24', // holiday day
+    '/azi?data=2026-12-05', // Saturday
     '/luna',
-    '/luna?luna=2027-02',     // ski holiday
+    '/luna?luna=2027-02', // ski holiday
     '/facturi',
     '/facturi?luna=2026-11',
     '/facturi/print?luna=2026-12',
@@ -494,7 +539,10 @@ test('day off from the school calendar: blocked, not charged, unblockable', asyn
   assert.ok(page.text.includes('Vacanța de iarnă'));
   assert.ok(page.text.includes('Am ținut program azi'));
 
-  const blocked = await agent.post('/api/azi').set('x-csrf-token', csrf).send({ date: '2026-12-24', childId: 1, field: 'present', value: 0 });
+  const blocked = await agent
+    .post('/api/azi')
+    .set('x-csrf-token', csrf)
+    .send({ date: '2026-12-24', childId: 1, field: 'present', value: 0 });
   assert.strictEqual(blocked.status, 409);
   assert.ok(blocked.body.error.includes('calendarul școlar'));
 
@@ -503,7 +551,10 @@ test('day off from the school calendar: blocked, not charged, unblockable', asyn
 
   // the teacher can unblock the day if she held school
   await agent.post('/api/zi').set('x-csrf-token', csrf).send({ date: '2026-12-24', school: 1 });
-  const unlocked = await agent.post('/api/azi').set('x-csrf-token', csrf).send({ date: '2026-12-24', childId: 1, field: 'meal_order', value: 1 });
+  const unlocked = await agent
+    .post('/api/azi')
+    .set('x-csrf-token', csrf)
+    .send({ date: '2026-12-24', childId: 1, field: 'meal_order', value: 1 });
   assert.strictEqual(unlocked.status, 200);
   assert.strictEqual(unlocked.body.meal_order, 1);
 
@@ -598,7 +649,10 @@ test('the collector can mark the money received for the meal even before the mon
   assert.strictEqual(f.total_food, 40); // 2 portions × 20
 
   const m = page.text.match(/data-csrf="([^"]+)"/);
-  const t = await col.post('/api/plata').set('x-csrf-token', m[1]).send({ invoiceId: f.id, amount: 15, method: 'transfer', category: 'meal' });
+  const t = await col
+    .post('/api/plata')
+    .set('x-csrf-token', m[1])
+    .send({ invoiceId: f.id, amount: 15, method: 'transfer', category: 'meal' });
   assert.strictEqual(t.status, 200);
   assert.strictEqual(t.body.mealBalance, 25);
 
@@ -624,13 +678,25 @@ test('correction: a wrongly entered amount is removed, only on the own pocket an
   const f = db.prepare("SELECT * FROM invoices WHERE month = '2026-12'").get();
 
   // collects 60, then notices the mistake and removes 20
-  await teacherAgent.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: f.id, amount: 60, method: 'cash', category: 'teacher' });
-  const noReason = await teacherAgent.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: f.id, amount: -20, method: 'cash', category: 'teacher' });
+  await teacherAgent
+    .post('/api/plata')
+    .set('x-csrf-token', csrf)
+    .send({ invoiceId: f.id, amount: 60, method: 'cash', category: 'teacher' });
+  const noReason = await teacherAgent
+    .post('/api/plata')
+    .set('x-csrf-token', csrf)
+    .send({ invoiceId: f.id, amount: -20, method: 'cash', category: 'teacher' });
   assert.strictEqual(noReason.status, 400);
-  const tooMuch = await teacherAgent.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: f.id, amount: -90, method: 'cash', category: 'teacher', reason: 'am greșit foarte mult' });
+  const tooMuch = await teacherAgent
+    .post('/api/plata')
+    .set('x-csrf-token', csrf)
+    .send({ invoiceId: f.id, amount: -90, method: 'cash', category: 'teacher', reason: 'am greșit foarte mult' });
   assert.strictEqual(tooMuch.status, 400);
 
-  const correction = await teacherAgent.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: f.id, amount: -20, method: 'cash', category: 'teacher', reason: 'am scris 60 în loc de 40' });
+  const correction = await teacherAgent
+    .post('/api/plata')
+    .set('x-csrf-token', csrf)
+    .send({ invoiceId: f.id, amount: -20, method: 'cash', category: 'teacher', reason: 'am scris 60 în loc de 40' });
   assert.strictEqual(correction.status, 200);
   assert.strictEqual(correction.body.teacherPaid, 40);
   assert.strictEqual(correction.body.teacherBalance, 20);
@@ -642,6 +708,9 @@ test('correction: a wrongly entered amount is removed, only on the own pocket an
   assert.ok(corrections.every((c) => c.includes('data-categorie="teacher"')));
 
   // the teacher cannot correct the meal (not even an existing payment there)
-  const meal = await teacherAgent.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: f.id, amount: -10, method: 'cash', category: 'meal', reason: 'nu e treaba mea' });
+  const meal = await teacherAgent
+    .post('/api/plata')
+    .set('x-csrf-token', csrf)
+    .send({ invoiceId: f.id, amount: -10, method: 'cash', category: 'meal', reason: 'nu e treaba mea' });
   assert.strictEqual(meal.status, 403);
 });

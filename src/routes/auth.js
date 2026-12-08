@@ -73,9 +73,10 @@ module.exports = function (r, ctx) {
       return res.status(400).render('schimba-parola', { title: 'Schimbă parola', error: 'Parolele nu coincid.' });
     }
     const hash = await auth.hashPassword(password);
-    db.prepare(
-      'UPDATE users SET password_hash = ?, temporary_password = 0, session_version = session_version + 1 WHERE id = ?'
-    ).run(hash, req.user.id);
+    db.prepare('UPDATE users SET password_hash = ?, temporary_password = 0, session_version = session_version + 1 WHERE id = ?').run(
+      hash,
+      req.user.id
+    );
     // the other devices are signed out; this one gets a new cookie with the new version
     ctx.authenticate(res, db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id));
     res.redirect(bp + (req.user.role === 'teacher' ? '/azi' : '/parinte'));
@@ -114,7 +115,9 @@ module.exports = function (r, ctx) {
       return res.render('inregistrare', { title: 'Înregistrare părinte', step: 'date', code, children, error: null, ok: false });
     }
     const error = (msg, status) =>
-      res.status(status || 400).render('inregistrare', { title: 'Înregistrare părinte', step: 'date', code, children, error: msg, ok: false });
+      res
+        .status(status || 400)
+        .render('inregistrare', { title: 'Înregistrare părinte', step: 'date', code, children, error: msg, ok: false });
 
     const username = String(req.body.username || '').trim();
     const name = String(req.body.name || '').trim();

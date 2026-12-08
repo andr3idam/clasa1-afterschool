@@ -2,8 +2,18 @@
 
 const TZ = 'Europe/Bucharest';
 const MONTHS = [
-  'ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie',
-  'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie',
+  'ianuarie',
+  'februarie',
+  'martie',
+  'aprilie',
+  'mai',
+  'iunie',
+  'iulie',
+  'august',
+  'septembrie',
+  'octombrie',
+  'noiembrie',
+  'decembrie',
 ];
 const DAYS = ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'];
 
@@ -81,6 +91,18 @@ function neighborMonth(month, delta) {
 }
 
 module.exports = {
-  TZ, todayISO, isDate, isMonth, currentMonth, daysOfMonth, weekday, weekdayDefaultSchool,
-  formatDate, dayName, monthName, money, neighborMonth, truthy,
+  TZ,
+  todayISO,
+  isDate,
+  isMonth,
+  currentMonth,
+  daysOfMonth,
+  weekday,
+  weekdayDefaultSchool,
+  formatDate,
+  dayName,
+  monthName,
+  money,
+  neighborMonth,
+  truthy,
 };

@@ -48,14 +48,18 @@ function newToken(r) {
 
 test('a fresh session does not rewrite the cookie on every request', async () => {
   const { app, clock, user } = await makeWorld();
-  const r = await request(app).get('/azi').set('Cookie', oldCookie(user, clock.now, 0));
+  const r = await request(app)
+    .get('/azi')
+    .set('Cookie', oldCookie(user, clock.now, 0));
   assert.strictEqual(r.status, 200);
   assert.strictEqual(newToken(r), null, 'no point in Set-Cookie if it still has 30 days');
 });
 
 test('after an hour of use, the session is extended to 30 days from the moment of the request', async () => {
   const { app, clock, user } = await makeWorld();
-  const r = await request(app).get('/azi').set('Cookie', oldCookie(user, clock.now, 2 * HOUR));
+  const r = await request(app)
+    .get('/azi')
+    .set('Cookie', oldCookie(user, clock.now, 2 * HOUR));
   assert.strictEqual(r.status, 200);
   const fresh = newToken(r);
   assert.ok(fresh, 'cookie-ul e rescris');
@@ -68,7 +72,9 @@ test('after an hour of use, the session is extended to 30 days from the moment o
 test('30 days from the last use: 29 days of inactivity do not log you out', async () => {
   const { app, clock, user } = await makeWorld();
   clock.now += 29 * DAY;
-  const r = await request(app).get('/azi').set('Cookie', oldCookie(user, clock.now, 29 * DAY));
+  const r = await request(app)
+    .get('/azi')
+    .set('Cookie', oldCookie(user, clock.now, 29 * DAY));
   assert.strictEqual(r.status, 200, 'still logged in');
   const p = auth.readToken(newToken(r), SECRET, clock.now);
   assert.ok(p && p.exp - clock.now > 29 * DAY, 'and it gets another 30 days from now');
@@ -77,7 +83,9 @@ test('30 days from the last use: 29 days of inactivity do not log you out', asyn
 test('31 days without any request: the session expired, it takes you to login', async () => {
   const { app, clock, user } = await makeWorld();
   clock.now += 31 * DAY;
-  const r = await request(app).get('/azi').set('Cookie', oldCookie(user, clock.now, 31 * DAY));
+  const r = await request(app)
+    .get('/azi')
+    .set('Cookie', oldCookie(user, clock.now, 31 * DAY));
   assert.strictEqual(r.status, 302);
   assert.match(r.headers.location, /\/login/);
 });

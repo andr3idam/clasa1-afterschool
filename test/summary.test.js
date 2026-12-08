@@ -84,7 +84,9 @@ test('no children: clearly says there is nothing to pay', () => {
 test('names with * or _ do not break the WhatsApp formatting', () => {
   const t = summaryText({
     rows: [row({ name: '*Ionescu_ Radu' })],
-    title: 'X', monthName: 'decembrie 2026', closed: true,
+    title: 'X',
+    monthName: 'decembrie 2026',
+    closed: true,
   });
   assert.match(t, /• Ionescu Radu — 80,00 lei/);
 });

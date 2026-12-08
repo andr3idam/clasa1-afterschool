@@ -31,9 +31,7 @@
     if (!state) return;
     state.dataset.stare = s.state;
     state.textContent =
-      s.state === 'salvat' ? 'Salvat ✓'
-        : s.state === 'se-salveaza' ? 'Se salvează…'
-          : 'Nesalvat (' + s.unsaved + ') — reîncerc automat';
+      s.state === 'salvat' ? 'Salvat ✓' : s.state === 'se-salveaza' ? 'Se salvează…' : 'Nesalvat (' + s.unsaved + ') — reîncerc automat';
   }
   queue.listen(showState);
 
@@ -101,11 +99,15 @@
   });
 
   // retries: when the network returns, when you come back to the app, and periodically
-  window.addEventListener('online', function () { queue.retry(); });
+  window.addEventListener('online', function () {
+    queue.retry();
+  });
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') queue.retry();
   });
-  setInterval(function () { if (queue.unsaved()) queue.retry(); }, 8000);
+  setInterval(function () {
+    if (queue.unsaved()) queue.retry();
+  }, 8000);
 
   // warning when leaving the page with unsaved changes
   window.addEventListener('beforeunload', function (ev) {
@@ -119,10 +121,15 @@
       if (!queue.unsaved()) return;
       ev.preventDefault();
       await queue.retry();
-      if (!queue.unsaved()) { location.href = a.href; return; }
+      if (!queue.unsaved()) {
+        location.href = a.href;
+        return;
+      }
       const leaves = await window.c1.askConfirmation({
         title: 'Ai modificări nesalvate',
-        detail: queue.unsaved() + ' notări nu au ajuns încă la server (fără conexiune). Rămân pe telefon și ' +
+        detail:
+          queue.unsaved() +
+          ' notări nu au ajuns încă la server (fără conexiune). Rămân pe telefon și ' +
           'se trimit automat când deschizi din nou ecranul Azi.',
         buttonLabel: 'Pleacă oricum',
       });
@@ -149,5 +156,8 @@
   }
 
   applyFromQueue();
-  if (queue.unsaved()) { showState({ state: 'nesalvat', unsaved: queue.unsaved() }); queue.retry(); }
+  if (queue.unsaved()) {
+    showState({ state: 'nesalvat', unsaved: queue.unsaved() });
+    queue.retry();
+  }
 })();

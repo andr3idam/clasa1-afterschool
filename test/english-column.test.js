@@ -79,8 +79,10 @@ test('the parent still sees the grand total', async () => {
   d.applyCalendar(db, CLOCK());
   d.writeDay(db, 1, '2026-12-02', { present: 1, meal_order: 1 });
   const auth = require('../src/auth');
-  db.prepare(`INSERT INTO users(username, password_hash, name, role, child_id, state, created_at)
-     VALUES('popescu', ?, 'P', 'parent', 1, 'active', 'x')`).run(await auth.hashPassword('parola12345'));
+  db.prepare(
+    `INSERT INTO users(username, password_hash, name, role, child_id, state, created_at)
+     VALUES('popescu', ?, 'P', 'parent', 1, 'active', 'x')`
+  ).run(await auth.hashPassword('parola12345'));
   const app = createApp({ db, config: CONFIG, basePath: '', sessionSecret: 's', clock: CLOCK });
   const p = request.agent(app);
   await p.post('/login').type('form').send({ username: 'popescu', password: 'parola12345' });

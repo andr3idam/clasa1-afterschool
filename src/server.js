@@ -21,7 +21,10 @@ function scheduleBackup(db, dbPath) {
     const name = `clasa1-${new Date().toISOString().slice(0, 10)}.db`;
     db.backup(path.join(dir, name))
       .then(() => {
-        const old = fs.readdirSync(dir).filter((f) => f.endsWith('.db')).sort();
+        const old = fs
+          .readdirSync(dir)
+          .filter((f) => f.endsWith('.db'))
+          .sort();
         while (old.length > 14) fs.unlinkSync(path.join(dir, old.shift()));
       })
       .catch((e) => console.error('[clasa1] backup failed:', e.message));

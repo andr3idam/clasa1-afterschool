@@ -21,7 +21,13 @@ const db = new Database(DB_PATH);
 db.pragma('journal_mode = WAL');
 
 const where = upToId ? 'where id <= ?' : '';
-const payments = db.prepare('select p.id, p.invoice_id, p.amount, p.category, p.method, p.reason, p.marked_by, p.marked_at, c.name, f.month from payments p join invoices f on f.id = p.invoice_id join children c on c.id = f.child_id ' + where + ' order by p.id').all(...(upToId ? [upToId] : []));
+const payments = db
+  .prepare(
+    'select p.id, p.invoice_id, p.amount, p.category, p.method, p.reason, p.marked_by, p.marked_at, c.name, f.month from payments p join invoices f on f.id = p.invoice_id join children c on c.id = f.child_id ' +
+      where +
+      ' order by p.id'
+  )
+  .all(...(upToId ? [upToId] : []));
 
 if (!payments.length) {
   console.log('No payments to delete.');

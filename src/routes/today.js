@@ -133,7 +133,12 @@ module.exports = function (r, ctx) {
   r.get('/luna', ctx.requireTeacher, (req, res) => {
     const month = h.isMonth(req.query.luna) ? req.query.luna : h.currentMonth(ctx.clock());
     const today = h.todayISO(ctx.clock());
-    const recorded = new Map(db.prepare('SELECT * FROM days WHERE date LIKE ?').all(month + '-%').map((z) => [z.date, z]));
+    const recorded = new Map(
+      db
+        .prepare('SELECT * FROM days WHERE date LIKE ?')
+        .all(month + '-%')
+        .map((z) => [z.date, z])
+    );
     const cnt = new Map();
     for (const row of db.prepare('SELECT date, SUM(meal_order) AS p FROM attendance WHERE date LIKE ? GROUP BY date').all(month + '-%')) {
       cnt.set(row.date, row.p);
@@ -187,7 +192,8 @@ module.exports = function (r, ctx) {
     const { date, childId, a } = req.body || {};
     if (!h.isDate(date)) return res.status(400).send('dată invalidă');
     if (isMonthClosed(db, date)) return res.status(409).send('Luna e închisă. Redeschide luna din Facturi.');
-    if (isDayBlocked(db, date)) return res.status(409).send('Zi liberă în calendarul școlar. Deblocheaz-o din ecranul „Azi" dacă totuși ați ținut program.');
+    if (isDayBlocked(db, date))
+      return res.status(409).send('Zi liberă în calendarul școlar. Deblocheaz-o din ecranul „Azi" dacă totuși ați ținut program.');
     const child = db.prepare('SELECT * FROM children WHERE id = ? AND active = 1').get(Number(childId));
     if (!child) return res.status(404).send('copil inexistent');
     const current = d.readDay(db, child.id, date);

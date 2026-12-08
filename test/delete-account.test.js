@@ -40,12 +40,19 @@ async function makeWorld() {
 
 function login(app, user) {
   const a = request.agent(app);
-  return a.post('/login').type('form').send({ username: user, password: 'parola12345' }).then(() => a);
+  return a
+    .post('/login')
+    .type('form')
+    .send({ username: user, password: 'parola12345' })
+    .then(() => a);
 }
 
 test('the teacher can delete a parent account', async () => {
   const { db, prof, popescu } = await makeWorld();
-  const r = await prof.post('/api/utilizator/sterge').set('x-csrf-token', await csrf(prof)).send({ id: popescu.id });
+  const r = await prof
+    .post('/api/utilizator/sterge')
+    .set('x-csrf-token', await csrf(prof))
+    .send({ id: popescu.id });
   assert.strictEqual(r.status, 200);
   assert.strictEqual(r.body.ok, true);
   assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM users WHERE id = ?').get(popescu.id).c, 0);
@@ -53,7 +60,10 @@ test('the teacher can delete a parent account', async () => {
 
 test('the deleted account can no longer log in, but the child stays', async () => {
   const { db, app, prof, popescu } = await makeWorld();
-  await prof.post('/api/utilizator/sterge').set('x-csrf-token', await csrf(prof)).send({ id: popescu.id });
+  await prof
+    .post('/api/utilizator/sterge')
+    .set('x-csrf-token', await csrf(prof))
+    .send({ id: popescu.id });
   const r = await request(app).post('/login').type('form').send({ username: 'popescu', password: 'parola12345' });
   assert.strictEqual(r.status, 401, 'login refuzat');
   assert.match(r.text, /Intrare/);
@@ -79,7 +89,10 @@ test('the payment history keeps the name of the author after the account is dele
   const before = d.invoicePayments(db, invoice.id);
   assert.strictEqual(before[0].author, 'Ionescu Radu');
 
-  await prof.post('/api/utilizator/sterge').set('x-csrf-token', await csrf(prof)).send({ id: ionescu.id });
+  await prof
+    .post('/api/utilizator/sterge')
+    .set('x-csrf-token', await csrf(prof))
+    .send({ id: ionescu.id });
 
   const after = d.invoicePayments(db, invoice.id);
   assert.strictEqual(after.length, 1, 'the payment stays');
@@ -91,7 +104,10 @@ test('the payment history keeps the name of the author after the account is dele
 test('the teacher account cannot be deleted', async () => {
   const { db, prof } = await makeWorld();
   const self = db.prepare("SELECT * FROM users WHERE role='teacher'").get();
-  const r = await prof.post('/api/utilizator/sterge').set('x-csrf-token', await csrf(prof)).send({ id: self.id });
+  const r = await prof
+    .post('/api/utilizator/sterge')
+    .set('x-csrf-token', await csrf(prof))
+    .send({ id: self.id });
   assert.strictEqual(r.status, 400);
   assert.match(r.body.error, /nu se poate șterge/);
   assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM users WHERE role=?').get('teacher').c, 1);
@@ -100,7 +116,10 @@ test('the teacher account cannot be deleted', async () => {
 test('a parent cannot delete accounts', async () => {
   const { db, app, ionescu } = await makeWorld();
   const p = await login(app, 'popescu');
-  const r = await p.post('/api/utilizator/sterge').set('x-csrf-token', await csrf(p)).send({ id: ionescu.id });
+  const r = await p
+    .post('/api/utilizator/sterge')
+    .set('x-csrf-token', await csrf(p))
+    .send({ id: ionescu.id });
   assert.strictEqual(r.status, 403);
   assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM users WHERE id=?').get(ionescu.id).c, 1);
 });

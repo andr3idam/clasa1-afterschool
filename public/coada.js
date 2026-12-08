@@ -17,7 +17,11 @@
 
     function read() {
       let o = {};
-      try { o = JSON.parse(storage.getItem(KEY) || '{}') || {}; } catch { o = {}; }
+      try {
+        o = JSON.parse(storage.getItem(KEY) || '{}') || {};
+      } catch {
+        o = {};
+      }
       const limit = now() - MAX_AGE;
       for (const k of Object.keys(o)) if (!o[k] || o[k].at < limit) delete o[k];
       return o;
@@ -26,14 +30,22 @@
       try {
         if (Object.keys(o).length) storage.setItem(KEY, JSON.stringify(o));
         else storage.removeItem(KEY);
-      } catch { /* storage full / private mode: stays in memory only */ }
+      } catch {
+        /* storage full / private mode: stays in memory only */
+      }
     }
     const key = (m) => m.date + '|' + m.childId + '|' + m.field;
     const unsaved = () => Object.keys(read()).length;
 
     function announce(state) {
       const s = { state, unsaved: unsaved() };
-      for (const f of listeners) { try { f(s); } catch { /* ignore */ } }
+      for (const f of listeners) {
+        try {
+          f(s);
+        } catch {
+          /* ignore */
+        }
+      }
     }
 
     async function sendOne(m) {
@@ -42,12 +54,18 @@
         const resp = await send(m);
         const o = read();
         // remove only if no newer value for the same cell appeared in the meantime
-        if (o[key(m)] && o[key(m)].at === m.at) { delete o[key(m)]; write(o); }
+        if (o[key(m)] && o[key(m)].at === m.at) {
+          delete o[key(m)];
+          write(o);
+        }
         return { state: 'salvat', response: resp };
       } catch (e) {
         if (e && e.network) return { state: 'in-coada' };
         const o = read();
-        if (o[key(m)] && o[key(m)].at === m.at) { delete o[key(m)]; write(o); }
+        if (o[key(m)] && o[key(m)].at === m.at) {
+          delete o[key(m)];
+          write(o);
+        }
         return { state: 'refuzat', error: (e && e.message) || 'eroare' };
       } finally {
         inProgress--;

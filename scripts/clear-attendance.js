@@ -28,17 +28,38 @@ const BACKUP_DIR = process.env.DIR_COPII || '/app/data/backups';
   })();
 
   const after = db.prepare('SELECT COUNT(*) c FROM attendance').get().c;
-  console.log('after: attendance =', after, 'menus =', db.prepare("SELECT COUNT(*) c FROM days WHERE menu IS NOT NULL AND menu <> ''").get().c);
-  console.log('kept: payments =', db.prepare('SELECT COUNT(*) c FROM payments').get().c,
-    ', invoices =', db.prepare('SELECT COUNT(*) c FROM invoices').get().c, '(were', invoicesBefore + ')',
-    ', children =', db.prepare('SELECT COUNT(*) c FROM children').get().c);
+  console.log(
+    'after: attendance =',
+    after,
+    'menus =',
+    db.prepare("SELECT COUNT(*) c FROM days WHERE menu IS NOT NULL AND menu <> ''").get().c
+  );
+  console.log(
+    'kept: payments =',
+    db.prepare('SELECT COUNT(*) c FROM payments').get().c,
+    ', invoices =',
+    db.prepare('SELECT COUNT(*) c FROM invoices').get().c,
+    '(were',
+    invoicesBefore + ')',
+    ', children =',
+    db.prepare('SELECT COUNT(*) c FROM children').get().c
+  );
 
   // what the screens will show for the months still open
   const cfg = loadConfig(CONFIG);
   const d = require(SRC_ROOT + '/data');
   for (const month of ['2026-12', '2027-01']) {
     const s = d.monthState(db, cfg, month, new Date());
-    console.log(month, 'closed:', s.closed, '| teacher total:', s.totals.teacherTotal.toFixed(2),
-      '| meals:', s.totals.mealTotal.toFixed(2), '| unrecorded days:', s.unrecordedDays.length);
+    console.log(
+      month,
+      'closed:',
+      s.closed,
+      '| teacher total:',
+      s.totals.teacherTotal.toFixed(2),
+      '| meals:',
+      s.totals.mealTotal.toFixed(2),
+      '| unrecorded days:',
+      s.unrecordedDays.length
+    );
   }
 })();

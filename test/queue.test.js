@@ -15,7 +15,13 @@ const serverError = (msg) => Object.assign(new Error(msg), { status: 409 });
 
 test('a successful change does not stay in the queue', async () => {
   const sent = [];
-  const c = createQueue({ storage: memory(), send: async (x) => { sent.push(x); return { ok: true }; } });
+  const c = createQueue({
+    storage: memory(),
+    send: async (x) => {
+      sent.push(x);
+      return { ok: true };
+    },
+  });
   await c.add({ date: '2026-12-03', childId: 1, field: 'present', value: 0 });
   assert.strictEqual(c.unsaved(), 0);
   assert.strictEqual(sent.length, 1);
@@ -24,7 +30,13 @@ test('a successful change does not stay in the queue', async () => {
 test('without network: it stays in the queue, persisted, and is sent on retry', async () => {
   const monthInfo = memory();
   let online = false;
-  const c = createQueue({ storage: monthInfo, send: async () => { if (!online) throw networkError(); return { ok: true }; } });
+  const c = createQueue({
+    storage: monthInfo,
+    send: async () => {
+      if (!online) throw networkError();
+      return { ok: true };
+    },
+  });
   const result = await c.add({ date: '2026-12-03', childId: 1, field: 'present', value: 0 });
   assert.strictEqual(result.state, 'in-coada');
   assert.strictEqual(c.unsaved(), 1);
@@ -41,18 +53,33 @@ test('without network: it stays in the queue, persisted, and is sent on retry', 
 test('the same cell changed several times offline: only the last value is sent', async () => {
   const sent = [];
   let online = false;
-  const c = createQueue({ storage: memory(), send: async (x) => { if (!online) throw networkError(); sent.push(x); return { ok: true }; } });
+  const c = createQueue({
+    storage: memory(),
+    send: async (x) => {
+      if (!online) throw networkError();
+      sent.push(x);
+      return { ok: true };
+    },
+  });
   await c.add({ date: '2026-12-03', childId: 1, field: 'present', value: 0 });
   await c.add({ date: '2026-12-03', childId: 1, field: 'present', value: 1 });
   await c.add({ date: '2026-12-03', childId: 1, field: 'meal_order', value: 1 });
   assert.strictEqual(c.unsaved(), 2);
   online = true;
   await c.retry();
-  assert.deepStrictEqual(sent.map((x) => [x.field, x.value]).sort(), [['meal_order', 1], ['present', 1]]);
+  assert.deepStrictEqual(sent.map((x) => [x.field, x.value]).sort(), [
+    ['meal_order', 1],
+    ['present', 1],
+  ]);
 });
 
 test('server error (e.g. closed month): it is not retried, it leaves the queue', async () => {
-  const c = createQueue({ storage: memory(), send: async () => { throw serverError('luna e închisă'); } });
+  const c = createQueue({
+    storage: memory(),
+    send: async () => {
+      throw serverError('luna e închisă');
+    },
+  });
   const result = await c.add({ date: '2026-11-03', childId: 1, field: 'present', value: 0 });
   assert.strictEqual(result.state, 'refuzat');
   assert.strictEqual(result.error, 'luna e închisă');
@@ -62,9 +89,18 @@ test('server error (e.g. closed month): it is not retried, it leaves the queue',
 test('changes older than 12 hours are no longer sent', async () => {
   const monthInfo = memory();
   const old = Date.now() - 13 * 3600 * 1000;
-  monthInfo.setItem('c1-coada', JSON.stringify({ '2026-12-01|1|prezent': { date: '2026-12-01', childId: 1, field: 'present', value: 0, at: old } }));
+  monthInfo.setItem(
+    'c1-coada',
+    JSON.stringify({ '2026-12-01|1|prezent': { date: '2026-12-01', childId: 1, field: 'present', value: 0, at: old } })
+  );
   const sent = [];
-  const c = createQueue({ storage: monthInfo, send: async (x) => { sent.push(x); return { ok: true }; } });
+  const c = createQueue({
+    storage: monthInfo,
+    send: async (x) => {
+      sent.push(x);
+      return { ok: true };
+    },
+  });
   assert.strictEqual(c.unsaved(), 0);
   await c.retry();
   assert.strictEqual(sent.length, 0);
@@ -73,7 +109,13 @@ test('changes older than 12 hours are no longer sent', async () => {
 test('listeners learn the state: saved / saving / unsaved', async () => {
   const states = [];
   let online = false;
-  const c = createQueue({ storage: memory(), send: async () => { if (!online) throw networkError(); return { ok: true }; } });
+  const c = createQueue({
+    storage: memory(),
+    send: async () => {
+      if (!online) throw networkError();
+      return { ok: true };
+    },
+  });
   c.listen((s) => states.push(s.state + ':' + s.unsaved));
   await c.add({ date: '2026-12-03', childId: 1, field: 'present', value: 0 });
   online = true;

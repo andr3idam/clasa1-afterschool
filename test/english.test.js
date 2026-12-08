@@ -61,7 +61,11 @@ test('config: englishLessonPrice defaults to 20, englishDay defaults to Wednesda
   const fs = require('fs');
   const f = require('path').join(require('os').tmpdir(), `c1-eng-${process.pid}.json`);
   fs.writeFileSync(f, JSON.stringify({ classroomCode: 'ABCD', englishDay: 9 }));
-  try { assert.throws(() => loadConfig(f), /englishDay/); } finally { fs.unlinkSync(f); }
+  try {
+    assert.throws(() => loadConfig(f), /englishDay/);
+  } finally {
+    fs.unlinkSync(f);
+  }
 });
 
 // ---- integrare ----

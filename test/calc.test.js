@@ -80,11 +80,7 @@ test('rot', () => {
 
 test('remainders: the two pockets are computed separately', () => {
   const { balances, amountsByCategory } = require('../src/calc');
-  const payments = [
-    { amount: 50, category: 'teacher' },
-    { amount: 20, category: 'meal' },
-    { amount: 5 },
-  ];
+  const payments = [{ amount: 50, category: 'teacher' }, { amount: 20, category: 'meal' }, { amount: 5 }];
   assert.deepStrictEqual(amountsByCategory(payments), { teacher: 55, meal: 20 });
   const r = balances(100, 60, payments);
   assert.strictEqual(r.teacherPaid, 55);

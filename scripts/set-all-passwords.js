@@ -39,14 +39,15 @@ const db = openDb(dbPath);
   const hash = await auth.hashPassword(password);
 
   const run = db.transaction((rows) => {
-    const st = db.prepare(
-      'UPDATE users SET password_hash = ?, temporary_password = ?, session_version = session_version + 1 WHERE id = ?'
-    );
+    const st = db.prepare('UPDATE users SET password_hash = ?, temporary_password = ?, session_version = session_version + 1 WHERE id = ?');
     for (const u of rows) st.run(hash, forceChange ? 1 : 0, u.id);
   });
   run(users);
 
-  const check = await auth.verifyPassword(password, db.prepare('SELECT password_hash FROM users WHERE id = ?').get(users[0].id).password_hash);
+  const check = await auth.verifyPassword(
+    password,
+    db.prepare('SELECT password_hash FROM users WHERE id = ?').get(users[0].id).password_hash
+  );
   console.log(
     JSON.stringify(
       {

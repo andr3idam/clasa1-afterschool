@@ -23,7 +23,9 @@ window.c1 = (function () {
     el.className = 'banner ' + (type || '');
     el.scrollIntoView({ block: 'nearest' });
     clearTimeout(timer);
-    timer = setTimeout(function () { el.classList.add('ascuns'); }, 6000);
+    timer = setTimeout(function () {
+      el.classList.add('ascuns');
+    }, 6000);
   }
 
   /** „1.234,5" / „1234,50" / „1234.5" → 1234.5 ; anything else → NaN */
@@ -37,7 +39,11 @@ window.c1 = (function () {
   }
 
   function lei(n) {
-    return Number(n || 0).toFixed(2).replace('.', ',') + ' lei';
+    return (
+      Number(n || 0)
+        .toFixed(2)
+        .replace('.', ',') + ' lei'
+    );
   }
 
   /**
@@ -87,12 +93,12 @@ window.c1 = (function () {
       let done = false;
 
       dlg.querySelector('.dlg-titlu').textContent = o.title || 'Sumă';
-      dlg.querySelector('.dlg-detaliu').textContent =
-        o.detail || (max ? 'Rest de plată: ' + lei(max) : '');
-      dlg.querySelector('.dlg-ok').textContent =
-        o.buttonLabel || (withReason ? 'Scoate suma' : 'Înregistrează');
+      dlg.querySelector('.dlg-detaliu').textContent = o.detail || (max ? 'Rest de plată: ' + lei(max) : '');
+      dlg.querySelector('.dlg-ok').textContent = o.buttonLabel || (withReason ? 'Scoate suma' : 'Înregistrează');
       const initial = o.initialValue !== undefined ? o.initialValue : max;
-      amountField.value = Number(initial || 0).toFixed(2).replace('.', ',');
+      amountField.value = Number(initial || 0)
+        .toFixed(2)
+        .replace('.', ',');
       if (reasonField) reasonField.value = '';
       error.hidden = true;
       error.textContent = '';
@@ -220,20 +226,31 @@ window.c1 = (function () {
       if (o.write) {
         dlg.querySelector('.dlg-scrie-t').textContent = 'Scrie ' + o.write + ' ca să confirmi';
         yes.disabled = true;
-        field.oninput = function () { yes.disabled = field.value.trim() !== o.write; };
+        field.oninput = function () {
+          yes.disabled = field.value.trim() !== o.write;
+        };
       }
       function finish(v) {
         if (done) return;
         done = true;
-        try { dlg.close(); } catch { /* already closed */ }
+        try {
+          dlg.close();
+        } catch {
+          /* already closed */
+        }
         resolve(v);
       }
       dlg.querySelector('.dlg-da').onclick = function () {
         if (o.write && field.value.trim() !== o.write) return;
         finish(o.write ? field.value.trim() : true);
       };
-      dlg.querySelector('.dlg-nu').onclick = function () { finish(false); };
-      dlg.oncancel = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); finish(false); };
+      dlg.querySelector('.dlg-nu').onclick = function () {
+        finish(false);
+      };
+      dlg.oncancel = function (ev) {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        finish(false);
+      };
       if (typeof dlg.showModal === 'function') dlg.showModal();
       else dlg.setAttribute('open', '');
     });
@@ -272,23 +289,35 @@ window.c1 = (function () {
         inp.type = 'text';
         inp.readOnly = true;
         inp.value = line.value;
-        inp.addEventListener('focus', function () { inp.select(); });
+        inp.addEventListener('focus', function () {
+          inp.select();
+        });
         labelEl.appendChild(inp);
         zone.appendChild(labelEl);
       }
       function finish() {
         if (done) return;
         done = true;
-        try { dlg.close(); } catch { /* already closed */ }
+        try {
+          dlg.close();
+        } catch {
+          /* already closed */
+        }
         resolve(true);
       }
       dlg.querySelector('.dlg-ok').onclick = finish;
-      dlg.oncancel = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); finish(); };
+      dlg.oncancel = function (ev) {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        finish();
+      };
       if (typeof dlg.showModal === 'function') dlg.showModal();
       else dlg.setAttribute('open', '');
       setTimeout(function () {
         const first = zone.querySelector('input');
-        if (first) { first.focus(); first.select(); }
+        if (first) {
+          first.focus();
+          first.select();
+        }
       }, 30);
     });
   }
@@ -303,15 +332,29 @@ window.c1 = (function () {
   const buttons = group.querySelectorAll('[data-filtru]');
   const key = 'c1-filtru-' + location.pathname;
   function apply(f) {
-    buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.filtru === f)); });
+    buttons.forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.filtru === f));
+    });
     document.querySelectorAll('.plata[data-de-incasat]').forEach(function (el) {
       el.classList.toggle('ascunsa', f === 'rest' && el.dataset.deIncasat !== '1');
     });
-    try { sessionStorage.setItem(key, f); } catch { /* private mode */ }
+    try {
+      sessionStorage.setItem(key, f);
+    } catch {
+      /* private mode */
+    }
   }
-  buttons.forEach(function (b) { b.addEventListener('click', function () { apply(b.dataset.filtru); }); });
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      apply(b.dataset.filtru);
+    });
+  });
   let initial = 'rest';
-  try { initial = sessionStorage.getItem(key) || 'rest'; } catch { /* private mode */ }
+  try {
+    initial = sessionStorage.getItem(key) || 'rest';
+  } catch {
+    /* private mode */
+  }
   if (!document.querySelector('.plata[data-de-incasat="1"]')) initial = 'toti';
   apply(initial);
 })();
@@ -339,7 +382,11 @@ window.c1 = (function () {
       textarea.style.top = '-1000px';
       document.body.appendChild(textarea);
       textarea.select();
-      try { document.execCommand('copy'); } catch { /* nothing */ }
+      try {
+        document.execCommand('copy');
+      } catch {
+        /* nothing */
+      }
       textarea.remove();
     }
     say('Rezumatul e copiat — lipește-l în WhatsApp.', 'verde');
@@ -351,7 +398,9 @@ window.c1 = (function () {
       try {
         const month = b.dataset.luna ? '?luna=' + encodeURIComponent(b.dataset.luna) : '';
         const r = await fetch(bp + '/api/rezumat' + month);
-        const j = await r.json().catch(function () { return { ok: false, error: 'răspuns invalid' }; });
+        const j = await r.json().catch(function () {
+          return { ok: false, error: 'răspuns invalid' };
+        });
         if (!r.ok || !j.ok) throw new Error(j.error || 'eroare ' + r.status);
 
         if (navigator.share) {

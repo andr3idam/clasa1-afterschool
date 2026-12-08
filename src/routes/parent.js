@@ -9,7 +9,10 @@ function dayDetails(db, config, childId, month, now = new Date()) {
   const d = require('../data');
   const isCurrent = month === today.slice(0, 7);
   const attMap = new Map(
-    db.prepare('SELECT * FROM attendance WHERE child_id = ? AND date LIKE ?').all(childId, month + '-%').map((r) => [r.date, r])
+    db
+      .prepare('SELECT * FROM attendance WHERE child_id = ? AND date LIKE ?')
+      .all(childId, month + '-%')
+      .map((r) => [r.date, r])
   );
   const out = [];
   for (const date of h.daysOfMonth(month)) {

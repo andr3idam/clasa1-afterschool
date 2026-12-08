@@ -20,7 +20,10 @@ const output = {
   calendar_days: db.prepare("SELECT COUNT(*) AS c FROM days WHERE source = 'calendar'").get().c,
   manual_recorded_days: db.prepare("SELECT COUNT(*) AS c FROM days WHERE source IS NULL OR source = 'manual'").get().c,
   attendance_rows: db.prepare('SELECT COUNT(*) AS c FROM attendance').get().c,
-  closed_months: db.prepare('SELECT month FROM months WHERE closed = 1').all().map((r) => r.month),
+  closed_months: db
+    .prepare('SELECT month FROM months WHERE closed = 1')
+    .all()
+    .map((r) => r.month),
   invoices: db.prepare('SELECT COUNT(*) AS c FROM invoices').get().c,
   payments: db.prepare('SELECT COUNT(*) AS c FROM payments').get().c,
   user_version: db.pragma('user_version')[0].user_version,

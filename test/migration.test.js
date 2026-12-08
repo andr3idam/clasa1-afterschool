@@ -91,7 +91,6 @@ CREATE TABLE IF NOT EXISTS plati(
 CREATE INDEX IF NOT EXISTS idx_plati_factura ON plati(factura_id);
 `;
 
-
 const TABLES = ['children', 'users', 'days', 'attendance', 'months', 'invoices', 'payments'];
 const OLD_TABLES = ['copii', 'utilizatori', 'zile', 'prezenta', 'luni', 'facturi', 'plati'];
 
@@ -117,10 +116,24 @@ function buildV8(file) {
   u.run('popescu', 'h2', 'Mama Ana', 'parinte', 1, 1, 'activ', 0, 0, now);
   u.run('ionescu', 'h3', 'Tata Mihai', 'parinte', 2, 0, 'in_asteptare', 1, 0, now);
   u.run('vlad', 'h4', 'Vlad', 'parinte', 2, 0, 'dezactivat', 0, 1, now);
-  db.prepare('INSERT INTO zile(data, scoala, meniu, descriere, sursa, notat_de, notat_la) VALUES(?,?,?,?,?,?,?)')
-    .run('2026-12-01', 0, null, 'Ziua Națională', 'calendar', null, null);
-  db.prepare('INSERT INTO zile(data, scoala, meniu, descriere, sursa, notat_de, notat_la) VALUES(?,?,?,?,?,?,?)')
-    .run('2026-12-02', 1, 'supă', null, 'manual', 1, now);
+  db.prepare('INSERT INTO zile(data, scoala, meniu, descriere, sursa, notat_de, notat_la) VALUES(?,?,?,?,?,?,?)').run(
+    '2026-12-01',
+    0,
+    null,
+    'Ziua Națională',
+    'calendar',
+    null,
+    null
+  );
+  db.prepare('INSERT INTO zile(data, scoala, meniu, descriere, sursa, notat_de, notat_la) VALUES(?,?,?,?,?,?,?)').run(
+    '2026-12-02',
+    1,
+    'supă',
+    null,
+    'manual',
+    1,
+    now
+  );
   const p = db.prepare('INSERT INTO prezenta(copil_id, data, prezent, comanda) VALUES(?,?,?,?)');
   p.run(1, '2026-12-02', 1, 1);
   p.run(1, '2026-12-03', 0, 0);
@@ -156,16 +169,31 @@ test('v8 -> v9: data is preserved with English names, FKs intact, the second ope
     buildV8(file);
     const db = openDb(file);
     assert.strictEqual(db.pragma('user_version', { simple: true }), 9);
-    const names = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((r) => r.name);
+    const names = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+      .all()
+      .map((r) => r.name);
     for (const t of TABLES) assert.ok(names.includes(t), t);
     for (const t of OLD_TABLES) assert.ok(!names.includes(t), 'tabel vechi rămas: ' + t);
     assert.deepStrictEqual(db.pragma('foreign_key_check'), []);
 
-    assert.deepStrictEqual(db.prepare('SELECT id, name, active FROM children ORDER BY id').all(),
-      [{ id: 1, name: 'Popescu Ana', active: 1 }, { id: 2, name: 'Ionescu Mihai', active: 0 }]);
-    const users = db.prepare('SELECT username, role, child_id, collector, state, temporary_password, session_version FROM users ORDER BY id').all();
+    assert.deepStrictEqual(db.prepare('SELECT id, name, active FROM children ORDER BY id').all(), [
+      { id: 1, name: 'Popescu Ana', active: 1 },
+      { id: 2, name: 'Ionescu Mihai', active: 0 },
+    ]);
+    const users = db
+      .prepare('SELECT username, role, child_id, collector, state, temporary_password, session_version FROM users ORDER BY id')
+      .all();
     assert.deepStrictEqual(users, [
-      { username: 'invatatoare', role: 'teacher', child_id: null, collector: 0, state: 'active', temporary_password: 0, session_version: 2 },
+      {
+        username: 'invatatoare',
+        role: 'teacher',
+        child_id: null,
+        collector: 0,
+        state: 'active',
+        temporary_password: 0,
+        session_version: 2,
+      },
       { username: 'popescu', role: 'parent', child_id: 1, collector: 1, state: 'active', temporary_password: 0, session_version: 0 },
       { username: 'ionescu', role: 'parent', child_id: 2, collector: 0, state: 'pending', temporary_password: 1, session_version: 0 },
       { username: 'vlad', role: 'parent', child_id: 2, collector: 0, state: 'disabled', temporary_password: 0, session_version: 1 },
@@ -187,22 +215,58 @@ test('v8 -> v9: data is preserved with English names, FKs intact, the second ope
     const inv = db.prepare('SELECT * FROM invoices ORDER BY id').all();
     assert.strictEqual(inv.length, 2);
     assert.deepStrictEqual(
-      { m: inv[0].month, c: inv[0].child_id, d: inv[0].days_present, p: inv[0].portions, ta: inv[0].total_afterschool, tf: inv[0].total_food, t: inv[0].total, prov: inv[0].provisional, el: inv[0].english_lessons, te: inv[0].total_english },
-      { m: '2026-11', c: 1, d: 10, p: 8, ta: 320, tf: 160, t: 480, prov: 0, el: 2, te: 40 });
+      {
+        m: inv[0].month,
+        c: inv[0].child_id,
+        d: inv[0].days_present,
+        p: inv[0].portions,
+        ta: inv[0].total_afterschool,
+        tf: inv[0].total_food,
+        t: inv[0].total,
+        prov: inv[0].provisional,
+        el: inv[0].english_lessons,
+        te: inv[0].total_english,
+      },
+      { m: '2026-11', c: 1, d: 10, p: 8, ta: 320, tf: 160, t: 480, prov: 0, el: 2, te: 40 }
+    );
     assert.strictEqual(inv[1].provisional, 1);
-    const pays = db.prepare('SELECT invoice_id, amount, method, category, reason, marked_by, marked_by_name FROM payments ORDER BY id').all();
+    const pays = db
+      .prepare('SELECT invoice_id, amount, method, category, reason, marked_by, marked_by_name FROM payments ORDER BY id')
+      .all();
     assert.deepStrictEqual(pays, [
       { invoice_id: 1, amount: 320, method: 'cash', category: 'teacher', reason: null, marked_by: 1, marked_by_name: 'Învățătoarea' },
       { invoice_id: 1, amount: 160, method: 'transfer', category: 'meal', reason: null, marked_by: 2, marked_by_name: 'Mama Ana' },
-      { invoice_id: 1, amount: -20, method: 'cash', category: 'teacher', reason: 'am greșit suma', marked_by: 1, marked_by_name: 'Învățătoarea' },
+      {
+        invoice_id: 1,
+        amount: -20,
+        method: 'cash',
+        category: 'teacher',
+        reason: 'am greșit suma',
+        marked_by: 1,
+        marked_by_name: 'Învățătoarea',
+      },
       { invoice_id: 2, amount: 10, method: 'cash', category: 'teacher', reason: null, marked_by: null, marked_by_name: 'Cont șters' },
     ]);
 
     // indexes renamed, constraints still enforced
-    const idx = db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_%' ORDER BY name").all().map((r) => r.name);
+    const idx = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_%' ORDER BY name")
+      .all()
+      .map((r) => r.name);
     assert.deepStrictEqual(idx, ['idx_attendance_date', 'idx_invoices_month', 'idx_payments_invoice', 'idx_users_child']);
-    assert.throws(() => db.prepare("INSERT INTO payments(invoice_id, amount, method, marked_at) VALUES(99, 1, 'cash', 'x')").run(), /FOREIGN KEY/);
-    assert.throws(() => db.prepare("INSERT INTO invoices(month, child_id, days_present, portions, total_afterschool, total_food, total, generated_at) VALUES('2026-11', 1, 0, 0, 0, 0, 0, 'x')").run(), /UNIQUE/);
+    assert.throws(
+      () => db.prepare("INSERT INTO payments(invoice_id, amount, method, marked_at) VALUES(99, 1, 'cash', 'x')").run(),
+      /FOREIGN KEY/
+    );
+    assert.throws(
+      () =>
+        db
+          .prepare(
+            "INSERT INTO invoices(month, child_id, days_present, portions, total_afterschool, total_food, total, generated_at) VALUES('2026-11', 1, 0, 0, 0, 0, 0, 'x')"
+          )
+          .run(),
+      /UNIQUE/
+    );
 
     // a safety copy of the old database was written next to it
     const backups = fs.readdirSync(path.join(dir, 'backups'));
@@ -246,11 +310,27 @@ test('the new database and the migrated database have the same tables, columns a
     const migrated = openDb(file);
     const fresh = openDb(':memory:');
     assert.strictEqual(fresh.pragma('user_version', { simple: true }), 9);
-    const shape = (db) => Object.fromEntries(TABLES.map((t) => [t,
-      db.pragma(`table_info(${t})`).map((c) => [c.name, c.type, c.notnull, c.pk]).sort()]));
+    const shape = (db) =>
+      Object.fromEntries(
+        TABLES.map((t) => [
+          t,
+          db
+            .pragma(`table_info(${t})`)
+            .map((c) => [c.name, c.type, c.notnull, c.pk])
+            .sort(),
+        ])
+      );
     assert.deepStrictEqual(shape(migrated), shape(fresh));
-    const fk = (db) => Object.fromEntries(TABLES.map((t) => [t,
-      db.pragma(`foreign_key_list(${t})`).map((r) => [r.table, r.from, r.to]).sort()]));
+    const fk = (db) =>
+      Object.fromEntries(
+        TABLES.map((t) => [
+          t,
+          db
+            .pragma(`foreign_key_list(${t})`)
+            .map((r) => [r.table, r.from, r.to])
+            .sort(),
+        ])
+      );
     assert.deepStrictEqual(fk(migrated), fk(fresh));
     // fresh database has English defaults
     fresh.exec("INSERT INTO children(name, created_at) VALUES('x', 'x')");
