@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Test double for docker(1).
+# Records every call in $FAKE_LOG and answers deterministically from FAKE_* variables.
+set -u
+printf 'docker %s\n' "$*" >> "${FAKE_LOG:?FAKE_LOG must be set}"
+
+cmd="${1:-}"
+case "$cmd" in
+  pull)
+    [ "${FAKE_PULL_FAIL:-0}" = 1 ] && exit 1
+    exit 0 ;;
+  image)
+    # docker image inspect <ref>
+    if [ "${3:-}" = "clasa1:previous" ] && [ "${FAKE_HAS_PREVIOUS:-1}" != 1 ]; then exit 1; fi
+    exit 0 ;;
+  tag|stop|rm) exit 0 ;;
+  inspect)
+    # docker inspect -f <format> <target>
+    case "${3:-}" in
+      *revision*) printf '%s\n' "${FAKE_LABEL_SHA:-}" ;;
+      *Health*) printf '%s\n' "${FAKE_HEALTH:-healthy}" ;;
+      *Image*) printf '%s\n' "${FAKE_IMAGE_ID:-sha256:old}" ;;
+      *) printf '\n' ;;
+    esac
+    exit 0 ;;
+  exec)
+    script="${*: -1}"
+    case "$script" in
+      *user_version*)
+        count_file="${FAKE_LOG}.user_version"
+        n=$(cat "$count_file" 2>/dev/null || echo 0)
+        n=$((n + 1))
+        printf '%s' "$n" > "$count_file"
+        if [ "$n" = 1 ]; then
+          printf '%s\n' "${FAKE_USER_VERSION_BEFORE:-0}"
+        else
+          printf '%s\n' "${FAKE_USER_VERSION_AFTER:-0}"
+        fi ;;
+      *backup*)
+        [ "${FAKE_BACKUP_FAIL:-0}" = 1 ] && exit 1 ;;
+    esac
+    exit 0 ;;
+  run) exit 0 ;;
+esac
+exit 0
