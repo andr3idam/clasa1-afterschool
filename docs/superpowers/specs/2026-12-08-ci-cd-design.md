@@ -92,7 +92,7 @@ model, on the condition that it is **reversible**: it can be switched off or rem
 ```
 PR / push ──► ci.yml (GitHub-hosted)
                lint · format · test · docker build · smoke test      ← required checks
-push main ──► ci.yml job "image" (GitHub-hosted) ── push ghcr.io/<owner>/clasa1:<sha>
+push main ──► ci.yml job "docker" (GitHub-hosted) ── push ghcr.io/<owner>/clasa1:<sha>
           └─► job "deploy" (self-hosted, label clasa1-deploy, environment production)
                  ssh deploy@<app01>  "deploy <sha>"     (forced command, nothing else allowed)
                     <app01>: /opt/clasa1/bin/clasa1-deploy
@@ -106,11 +106,11 @@ schedule ─► uptime.yml (GitHub-hosted, every 15 min) curl public /healthz, f
 - `permissions: contents: read` at top level; jobs widen only what they need.
 - Job `check` (ubuntu-latest): checkout, setup-node 22 with npm cache, `npm ci`, `npm run lint`,
   `npm run format:check`, `npm test`.
-- Job `docker` (ubuntu-latest): build the image (no push), run it with a throwaway `SESSION_SECRET` (≥32 chars,
-  generated in the job) and a temp config copied from `config/config.example.json`, wait for `/healthz`
-  to return `ok:true`, stop it.
-- Job `image` (only on push to `main`, `needs: [check, docker]`, `permissions: packages: write`): build and push
-  `ghcr.io/<owner>/clasa1:<full-sha>` and `:main`, with OCI labels (source, revision).
+- Job `docker` (ubuntu-latest, `permissions: {contents: read, packages: write}`): build the image once with the OCI
+  labels (source, revision), run it with a throwaway `SESSION_SECRET` (≥32 chars, generated in the job) and a temp
+  config copied from `config/config.example.json`, wait for `/healthz` to return `ok:true`, stop it. When the event
+  is a push to `main`, log in to GHCR and push that same smoke-tested image as `ghcr.io/<owner>/clasa1:<full-sha>`
+  and `:main`; check/PR runs never push.
 - **Why the deploy is not protected by the workflow alone (builder-review finding):** a PR from a branch of the
   same repo runs the PR's own copy of the workflow files, so it could add a job targeting the self-hosted label
   without the `if`/`environment` guards; self-hosted runners cannot be bound to an environment, and binding a
@@ -119,7 +119,7 @@ schedule ─► uptime.yml (GitHub-hosted, every 15 min) curl public /healthz, f
   only call `deploy`/`rollback`/`status`; and <app01> refuses SHAs that are not on `main` (provenance check, §4).
   Residual risk, accepted for the hackathon: a malicious job on the runner could trigger a redeploy or rollback
   of a `main` commit, nothing more.
-- Job `deploy` (only on push to `main` or `workflow_dispatch` with a SHA input, `needs: image`):
+- Job `deploy` (only on push to `main` or `workflow_dispatch` with a SHA input, `needs: docker`):
   `runs-on: [self-hosted, clasa1-deploy]`, `environment: production`, `concurrency: production` (no parallel
   deploys, no cancel-in-progress). **No `actions/checkout`, no third-party actions**: the job is a single `run`
   step `ssh -i <key> deploy@<app01> "deploy ${{ github.sha }}"`, plus a final step printing the health result.
@@ -283,7 +283,7 @@ Each level undoes the one before without touching the others:
   reachable; <app01> sshd accepts a new `deploy` user (`AllowUsers`/`AllowGroups`), otherwise the restricted key
   goes on `<admin-user>`; <app01> → `ghcr.io`, `pkg-containers.githubusercontent.com`, `api.github.com` reachable. The
   runner's IP goes into `from=`.
-- `workflow_dispatch` deploy of an older SHA: skips the `image` job (the image already exists in GHCR) — wiring
+- `workflow_dispatch` deploy of an older SHA: skips the push step, so the existing GHCR image for that SHA is used (the `docker` job still builds and smoke-tests the checkout) — wiring
   left to the builder. The user's laptop gets its own restricted key line for manual deploys.
 
 ## Open questions (for the user)
