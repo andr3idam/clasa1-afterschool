@@ -119,7 +119,7 @@ schedule ─► uptime.yml (GitHub-hosted, every 15 min) curl public /healthz, f
   only call `deploy`/`rollback`/`status`; and <app01> refuses SHAs that are not on `main` (provenance check, §4).
   Residual risk, accepted for the hackathon: a malicious job on the runner could trigger a redeploy or rollback
   of a `main` commit, nothing more.
-- Job `deploy` (only on push to `main` or `workflow_dispatch` with a SHA input, `needs: docker`):
+- Job `deploy` (only on push to `main` or `workflow_dispatch` with a SHA input; `needs: [check, docker]`, and its `if` requires `needs.check.result == 'success'` plus docker success or a dispatch with a SHA):
   `runs-on: [self-hosted, clasa1-deploy]`, `environment: production`, `concurrency: production` (no parallel
   deploys, no cancel-in-progress). **No `actions/checkout`, no third-party actions**: the job is a single `run`
   step `ssh -i <key> deploy@<app01> "deploy ${{ github.sha }}"`, plus a final step printing the health result.
