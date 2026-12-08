@@ -1,14 +1,14 @@
-# Gate-ul de CI: singurul lucru dintre un commit și `main`.
-# Fără el, `main` se urcă pe producție fără ca testele să fi rulat
-# (vezi "producția e mereu ultimul commit de pe main" în AGENTS.md).
+# CI gate: the only thing between a commit and `main`.
+# Without it, `main` lands on production without the tests having run
+# (see "production is always the last commit on main" in AGENTS.md).
 #
-# Regula ladder (SDLC Maturity Ladder, CI-1.1..1.3, TEST-1.1..1.2):
-# pipeline-ul rulează automat pe fiecare pull request spre `main` și pe fiecare push în `main`,
-# iar un pas căzut blochează merge-ul — asta cere și "Require status checks to pass",
-# cu joburile `check` și `docker` bifate ca check-uri obligatorii.
+# Ladder rule (SDLC Maturity Ladder, CI-1.1..1.3, TEST-1.1..1.2):
+# the pipeline runs on every pull request to `main` and every push to `main`,
+# and a failing step blocks the merge — hence branch protection requires
+# the `check` and `docker` jobs as status checks.
 #
-# `workflow_dispatch` acceptă un SHA opțional: îl folosește mai târziu jobul de deploy
-# (Task 7) pentru redeploy manual pe un commit specific.
+# `workflow_dispatch` accepts an optional SHA: the deploy job (Task 7) later
+# uses it to redeploy a specific commit manually.
 name: ci
 
 on:
@@ -23,12 +23,12 @@ on:
         required: false
         default: ''
 
-# CI-2.5: token-ul de workflow primește doar citire; nimic aici nu scrie în repo.
+# CI-2.5: the workflow token is read-only; nothing here writes to the repo.
 permissions:
   contents: read
 
-# Anulează rulările vechi pe același ref, dar doar pentru PR-uri
-# (push-urile pe main rulăm până la capăt, să vedem starea reală).
+# Cancel stale runs on the same ref, but only for PRs
+# (pushes to main run to completion so we see the real state).
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -42,15 +42,15 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          # Aceeași versiune majoră ca imaginea de producție (Dockerfile: node:22-bookworm-slim).
+          # Same major as the production image (Dockerfile: node:22-bookworm-slim).
           node-version: 22
           cache: npm
-      # `npm ci` respectă package-lock.json (CI-2.2): versiunile din lock, nu altele.
+      # `npm ci` honours package-lock.json (CI-2.2): the locked versions, not others.
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
-      # shellcheck pe scripturile de deploy — dar jobul de CI există înaintea lor,
-      # deci sări pasul atâta timp cât directorul nu e încă în repo (Task 4).
+      # shellcheck the deploy scripts — but this job exists before them,
+      # so skip while the directory is not yet in the repo (Task 4).
       - name: shellcheck deploy/bin
         run: |
           if compgen -G 'deploy/bin/*' >/dev/null; then
@@ -68,13 +68,20 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Build image
         run: docker build -t clasa1:ci .
-      # Smoke test real: pornește containerul cu config de exemplu și un secret
-      # generat pe loc (mascat în loguri) și așteaptă /healthz să răspundă {"ok":true}.
+      # Real smoke test: boot the container with the example config and a freshly
+      # generated, masked secret, then wait for /healthz to answer {"ok":true}.
       - name: Smoke test
         run: |
           set -euo pipefail
           cfg="$(mktemp -d)"
-          cp config/config.example.json "$cfg/config.json"
+          # The container runs as `node` (uid 1000); mktemp creates a 0700 directory
+          # that the node user cannot traverse, and the app would silently fall back
+          # to the built-in defaults instead of reading the mounted config.
+          chmod 755 "$cfg"
+          # Change the seeded username so the log line below proves the file was read
+          # (the fallback would say "invatatoare").
+          sed 's/"invatatoare"/"ci-smoke"/' config/config.example.json > "$cfg/config.json"
+          chmod 644 "$cfg/config.json"
           secret="$(openssl rand -hex 32)"
           echo "::add-mask::$secret"
           cid="$(docker run -d \
@@ -83,7 +90,7 @@ jobs:
             -v "$cfg:/app/config:ro" \
             -p 8099:8099 \
             clasa1:ci)"
-          # Containerul se șterge indiferent de rezultat ( succes sau fail ).
+          # Remove the container whatever the outcome.
           trap 'docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
           ok=0
           for _ in $(seq 1 60); do
@@ -96,4 +103,39 @@ jobs:
             docker logs "$cid" 2>&1 || true
             exit 1
           fi
+          if ! docker logs "$cid" 2>&1 | grep -q 'teacher account created: ci-smoke'; then
+            echo '::error::the container did not read the mounted config.json (no "teacher account created: ci-smoke")'
+            docker logs "$cid" 2>&1 || true
+            exit 1
+          fi
           echo "healthz: $body"
+
+  image:
+    name: image
+    # Only pushes to main publish an image; PR runs never push.
+    if: github.event_name == 'push'
+    needs: [check, docker]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          # The production host is amd64 (P0 discovery report).
+          platforms: linux/amd64
+          tags: |
+            ghcr.io/andr3idam/clasa1:${{ github.sha }}
+            ghcr.io/andr3idam/clasa1:main
+          labels: |
+            org.opencontainers.image.source=https://github.com/andr3idam/clasa1-afterschool
+            org.opencontainers.image.revision=${{ github.sha }}
