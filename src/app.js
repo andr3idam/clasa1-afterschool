@@ -2,6 +2,7 @@
 
 const express = require('express');
 const path = require('path');
+const crypto = require('crypto');
 const auth = require('./auth');
 const h = require('./helpers');
 
@@ -89,9 +90,28 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
   app.use(express.urlencoded({ extended: false, limit: '64kb' }));
   app.use(express.json({ limit: '64kb' }));
   app.use((req, res, next) => {
+    // CSP nonce for the few views that legitimately need an inline <script>. New nonce per
+    // request, so an injected inline script cannot reuse the value.
+    res.locals.cspNonce = crypto.randomBytes(16).toString('base64');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'same-origin');
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader(
+      'Content-Security-Policy',
+      [
+        "default-src 'self'",
+        "img-src 'self' data:",
+        // inline style attributes are used in a couple of views; scripts are nonce-gated
+        "style-src 'self' 'unsafe-inline'",
+        "script-src 'self' 'nonce-" + res.locals.cspNonce + "'",
+        "connect-src 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'self'",
+        "base-uri 'none'",
+        "object-src 'none'",
+      ].join('; ')
+    );
+    if (secureCookie) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     next();
   });
 
@@ -130,7 +150,21 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
   };
   ctx.logout = (res) => res.clearCookie('c1sid', { path: '/' });
 
-  r.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '1h' }));
+  // CSS/JS are referenced as ?v=<hash of their contents>, so they never change under the
+  // same URL and can be cached for a year. Everything else keeps an hour. sw.js must NOT be
+  // cached long, or a deploy would leave phones on an old worker.
+  r.use(
+    express.static(path.join(__dirname, '..', 'public'), {
+      maxAge: '1h',
+      setHeaders(res, filePath) {
+        if (filePath.endsWith('/sw.js')) {
+          res.setHeader('Cache-Control', 'no-cache');
+        } else if (/\.(css|js)$/.test(filePath)) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        }
+      },
+    })
+  );
 
   // session + template context
   r.use((req, res, next) => {

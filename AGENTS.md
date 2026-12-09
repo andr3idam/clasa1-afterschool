@@ -109,12 +109,15 @@ code, and the teacher approves the account. The teacher can create accounts dire
 ## Interface ("Albinuțe" theme)
 
 - **The logged-in user = a single button**, top right (`.nav .iesire button.cine` in `views/partial/nav.ejs`): it
-  shows only the name, with a small arrow. On tap a **small menu opens under it**, with "Ieși din cont" (not a
-  dialog, not a question in the middle of the screen). The menu is built in `public/app.js`, lives in `<body>`
-  and is `position: fixed` — otherwise the navbar's `overflow-x: auto` would clip it. It closes on a click
-  outside, Escape, scroll and resize. The button is still a POST form with CSRF, so **without JS it logs out
-  directly**, without the menu. What is written there (`res.locals.userLabel`): for the **teacher, the
-  username** ("invatatoare"), not the role; for parents, the first word of the name ("Popescu"), not "popescu".
+  shows only the name, with a small arrow. On tap the **native popover** `#meniu-user` opens under it (not a
+  dialog, not a question in the middle of the screen), with "Ieși din cont" and "Cum se folosește". It is plain
+  markup (`popovertarget` + `popover`), so light dismiss, Escape and the focus order come from the platform;
+  `public/app.js` no longer builds or positions it. Anchor positioning (`anchor-name: --cine` on the button,
+  `position-anchor` on the menu) pins it under the button; engines without it get the UA's centered popover.
+  The trigger is `type="button"` because `popovertarget` on a submit button still submits the form (verified);
+  the no-JS logout is a `<noscript>` submit button in the same form. What is written there
+  (`res.locals.userLabel`): for the **teacher, the username** ("invatatoare"), not the role; for parents, the
+  first word of the name ("Popescu"), not "popescu".
   Below 460px the tabs squeeze, below 360px the little bee hides — the rules sit at the **end** of `app.css`,
   otherwise the ones in the theme block beat them.
 - **CSS pitfall**: `dialog.dialog-suma label { display: block }` beats the `hidden` attribute (author style beats
@@ -122,13 +125,31 @@ code, and the teacher approves the account. The teacher can create accounts dire
   the written-confirmation field showed up in every dialog, even when it was not needed.
 - Colours in `public/app.css` (`:root`): honey `--miere` on the main buttons (dark text on it, not white), amber
   `--accent` for links, green = present, red = absent, **blue `--masa` = has a meal** (so it is not confused
-  with the honey). Honeycomb background (`--fagure`, inline SVG). Dark mode through `prefers-color-scheme`.
+  with the honey). Honeycomb background (`--fagure`, inline SVG). Dark mode is `color-scheme: light dark` on
+  `:root` (so native inputs, scrollbars and the dialog backdrop follow the system) with the palette written as
+  `light-dark(light, dark)`; the plain light values stay above as a fallback for engines without `light-dark()`.
+  There is one `prefers-color-scheme` block left, only for `.marca-titlu` (a gradient, not a colour).
+- **Cross-document view transitions**: `@view-transition { navigation: auto }` cross-fades between Azi / Luna /
+  Facturi / Plăți; `.nav a.activ` carries `view-transition-name: tab-activ` so the active pill morphs. Disabled
+  under `prefers-reduced-motion`.
 - The brand is **text**, not an image: "After School" + hexagon "1C" + "Albinuțe" (`views/partial/marca.ejs`,
   `BRAND` in `src/app.js`) with the bee `public/bee.svg`. The icons (`icon-*.png`, `favicon.png`) are the bee on
   honey. The class's image logo was removed: it looked pixelated and had a white halo on a dark background.
 - **CSS/JS are versioned in the URL** (`app.css?v=<hash>`, `staticVersion()` in `src/app.js`): without it, a phone
   showed new HTML with the old style from cache (blue buttons). Every new static file included in pages must get
-  `?v=`.
+  `?v=`. Because of that, `src/app.js` serves `.css`/`.js` with `immutable, max-age=1y` and everything else with
+  an hour — **except `sw.js`, which is `no-cache`** so a deploy is not stuck behind an old worker.
+- **CSP is nonce-based** (`src/app.js`, one nonce per request in `res.locals.cspNonce`): `script-src 'self'
+  'nonce-…'`. The five views with an inline `<script>` (facturi, copii, plati, clasa, inregistrare, print) must
+  carry `nonce="<%= cspNonce %>"`; a new inline script without it is silently blocked. `style-src` allows
+  `'unsafe-inline'` because of inline `style="…"` attributes, `base-uri 'none'`, `object-src 'none'`.
+- **Service worker** (`public/sw.js`, registered from the end of `public/app.js`, only in a secure context):
+  cache-first for CSS/JS/icons — keyed on the **full URL including `?v=`**, so a new deploy is a cache miss, not a
+  stale file — network-only for pages (they are per-user; never cache HTML) with a synthetic "Fără conexiune"
+  page when the network is gone. It also relays Background Sync (`tag: c1-coada`) to open pages with
+  `postMessage({type:'c1-flush'})`, which `azi.js` turns into `queue.retry()`. The queue is still localStorage,
+  which the worker cannot read: **with no open tab, a sync flushes nothing** (moving the queue to IndexedDB is
+  the fix, not done).
 - **Two themes**: `albinute` (default) and `clasic` (grey/blue, the one from before). A switch in every page
   footer → `GET /tema/<name>?inapoi=<path>` sets the `c1tema` cookie (1 year) and returns only inside the app. The
   classic theme is an `html[data-tema="clasic"]` block at the end of `app.css`, which overrides the variables.
