@@ -15,6 +15,11 @@ attendance screen is a ruled sheet you tick, money screens are ledger openings, 
 The `clasic` theme (the grey/blue pre-Albinuțe skin) is **removed**: paper & ink is one system with a dark
 variant. One theme means one palette to keep honest, one cookie less, ~80 lines of CSS gone.
 
+One decision taken while sketching: **the money screens are tables, not cards**. A ruled table with tabular
+figures right-aligned was visibly easier to scan than a block per child, and it matches the two-pocket model —
+one table per pocket, amounts aligned in one column, the action in the row it belongs to. Plăți therefore uses
+blocks for nothing; Facturi already did.
+
 Non-goals: no change to business logic, routes, schema, security or Romanian UI copy. This is a re-skin plus
 one feature removal (`/tema/:nume`).
 
@@ -82,11 +87,14 @@ shows.
    tabular, optional second pocket line after a dotted rule. Bordered top 1.5 px and bottom 1.5 px only.
 4. **StampBadge** — micro uppercase, `1.5px` border, 3 px radius, `rotate(-4deg)`, text and border in the
    semantic colour: `achitat` → accent, `rest` → alert, `provizoriu` → muted. Purely a status word; never a
-   button.
+   button. Used on block-based screens (Copii, Clasa, Parinte). **Inside tables the state is a plain micro
+   label** in the same colours — a rotated stamp does not belong in a ruled grid.
 5. **RuledTable** — `thead` micro uppercase on a `1.5px` bottom rule; `tbody` rows on dotted separators;
    `tfoot` on a `1.5px` top rule; numeric cells right-aligned, tabular. Wrapped in a labelled
    `role="region"` scroll container with sticky header and the existing `@container (width < 600px)`
-   column collapse.
+   column collapse. When a table carries an action, the row itself is the target: `min-height: 44px`,
+   cursor pointer, the whole row opens the same dialog as the visible small button (the button is the
+   keyboard/AT affordance, not the only hit area).
 6. **DangerBox** — `1.5px dashed` `--alert`, 8 px radius, `<summary>` in alert, body in caption. Holds the
    month reset behind a typed `YYYY-MM` confirmation.
 7. **BottomBar** — `2px` top rule, sticky; primary = ink fill, paper text, `6px` radius, 12/700; secondary =
@@ -110,7 +118,7 @@ shows.
 | `/azi` | RuledRows + BottomBar + live counter in the bar; `marchează liberă` becomes a dotted-underline text link |
 | `/luna` | Calendar cells restyled; holiday list becomes a ruled table; the "no day recorded" warning uses Banner |
 | `/facturi` | LedgerBlock total + RuledTable + DangerBox + BottomBar (print, close) |
-| `/plati` | LedgerBlock summary + per-child ruled blocks + StampBadge + filter tabs (underline) |
+| `/plati` | LedgerBlock summary + **two RuledTables, one per pocket**: `Învățătoare · cash` (columns Copil / Total / Rest / action, payable rows clickable) and `Masă · transfer la colector` (Copil / Rest / Stare), each with a `tfoot` total; filter tabs as underlines |
 | `/copii` | Flat ruled list, actions as ghost text buttons; pending requests pinned above with an alert rule |
 | `/parinte` | LedgerBlock per pocket + ruled day list |
 | `/clasa` | Ruled blocks + transfer stamp; collector actions in BottomBar |
@@ -153,6 +161,18 @@ static versioning. The Romanian UI strings are the regression net for the re-ski
 - **Print views** carry their own `<style>`; they must not inherit `--paper` on white paper.
 - **Muscle memory**: the teacher has used the honey UI for weeks; the *layout* stays identical (same rows, same
   taps, same words). Only the skin changes. If a tap target moves, it is a bug.
+
+## Phasing
+
+Three PRs, in order. Each one is deployable on its own.
+
+| Phase | Scope | Why this order |
+| --- | --- | --- |
+| **1** | Tokens + base, `/azi`, `/facturi`, `/plati` (two tables), bee mark + icons, drop `clasic` and `/tema` | the four screens the teacher touches daily; the rest of the app inherits the new tokens, so it already stops looking like honey |
+| 2 | Copii, Clasa, Parinte, login / inregistrare / schimba-parola, ajutor, setari | markup-only; no logic, no tests beyond the copy already asserted |
+| 3 | Both print routes, final contrast pass, `legacy-scan` sweep | isolated CSS, no interaction risk |
+
+Phase 1 is the subject of the implementation plan; phases 2–3 get their own plan after it ships.
 
 ## Acceptance
 
