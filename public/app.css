@@ -1,5 +1,6 @@
 /* "Albinuțe" (little bees) theme: honey + amber + charcoal, subtle hexagonal honeycomb. */
 :root {
+  color-scheme: light dark;
   --bg: #fffaf0;            /* beeswax, very light */
   --card: #ffffff;
   --text: #2b2118;          /* charcoal brown (the bee's stripe) */
@@ -24,28 +25,30 @@
   --fagure: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48' viewBox='0 0 28 48'%3E%3Cpath d='M14 0l14 8v16l-14 8L0 24V8zM14 32l14 8v16M14 32L0 40v16' fill='none' stroke='%23f6b500' stroke-opacity='.22' stroke-width='1.2'/%3E%3C/svg%3E");
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #17130d;
-    --card: #211b12;
-    --text: #f5ecdc;
-    --muted: #b3a690;
-    --line: #3a3020;
-    --miere: #f6b500;
-    --miere-inchis: #ffc933;
-    --miere-bg: #3a2c08;
-    --accent: #ffc933;
-    --pe-miere: #241a0c;
-    --verde: #8fd35a;
-    --verde-bg: #1d2f12;
-    --rosu: #ff9a85;
-    --rosu-bg: #3a1a14;
-    --galben-bg: #3a2c08;
-    --portocaliu: #ffcf70;
-    --portocaliu-bg: #3a2a0c;
-    --masa: #8cc4f0;
-    --masa-bg: #132838;
-  }
+/* The same palette, expressed with light-dark() instead of a duplicated dark block.
+   The plain declarations above stay as the fallback for engines without light-dark().
+   `color-scheme: light dark` on :root is what makes native controls (inputs, selects,
+   scrollbars, the <dialog> backdrop) follow the system theme as well. */
+:root {
+  --bg: light-dark(#fffaf0, #17130d);
+  --card: light-dark(#ffffff, #211b12);
+  --text: light-dark(#2b2118, #f5ecdc);
+  --muted: light-dark(#74685a, #b3a690);
+  --line: light-dark(#f0e4c8, #3a3020);
+  --miere: #f6b500;
+  --miere-inchis: light-dark(#d99a00, #ffc933);
+  --miere-bg: light-dark(#fff3cc, #3a2c08);
+  --accent: light-dark(#9a5a00, #ffc933);
+  --pe-miere: light-dark(#2b2118, #241a0c);
+  --verde: light-dark(#3f7a14, #8fd35a);
+  --verde-bg: light-dark(#e9f5dc, #1d2f12);
+  --rosu: light-dark(#b3402f, #ff9a85);
+  --rosu-bg: light-dark(#fde9e4, #3a1a14);
+  --galben-bg: light-dark(#fff3cc, #3a2c08);
+  --portocaliu: light-dark(#8a5300, #ffcf70);
+  --portocaliu-bg: light-dark(#fff0d6, #3a2a0c);
+  --masa: light-dark(#1f5f8f, #8cc4f0);
+  --masa-bg: light-dark(#e3f0fb, #132838);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -104,6 +107,16 @@ h1, h2 { margin: 0 0 .4rem; line-height: 1.2; }
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .nav .cine-sageata { font-size: .6rem; opacity: .75; }
+/* the active tab gets a name so it morphs between pages (see @view-transition below) */
+.nav a.activ { view-transition-name: tab-activ; }
+
+/* ---------- cross-document view transitions ----------
+   Navigating between Azi / Luna / Facturi / Plăți cross-fades instead of flashing white.
+   One rule, no JS; automatically off for users who ask for reduced motion. */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}
 
 /* ---------- headere ---------- */
 .zihead, .lunahead {
@@ -536,14 +549,27 @@ html[data-tema="clasic"] {
   --raza: 12px;
   --font-titlu: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  html[data-tema="clasic"] {
-    --bg: #10141a; --card: #171c24; --text: #e9edf3; --muted: #9aa4b2; --line: #262d38;
-    --accent: #5b9bff; --miere: #5b9bff; --miere-inchis: #4a8af0; --miere-bg: #1a2740; --pe-miere: #0b1220;
-    --verde: #4ade80; --verde-bg: #14301f; --rosu: #ff8a7a; --rosu-bg: #331714;
-    --galben-bg: #33290d; --portocaliu: #fbbf6b; --portocaliu-bg: #33240d;
-    --masa: #fbbf6b; --masa-bg: #33240d;
-  }
+/* same palette via light-dark(); the plain values above are the fallback */
+html[data-tema="clasic"] {
+  --bg: light-dark(#f5f6f8, #10141a);
+  --card: light-dark(#ffffff, #171c24);
+  --text: light-dark(#14181f, #e9edf3);
+  --muted: light-dark(#6b7381, #9aa4b2);
+  --line: light-dark(#e2e5ea, #262d38);
+  --accent: light-dark(#1f6feb, #5b9bff);
+  --miere: light-dark(#1f6feb, #5b9bff);
+  --miere-inchis: light-dark(#1a5fd0, #4a8af0);
+  --miere-bg: light-dark(#e8f0fe, #1a2740);
+  --pe-miere: light-dark(#ffffff, #0b1220);
+  --verde: light-dark(#17864a, #4ade80);
+  --verde-bg: light-dark(#e6f5ec, #14301f);
+  --rosu: light-dark(#b42318, #ff8a7a);
+  --rosu-bg: light-dark(#fdecea, #331714);
+  --galben-bg: light-dark(#fff6dd, #33290d);
+  --portocaliu: light-dark(#b45309, #fbbf6b);
+  --portocaliu-bg: light-dark(#fdf0dd, #33240d);
+  --masa: light-dark(#b45309, #fbbf6b);
+  --masa-bg: light-dark(#fdf0dd, #33240d);
 }
 html[data-tema="clasic"] body { background-image: none; }
 html[data-tema="clasic"] .nav .stup,
@@ -585,12 +611,26 @@ html[data-tema="clasic"] .oameni li, html[data-tema="clasic"] .tabel, html[data-
   .nav .cine-nume { max-width: 4.4rem; }
 }
 
-/* The menu under the user's name (top right): "Ieși din cont".
-   It is `position: fixed` and moved into <body>, so the navbar's `overflow-x: auto` does not clip it. */
+/* The menu under the user's name (top right): a native popover, so light dismiss,
+   Esc and the focus order come from the platform instead of hand-written listeners.
+   It is anchored to the button where anchor positioning exists (Chrome, Safari,
+   Firefox); older engines fall back to the UA's centered popover. */
+.nav .iesire button.cine { anchor-name: --cine; }
 .meniu-user {
   position: fixed; z-index: 60; min-width: 10rem; padding: .25rem;
   background: var(--card); border: 1px solid var(--line); border-radius: 12px;
   box-shadow: 0 10px 26px rgba(60, 40, 0, .18);
+  opacity: 1; transition: opacity .12s ease, display .12s allow-discrete;
+}
+@starting-style { .meniu-user:popover-open { opacity: 0; } }
+@supports (anchor-name: --x) {
+  .meniu-user:popover-open {
+    position-anchor: --cine;
+    inset: auto;
+    top: anchor(--cine bottom);
+    right: anchor(--cine right);
+    margin-block-start: 6px;
+  }
 }
 .meniu-user form { margin: 0; }
 .meniu-user button {

@@ -2,6 +2,67 @@
   <a href="<%= bp %>/tema/albinute?inapoi=<%= encodeURIComponent(currentUrl) %>" class="<%= theme === 'albinute' ? 'activ' : '' %>">Albinuțe</a> ·
   <a href="<%= bp %>/tema/clasic?inapoi=<%= encodeURIComponent(currentUrl) %>" class="<%= theme === 'clasic' ? 'activ' : '' %>">Clasic</a>
 </p>
+<%# Dialog bodies live here as <template>s: app.js clones them instead of building HTML
+    strings. No parser, no Trusted Types problems, and the markup stays readable. %>
+<template id="tpl-dlg-suma">
+  <dialog class="dialog-suma">
+    <form method="dialog">
+      <h2 class="dlg-titlu"></h2>
+      <p class="mic dlg-detaliu"></p>
+      <label>Sumă (lei)
+        <input class="suma-mare dlg-suma" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" autocapitalize="none">
+      </label>
+      <p class="dialog-eroare" hidden></p>
+      <div class="dialog-butoane">
+        <button type="button" class="btn ghost dlg-anuleaza">Anulează</button>
+        <button type="button" class="btn dlg-ok"></button>
+      </div>
+    </form>
+  </dialog>
+</template>
+<template id="tpl-dlg-corectie">
+  <dialog class="dialog-suma">
+    <form method="dialog">
+      <h2 class="dlg-titlu"></h2>
+      <p class="mic dlg-detaliu"></p>
+      <label>Cât se scoate (lei)
+        <input class="suma-mare dlg-suma" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" autocapitalize="none">
+      </label>
+      <label>De ce (obligatoriu)
+        <input class="dlg-motiv" type="text" autocomplete="off" placeholder="ex. am scris 250 în loc de 150">
+      </label>
+      <p class="dialog-eroare" hidden></p>
+      <div class="dialog-butoane">
+        <button type="button" class="btn ghost dlg-anuleaza">Anulează</button>
+        <button type="button" class="btn dlg-ok"></button>
+      </div>
+    </form>
+  </dialog>
+</template>
+<template id="tpl-dlg-confirm">
+  <dialog class="dialog-suma">
+    <form method="dialog">
+      <h2 class="dlg-titlu"></h2>
+      <p class="mic dlg-detaliu"></p>
+      <label class="dlg-scrie-l" hidden><span class="dlg-scrie-t"></span>
+        <input type="text" class="dlg-scrie" autocomplete="off" autocapitalize="none" inputmode="numeric"></label>
+      <div class="dialog-butoane">
+        <button type="button" class="btn ghost dlg-nu">Renunță</button>
+        <button type="button" class="btn dlg-da"></button>
+      </div>
+    </form>
+  </dialog>
+</template>
+<template id="tpl-dlg-rezultat">
+  <dialog class="dialog-suma">
+    <form method="dialog">
+      <h2 class="dlg-titlu"></h2>
+      <p class="mic dlg-detaliu"></p>
+      <div class="dlg-campuri"></div>
+      <div class="dialog-butoane"><button type="button" class="btn dlg-ok">Am notat</button></div>
+    </form>
+  </dialog>
+</template>
 <script src="<%= bp %>/app.js?v=<%= v %>"></script>
 <% if (typeof pageScripts !== 'undefined') { %>
   <% pageScripts.forEach(function (s) { %><script src="<%= bp %>/<%= s %>?v=<%= v %>"></script>

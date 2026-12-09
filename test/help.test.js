@@ -58,8 +58,15 @@ test('the link is only in the menu under the name, not in the footer', async () 
   const a = request.agent(app);
   await a.post('/login').type('form').send({ username: 'invatatoare', password: 'parola12345' });
   const page = await a.get('/azi');
-  assert.ok(!/Cum se folosește/.test(page.text), 'the footer no longer has the link');
+  // the help entry lives inside the user popover (hidden until opened), not in the footer
+  const menu = /<div id="meniu-user"[\s\S]*?<\/div>/.exec(page.text);
+  assert.ok(menu, 'the user menu exists in the markup');
+  assert.match(menu[0], /Cum se folosește/, 'the menu has the „Cum se folosește" entry');
+  assert.match(menu[0], /\/ajutor/, 'the menu leads to /ajutor');
+  const footer = /<p class="comutator-tema">[\s\S]*?<\/p>/.exec(page.text);
+  assert.ok(footer, 'the theme switcher is still in the footer');
+  assert.ok(!/Cum se folosește/.test(footer[0]), 'the footer no longer has the link');
+  // regression: the menu must not be rebuilt in JS again
   const js = await request(app).get('/app.js');
-  assert.match(js.text, /'\/ajutor'/, 'the menu built in JS leads to /ajutor');
-  assert.match(js.text, /Cum se folosește/, 'the menu has the „Cum se folosește" entry');
+  assert.ok(!/meniu-user/.test(js.text), 'the menu is markup, not JS');
 });

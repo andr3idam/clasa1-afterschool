@@ -45,6 +45,10 @@ test('„Ieși" is not visible until you press the name', async () => {
   const button = /<button type="submit" class="cine"[^>]*>[\s\S]*?<\/button>/.exec(r.text)[0];
   assert.ok(!/Ieși/.test(button), 'the button contains only the name and the arrow');
   assert.match(button, /class="cine-sageata"/);
+  // the visible, JS-enabled control is a popover trigger opened by a tap
+  assert.match(r.text, /<button type="button" class="cine" popovertarget="meniu-user"/);
+  const menu = /<div id="meniu-user"[\s\S]*?<\/div>/.exec(r.text)[0];
+  assert.match(menu, /Ieși din cont/);
 });
 
 test('the parent sees the family name, not the username', async () => {
@@ -69,12 +73,20 @@ test('the button really logs out', async () => {
   assert.match(after.headers.location, /\/login/);
 });
 
-test('logout is a menu under the button, not a dialog in the middle of the page', async () => {
+test('logout is a native popover under the button, not a dialog in the middle of the page', async () => {
   const { app } = await makeWorld();
+  const a = request.agent(app);
+  await a.post('/login').type('form').send({ username: 'invatatoare', password: 'parola12345' });
+  const page = await a.get('/azi');
+  // the menu is markup with a popover attribute; the platform handles light dismiss and Esc
+  assert.match(page.text, /<div id="meniu-user" class="meniu-user" popover/);
+  assert.match(page.text, /<\/nav>\s*<div id="meniu-user"/);
+  // ...and it is no longer built by hand in JS
   const js = await request(app).get('/app.js');
-  assert.match(js.text, /meniu-user/, 'the logout menu is built in app.js');
+  assert.ok(!/meniu-user/.test(js.text), 'app.js no longer builds the menu');
   const css = await request(app).get('/app.css');
   assert.match(css.text, /\.meniu-user\s*\{[^}]*position:\s*fixed/);
+  assert.match(css.text, /position-anchor:\s*--cine/, 'the popover is anchored to the button');
   // regression: `[hidden]` must beat `display: block` from the dialog, otherwise the typing field
   // shows up pointlessly in every confirmation (bug seen in production)
   assert.match(css.text, /dialog\.dialog-suma \[hidden\]\s*\{\s*display:\s*none !important/);

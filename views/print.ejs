@@ -47,6 +47,9 @@
     <% if (state.includedDays && state.includedDays.length) { %>Zile calculate: <%= state.includedDays.length %>.<% } %>
   </div>
   <div class="semn"><span>Învățătoare: ____________________</span><span>Colector: ____________________</span></div>
-  <p class="noprint" style="margin-top:12mm"><button onclick="window.print()">Printează</button></p>
+  <p class="noprint" style="margin-top:12mm"><button id="printeaza" type="button">Printează</button></p>
+  <script nonce="<%= cspNonce %>">
+    document.getElementById('printeaza').addEventListener('click', function () { window.print(); });
+  </script>
 </body>
 </html>
