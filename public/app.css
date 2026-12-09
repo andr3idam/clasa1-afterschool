@@ -1,55 +1,63 @@
-/* "Albinuțe" (little bees) theme: honey + amber + charcoal, subtle hexagonal honeycomb. */
+/* Albinuțe — paper & ink. Tokens first; components below read only these. */
 :root {
   color-scheme: light dark;
-  --bg: #fffaf0;            /* beeswax, very light */
-  --card: #ffffff;
-  --text: #2b2118;          /* charcoal brown (the bee's stripe) */
-  --muted: #74685a;
-  --line: #f0e4c8;
-  --miere: #f6b500;         /* main buttons background (dark text on it) */
-  --miere-inchis: #d99a00;
-  --miere-bg: #fff3cc;
-  --accent: #9a5a00;        /* links, focus outline: dark amber, good contrast on white */
-  --pe-miere: #2b2118;
-  --verde: #3f7a14;
-  --verde-bg: #e9f5dc;
-  --rosu: #b3402f;
-  --rosu-bg: #fde9e4;
-  --galben-bg: #fff3cc;
-  --portocaliu: #8a5300;
-  --portocaliu-bg: #fff0d6;
-  --masa: #1f5f8f;          /* meals clearly differ from honey and from the attendance green */
-  --masa-bg: #e3f0fb;
-  --raza: 14px;
-  --font-titlu: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI Rounded", system-ui, sans-serif;
-  --fagure: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48' viewBox='0 0 28 48'%3E%3Cpath d='M14 0l14 8v16l-14 8L0 24V8zM14 32l14 8v16M14 32L0 40v16' fill='none' stroke='%23f6b500' stroke-opacity='.22' stroke-width='1.2'/%3E%3C/svg%3E");
+
+  /* light values first, as the fallback for engines without light-dark() */
+  --paper: #f7f5ef;
+  --paper-raised: #fffdf7;
+  --ink: #1b1a17;
+  --ink-soft: #3a3830;
+  --muted: #6f6959;
+  --rule: #d9d5c8;
+  --rule-strong: #b9b3a1;
+  --accent: #0f5c42;
+  --alert: #a33523;
+  --warn: #8a5a00;
+
+  --paper: light-dark(#f7f5ef, #14150f);
+  --paper-raised: light-dark(#fffdf7, #1b1c15);
+  --ink: light-dark(#1b1a17, #efeadd);
+  --ink-soft: light-dark(#3a3830, #cfc9b8);
+  --muted: light-dark(#6f6959, #a09a88);
+  --rule: light-dark(#d9d5c8, #2e2f26);
+  --rule-strong: light-dark(#b9b3a1, #454636);
+  --accent: light-dark(#0f5c42, #6cc79b);
+  --alert: light-dark(#a33523, #ff9a85);
+  --warn: light-dark(#8a5a00, #e3b34a);
+
+  --raza: 6px;
+  --shade: rgba(27, 26, 23, .06);
+  --font-titlu: Georgia, "Times New Roman", serif;
+
+  /* Legacy names kept as aliases so the untouched screens already read the new palette.
+     Temporary: phases 2-3 replace every alias at the component that uses it. */
+  --bg: var(--paper);
+  --card: var(--paper-raised);
+  --text: var(--ink);
+  --line: var(--rule);
+  --miere: var(--accent);
+  --miere-inchis: var(--accent);
+  --miere-bg: color-mix(in srgb, var(--accent) 14%, var(--paper));
+  --pe-miere: var(--paper);
+  --verde: var(--accent);
+  --verde-bg: color-mix(in srgb, var(--accent) 12%, var(--paper));
+  --rosu: var(--alert);
+  --rosu-bg: color-mix(in srgb, var(--alert) 12%, var(--paper));
+  --galben-bg: color-mix(in srgb, var(--warn) 14%, var(--paper));
+  --portocaliu: var(--warn);
+  --portocaliu-bg: color-mix(in srgb, var(--warn) 12%, var(--paper));
+  --masa: var(--accent);
+  --masa-bg: color-mix(in srgb, var(--accent) 10%, var(--paper));
+}
+@media (prefers-color-scheme: dark) {
+  :root { --shade: rgba(0, 0, 0, .35); }
 }
 
-/* The same palette, expressed with light-dark() instead of a duplicated dark block.
-   The plain declarations above stay as the fallback for engines without light-dark().
-   `color-scheme: light dark` on :root is what makes native controls (inputs, selects,
-   scrollbars, the <dialog> backdrop) follow the system theme as well. */
-:root {
-  --bg: light-dark(#fffaf0, #17130d);
-  --card: light-dark(#ffffff, #211b12);
-  --text: light-dark(#2b2118, #f5ecdc);
-  --muted: light-dark(#74685a, #b3a690);
-  --line: light-dark(#f0e4c8, #3a3020);
-  --miere: #f6b500;
-  --miere-inchis: light-dark(#d99a00, #ffc933);
-  --miere-bg: light-dark(#fff3cc, #3a2c08);
-  --accent: light-dark(#9a5a00, #ffc933);
-  --pe-miere: light-dark(#2b2118, #241a0c);
-  --verde: light-dark(#3f7a14, #8fd35a);
-  --verde-bg: light-dark(#e9f5dc, #1d2f12);
-  --rosu: light-dark(#b3402f, #ff9a85);
-  --rosu-bg: light-dark(#fde9e4, #3a1a14);
-  --galben-bg: light-dark(#fff3cc, #3a2c08);
-  --portocaliu: light-dark(#8a5300, #ffcf70);
-  --portocaliu-bg: light-dark(#fff0d6, #3a2a0c);
-  --masa: light-dark(#1f5f8f, #8cc4f0);
-  --masa-bg: light-dark(#e3f0fb, #132838);
-}
+/* ---------- utilities every component reuses ---------- */
+.micro { font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.caption { font-size: 11.5px; color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.ruled { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
@@ -181,7 +189,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .plata.stare-achitat { opacity: .82; }
 .plata-cap { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .45rem; }
 .plata-nume { font-size: 1.05rem; }
-.pastila { font-size: .72rem; font-weight: 800; padding: .18rem .55rem; border-radius: 999px; white-space: nowrap; letter-spacing: .02em; }
+.pastila { font-size: .72rem; font-weight: 800; padding: .18rem .55rem; border-radius: 6px; white-space: nowrap; letter-spacing: .02em; }
 .pastila.datorie { background: var(--miere-bg); color: var(--portocaliu); }
 .pastila.partial { background: var(--portocaliu-bg); color: var(--portocaliu); }
 .pastila.ok { background: var(--verde-bg); color: var(--verde); }
@@ -446,8 +454,7 @@ dialog.dialog-suma [hidden] { display: none !important; }
    Tema „Albinuțe" — identitate, navigație, stări clare
    ====================================================================== */
 h1, h2, .marca, .data, .zititlu .data { font-family: var(--font-titlu); letter-spacing: -.01em; }
-body { background: var(--bg) var(--fagure); background-attachment: fixed; }
-.card, .plata, .rind, .oameni li, .tabel, .calendar-lista li, .zi { box-shadow: 0 1px 0 rgba(120, 90, 20, .06); }
+body { background: var(--paper); }
 
 /* navigation: targets >= 44px, active tab on honey */
 .nav { gap: .35rem; padding-left: .4rem; padding-right: .4rem; }
@@ -466,7 +473,7 @@ body { background: var(--bg) var(--fagure); background-attachment: fixed; }
 /* the "After School 1C Albinuțe" brand: bee + text, no image */
 .intrare-titlu { text-align: center; }
 .marca-bloc { display: flex; flex-direction: column; align-items: center; gap: .35rem; margin: 1.6rem 0 1.1rem; text-align: center; }
-.marca-albina { width: 76px; height: 76px; filter: drop-shadow(0 4px 10px rgba(246, 181, 0, .35)); }
+.marca-albina { width: 76px; height: 76px; }
 .marca-text { display: flex; flex-direction: column; align-items: center; gap: .3rem; }
 .marca-titlu {
   font-family: var(--font-titlu); font-weight: 900; font-size: 2.2rem; line-height: 1; letter-spacing: -.02em;
@@ -511,7 +518,7 @@ body { background: var(--bg) var(--fagure); background-attachment: fixed; }
 /* Payments: "de încasat" filter */
 .filtre { display: flex; gap: .4rem; margin: .5rem 0 .7rem; }
 .filtre button {
-  flex: 1; min-height: 44px; border-radius: 999px; border: 1px solid var(--line);
+  flex: 1; min-height: 44px; border-radius: 6px; border: 1px solid var(--line);
   background: var(--card); color: var(--muted); font: inherit; font-weight: 700; font-size: .9rem;
 }
 .filtre button[aria-pressed="true"] { background: var(--miere); border-color: var(--miere-inchis); color: var(--pe-miere); }
@@ -540,7 +547,6 @@ body { background: var(--bg) var(--fagure); background-attachment: fixed; }
    Tema „Clasic" (cea dinainte de Albinuțe): gri + albastru, fără faguri.
    Se alege din subsolul oricărei pagini (cookie c1tema). Păstrează aranjarea nouă, doar culorile vechi.
    ====================================================================== */
-html[data-tema="clasic"] {
   --bg: #f5f6f8; --card: #ffffff; --text: #14181f; --muted: #6b7381; --line: #e2e5ea;
   --accent: #1f6feb; --miere: #1f6feb; --miere-inchis: #1a5fd0; --miere-bg: #e8f0fe; --pe-miere: #ffffff;
   --verde: #17864a; --verde-bg: #e6f5ec; --rosu: #b42318; --rosu-bg: #fdecea;
@@ -549,40 +555,6 @@ html[data-tema="clasic"] {
   --raza: 12px;
   --font-titlu: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
-/* same palette via light-dark(); the plain values above are the fallback */
-html[data-tema="clasic"] {
-  --bg: light-dark(#f5f6f8, #10141a);
-  --card: light-dark(#ffffff, #171c24);
-  --text: light-dark(#14181f, #e9edf3);
-  --muted: light-dark(#6b7381, #9aa4b2);
-  --line: light-dark(#e2e5ea, #262d38);
-  --accent: light-dark(#1f6feb, #5b9bff);
-  --miere: light-dark(#1f6feb, #5b9bff);
-  --miere-inchis: light-dark(#1a5fd0, #4a8af0);
-  --miere-bg: light-dark(#e8f0fe, #1a2740);
-  --pe-miere: light-dark(#ffffff, #0b1220);
-  --verde: light-dark(#17864a, #4ade80);
-  --verde-bg: light-dark(#e6f5ec, #14301f);
-  --rosu: light-dark(#b42318, #ff8a7a);
-  --rosu-bg: light-dark(#fdecea, #331714);
-  --galben-bg: light-dark(#fff6dd, #33290d);
-  --portocaliu: light-dark(#b45309, #fbbf6b);
-  --portocaliu-bg: light-dark(#fdf0dd, #33240d);
-  --masa: light-dark(#b45309, #fbbf6b);
-  --masa-bg: light-dark(#fdf0dd, #33240d);
-}
-html[data-tema="clasic"] body { background-image: none; }
-html[data-tema="clasic"] .nav .stup,
-html[data-tema="clasic"] .marca-albina { display: none; }
-html[data-tema="clasic"] .nav a.activ { box-shadow: none; background: var(--bg); }
-html[data-tema="clasic"] .baralipita { border-top-width: 1px; border-top-color: var(--line); }
-html[data-tema="clasic"] .marca-titlu { background: none; color: var(--text); font-weight: 800; }
-html[data-tema="clasic"] .marca-sub { color: var(--muted); }
-html[data-tema="clasic"] .marca-clasa { clip-path: none; border-radius: 8px; background: var(--accent); color: #fff; }
-html[data-tema="clasic"] .tap.stare.absent { background: transparent; color: var(--muted); border-color: var(--line); }
-html[data-tema="clasic"] .tap.masa { border-style: solid; }
-html[data-tema="clasic"] .card, html[data-tema="clasic"] .plata, html[data-tema="clasic"] .rind,
-html[data-tema="clasic"] .oameni li, html[data-tema="clasic"] .tabel, html[data-tema="clasic"] .zi { box-shadow: none; }
 
 /* the theme switcher in the footer */
 .comutator-tema { text-align: center; font-size: .82rem; color: var(--muted); margin: 1.5rem 0 7rem; }
@@ -761,4 +733,3 @@ main.plati .banner { font-size: .84rem; padding: .5rem .65rem; }
 main.plati .pr-act .btn { min-height: 40px; font-size: .875rem; }
 main.plati .filtre button { font-size: .82rem; min-height: 42px; }
 main.plati .plata { padding: .6rem .7rem .5rem .9rem; }
-
