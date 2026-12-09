@@ -1,27 +1,47 @@
 <% if (user) { %>
+<%
+  // the active tab needs aria-current for screen readers, not only the `activ` class
+  var cur = function (t) { return title === t ? 'aria-current="page"' : ''; };
+%>
 <nav class="nav">
   <a class="stup" href="<%= bp %>/" aria-label="Acasă"><img src="<%= bp %>/bee.svg" alt=""></a>
   <div class="navlinkuri">
   <% if (user.role === 'teacher') { %>
-    <a href="<%= bp %>/azi" class="<%= title === 'Azi' ? 'activ' : '' %>">Azi</a>
-    <a href="<%= bp %>/luna" class="<%= title === 'Luna' ? 'activ' : '' %>">Luna</a>
-    <a href="<%= bp %>/facturi" class="<%= title === 'Facturi' ? 'activ' : '' %>">Facturi</a>
-    <a href="<%= bp %>/plati" class="<%= title === 'Plăți' ? 'activ' : '' %>">Plăți</a>
-    <a href="<%= bp %>/copii" class="<%= title === 'Copii & conturi' ? 'activ' : '' %>">Copii</a>
+    <a href="<%= bp %>/azi" class="<%= title === 'Azi' ? 'activ' : '' %>" <%- cur('Azi') %>>Azi</a>
+    <a href="<%= bp %>/luna" class="<%= title === 'Luna' ? 'activ' : '' %>" <%- cur('Luna') %>>Luna</a>
+    <a href="<%= bp %>/facturi" class="<%= title === 'Facturi' ? 'activ' : '' %>" <%- cur('Facturi') %>>Facturi</a>
+    <a href="<%= bp %>/plati" class="<%= title === 'Plăți' ? 'activ' : '' %>" <%- cur('Plăți') %>>Plăți</a>
+    <a href="<%= bp %>/copii" class="<%= title === 'Copii & conturi' ? 'activ' : '' %>" <%- cur('Copii & conturi') %>>Copii</a>
   <% } else { %>
-    <a href="<%= bp %>/parinte" class="<%= title === 'Copilul meu' ? 'activ' : '' %>">Copilul meu</a>
+    <a href="<%= bp %>/parinte" class="<%= title === 'Copilul meu' ? 'activ' : '' %>" <%- cur('Copilul meu') %>>Copilul meu</a>
     <% if (user.collector) { %>
-      <a href="<%= bp %>/clasa" class="<%= title === 'Raportul clasei' ? 'activ' : '' %>">Clasa</a>
+      <a href="<%= bp %>/clasa" class="<%= title === 'Raportul clasei' ? 'activ' : '' %>" <%- cur('Raportul clasei') %>>Clasa</a>
     <% } %>
   <% } %>
   </div>
-  <%# a single button at the top right: the name of whoever is logged in; "Ieși" appears after a tap %>
-  <form method="post" action="<%= bp %>/logout" class="iesire" data-iesire>
+  <%# a single control at the top right: the name of whoever is logged in.
+      With JS it opens the native popover below; without JS the <noscript> button
+      submits the form and logs out directly (the same behaviour as before). %>
+  <form method="post" action="<%= bp %>/logout" class="iesire">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
-    <button type="submit" class="cine" aria-haspopup="dialog" title="Cont: <%= user.name %>">
+    <noscript>
+      <button type="submit" class="cine" title="Cont: <%= user.name %>">
+        <span class="cine-nume"><%= userLabel %></span>
+        <span class="cine-sageata" aria-hidden="true">▾</span>
+      </button>
+    </noscript>
+    <button type="button" class="cine" popovertarget="meniu-user" aria-haspopup="true"
+            title="Cont: <%= user.name %>">
       <span class="cine-nume"><%= userLabel %></span>
       <span class="cine-sageata" aria-hidden="true">▾</span>
     </button>
   </form>
 </nav>
+<div id="meniu-user" class="meniu-user" popover aria-label="Cont">
+  <a href="<%= bp %>/ajutor">Cum se folosește</a>
+  <form method="post" action="<%= bp %>/logout">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button type="submit">Ieși din cont</button>
+  </form>
+</div>
 <% } %>

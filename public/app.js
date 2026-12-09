@@ -4,6 +4,29 @@ window.c1 = (function () {
   const bp = body.dataset.bp || '';
   const csrf = body.dataset.csrf || '';
 
+  /**
+   * Clones a dialog from the <template>s in the page footer. Ids inside a template would
+   * repeat as soon as two dialogs are open, so the title/detail ids are rewritten per dialog
+   * and wired to aria-labelledby / aria-describedby (otherwise the dialog has no accessible name).
+   */
+  function makeDialog(templateId, id) {
+    const tpl = document.getElementById(templateId);
+    if (!tpl) return null;
+    const dlg = tpl.content.firstElementChild.cloneNode(true);
+    dlg.id = id;
+    const ti = dlg.querySelector('.dlg-titlu');
+    const det = dlg.querySelector('.dlg-detaliu');
+    if (ti) {
+      ti.id = id + '-titlu';
+      dlg.setAttribute('aria-labelledby', ti.id);
+    }
+    if (det) {
+      det.id = id + '-detaliu';
+      dlg.setAttribute('aria-describedby', det.id);
+    }
+    return dlg;
+  }
+
   async function post(filePath, payload) {
     const r = await fetch(bp + filePath, {
       method: 'POST',
@@ -62,28 +85,8 @@ window.c1 = (function () {
     return new Promise(function (resolve) {
       let dlg = document.getElementById(id);
       if (!dlg) {
-        dlg = document.createElement('dialog');
-        dlg.id = id;
-        dlg.className = 'dialog-suma';
-        dlg.innerHTML =
-          '<form method="dialog">' +
-          '  <h2 class="dlg-titlu"></h2>' +
-          '  <p class="mic dlg-detaliu"></p>' +
-          '  <label>' +
-          (withReason ? 'Cât se scoate (lei)' : 'Sumă (lei)') +
-          '    <input class="suma-mare dlg-suma" type="text" inputmode="decimal" autocomplete="off" autocapitalize="none">' +
-          '  </label>' +
-          (withReason
-            ? '  <label>De ce (obligatoriu)' +
-              '    <input class="dlg-motiv" type="text" autocomplete="off" placeholder="ex. am scris 250 în loc de 150">' +
-              '  </label>'
-            : '') +
-          '  <p class="dialog-eroare" hidden></p>' +
-          '  <div class="dialog-butoane">' +
-          '    <button type="button" class="btn ghost dlg-anuleaza">Anulează</button>' +
-          '    <button type="button" class="btn dlg-ok"></button>' +
-          '  </div>' +
-          '</form>';
+        dlg = makeDialog(withReason ? 'tpl-dlg-corectie' : 'tpl-dlg-suma', id);
+        if (!dlg) return resolve(null);
         document.body.appendChild(dlg);
       }
 
@@ -149,14 +152,15 @@ window.c1 = (function () {
         finish(null);
       };
       amountField.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Enter') {
+        // isComposing / keyCode 229 = IME composition, not a real Enter: never submit mid-composition
+        if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) {
           ev.preventDefault();
           attempt();
         }
       });
       if (reasonField) {
         reasonField.addEventListener('keydown', function (ev) {
-          if (ev.key === 'Enter') {
+          if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) {
             ev.preventDefault();
             attempt();
           }
@@ -191,20 +195,8 @@ window.c1 = (function () {
     return new Promise(function (resolve) {
       let dlg = document.getElementById('dlg-confirm');
       if (!dlg) {
-        dlg = document.createElement('dialog');
-        dlg.id = 'dlg-confirm';
-        dlg.className = 'dialog-suma';
-        dlg.innerHTML =
-          '<form method="dialog">' +
-          '  <h2 class="dlg-titlu"></h2>' +
-          '  <p class="mic dlg-detaliu"></p>' +
-          '  <label class="dlg-scrie-l" hidden><span class="dlg-scrie-t"></span>' +
-          '    <input type="text" class="dlg-scrie" autocomplete="off" autocapitalize="none" inputmode="numeric"></label>' +
-          '  <div class="dialog-butoane">' +
-          '    <button type="button" class="btn ghost dlg-nu">Renunță</button>' +
-          '    <button type="button" class="btn dlg-da"></button>' +
-          '  </div>' +
-          '</form>';
+        dlg = makeDialog('tpl-dlg-confirm', 'dlg-confirm');
+        if (!dlg) return resolve(false);
         document.body.appendChild(dlg);
       }
       let done = false;
@@ -265,23 +257,15 @@ window.c1 = (function () {
     return new Promise(function (resolve) {
       let dlg = document.getElementById('dlg-rezultat');
       if (!dlg) {
-        dlg = document.createElement('dialog');
-        dlg.id = 'dlg-rezultat';
-        dlg.className = 'dialog-suma';
-        dlg.innerHTML =
-          '<form method="dialog">' +
-          '  <h2 class="dlg-titlu"></h2>' +
-          '  <p class="mic dlg-detaliu"></p>' +
-          '  <div class="dlg-campuri"></div>' +
-          '  <div class="dialog-butoane"><button type="button" class="btn dlg-ok">Am notat</button></div>' +
-          '</form>';
+        dlg = makeDialog('tpl-dlg-rezultat', 'dlg-rezultat');
+        if (!dlg) return resolve(true);
         document.body.appendChild(dlg);
       }
       let done = false;
       dlg.querySelector('.dlg-titlu').textContent = o.title || 'De dat mai departe';
       dlg.querySelector('.dlg-detaliu').textContent = o.detail || '';
       const zone = dlg.querySelector('.dlg-campuri');
-      zone.innerHTML = '';
+      zone.replaceChildren();
       for (const line of o.lines || []) {
         const labelEl = document.createElement('label');
         labelEl.textContent = line.label;
@@ -371,10 +355,11 @@ window.c1 = (function () {
   }
 
   async function copy(text) {
-    try {
+    if (navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(text);
-    } catch {
-      // the clipboard needs HTTPS + permission; old fallback, but it works on http too
+    } else {
+      // Only plain-http origins (the LAN address) land here: no Clipboard API, and
+      // document.execCommand('copy') is deprecated — kept as the last resort, not the path.
       const textarea = document.createElement('textarea');
       textarea.value = text;
       textarea.setAttribute('readonly', '');
@@ -422,75 +407,15 @@ window.c1 = (function () {
   });
 })();
 
-/* The button with the user's name (top right): on tap a small menu opens under it,
-   with "Ieși din cont". Without JS the button is a plain submit and logs out directly.
-   The menu lives in <body> and is `position: fixed`, otherwise the navbar's `overflow-x: auto` would clip it. */
+/* Service worker: makes the app installable and gives the "Azi" queue a second way back to
+   the server when the network returns (see sw.js). Registration is best-effort: on plain
+   http (the LAN address) or an old browser there is no SW and everything behaves as before. */
 (function () {
-  const form = document.querySelector('form[data-iesire]');
-  if (!form) return;
-  const button = form.querySelector('button.cine');
-  if (!button) return;
-  let menu = null;
-
-  function close() {
-    if (!menu) return;
-    menu.remove();
-    menu = null;
-    document.removeEventListener('click', onOutsideClick, true);
-    document.removeEventListener('keydown', onKey, true);
-    window.removeEventListener('resize', close);
-    window.removeEventListener('scroll', close, true);
-  }
-
-  function onOutsideClick(ev) {
-    if (menu && !menu.contains(ev.target) && !button.contains(ev.target)) close();
-  }
-
-  function onKey(ev) {
-    if (ev.key === 'Escape') close();
-  }
-
-  button.addEventListener('click', function (ev) {
-    ev.preventDefault(); // do not submit the form yet: first choose from the menu
-    if (menu) return close();
-
-    const csrfField = form.querySelector('input[name="_csrf"]');
-    menu = document.createElement('div');
-    menu.className = 'meniu-user';
-    menu.setAttribute('role', 'menu');
-
-    const f = document.createElement('form');
-    f.method = 'post';
-    f.action = form.getAttribute('action') || '';
-    const hidden = document.createElement('input');
-    hidden.type = 'hidden';
-    hidden.name = '_csrf';
-    hidden.value = csrfField ? csrfField.value : '';
-    const b = document.createElement('button');
-    b.type = 'submit';
-    b.textContent = 'Ieși din cont';
-    b.setAttribute('role', 'menuitem');
-    f.appendChild(hidden);
-    f.appendChild(b);
-
-    // "Cum se folosește" sits above the logout
-    const help = document.createElement('a');
-    help.href = (document.body.dataset.bp || '') + '/ajutor';
-    help.textContent = 'Cum se folosește';
-    help.setAttribute('role', 'menuitem');
-
-    menu.appendChild(help);
-    menu.appendChild(f);
-    document.body.appendChild(menu);
-
-    // right under the button, aligned to its right
-    const right = button.getBoundingClientRect();
-    menu.style.top = Math.round(right.bottom + 6) + 'px';
-    menu.style.right = Math.round(Math.max(8, window.innerWidth - right.right)) + 'px';
-
-    document.addEventListener('click', onOutsideClick, true);
-    document.addEventListener('keydown', onKey, true);
-    window.addEventListener('resize', close);
-    window.addEventListener('scroll', close, true);
+  if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+  const bp = document.body.dataset.bp || '';
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register(bp + '/sw.js', { scope: bp + '/' }).catch(function () {
+      /* no service worker (http, private mode): nothing breaks */
+    });
   });
 })();

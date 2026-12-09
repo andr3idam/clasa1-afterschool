@@ -47,7 +47,7 @@
     <p class="jos"><a href="<%= bp %>/login">Am deja cont</a></p>
   <% } %>
 </main>
-<script>
+<script nonce="<%= cspNonce %>">
 (function () {
   const child = document.getElementById('copil');
   const user = document.getElementById('utilizator');

@@ -92,8 +92,10 @@
         } else if (result.state === 'refuzat') {
           paint(form, before.present, before.meal_order);
           banner('Nu s-a salvat: ' + result.error, 'rosu');
+        } else if (result.state === 'in-coada') {
+          // queued: stays displayed, sent when the network returns
+          askSync();
         }
-        // 'in-coada' (queued): stays displayed, sent when the network returns
       });
     });
   });
@@ -108,6 +110,26 @@
   setInterval(function () {
     if (queue.unsaved()) queue.retry();
   }, 8000);
+
+  // Background Sync: with a service worker, ask the browser to wake the page when the
+  // network comes back (the tab may be in the background; the phone may have slept).
+  function askSync() {
+    if (!('serviceWorker' in navigator) || !('SyncManager' in window)) return;
+    navigator.serviceWorker.ready
+      .then(function (reg) {
+        return reg.sync.register('c1-coada');
+      })
+      .catch(function () {
+        /* unsupported or denied: the listeners above still retry */
+      });
+  }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', function (ev) {
+      if (ev.data && ev.data.type === 'c1-flush') queue.retry();
+    });
+  }
+  window.addEventListener('offline', askSync);
+  if (queue.unsaved()) askSync();
 
   // warning when leaving the page with unsaved changes
   window.addEventListener('beforeunload', function (ev) {
