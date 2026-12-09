@@ -36,3 +36,10 @@ test('utility classes exist for the new components', async () => {
   const css = (await request(await app()).get('/app.css')).text;
   for (const sel of ['.micro', '.num', '.ruled']) assert.ok(css.includes(sel), sel);
 });
+
+test('components express their colours through tokens, so dark mode follows', async () => {
+  const css = (await request(await app()).get('/app.css')).text;
+  assert.match(css, /\.mealChip\.chip-on\s*\{[^}]*background:\s*var\(--accent\)/);
+  assert.match(css, /\.mealChip\.chip-on\s*\{[^}]*color:\s*var\(--paper\)/);
+  assert.doesNotMatch(css, /#fffaf0|#f6b500/i, 'no hard-coded light palette');
+});
