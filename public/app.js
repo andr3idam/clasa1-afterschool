@@ -44,12 +44,48 @@ window.c1 = (function () {
     if (!el) return;
     el.textContent = txt;
     el.className = 'banner ' + (type || '');
+    // live region: a failure asserts (role=alert), everything else announces politely
+    el.setAttribute('role', type === 'rosu' ? 'alert' : 'status');
     el.scrollIntoView({ block: 'nearest' });
     clearTimeout(timer);
+    // a failure must not disappear before it is read; successes and hints may fade
+    if (type === 'rosu') return;
     timer = setTimeout(function () {
       el.classList.add('ascuns');
     }, 6000);
   }
+
+  /**
+   * Per-field validation: the CSS does the visual work through :user-invalid, this keeps
+   * aria-invalid and aria-describedby in sync (the native pseudo-class does not touch ARIA).
+   */
+  function initFieldValidation() {
+    document.querySelectorAll('input[data-error], select[data-error]').forEach(function (field) {
+      const msg = document.getElementById(field.dataset.error);
+      if (!msg) return;
+      const sync = function () {
+        const bad = field.matches(':user-invalid');
+        field.setAttribute('aria-invalid', bad ? 'true' : 'false');
+        if (bad) field.setAttribute('aria-describedby', msg.id);
+        else field.removeAttribute('aria-describedby');
+      };
+      field.addEventListener('input', sync);
+      field.addEventListener('blur', sync);
+      sync();
+    });
+
+    // "repeat the password": a native constraint, so :user-invalid can style the mismatch
+    document.querySelectorAll('input[data-equal-to]').forEach(function (field) {
+      const other = document.getElementById(field.dataset.equalTo);
+      if (!other) return;
+      const check = function () {
+        field.setCustomValidity(field.value && other.value && field.value !== other.value ? 'Parolele nu coincid.' : '');
+      };
+      other.addEventListener('input', check);
+      field.addEventListener('input', check);
+    });
+  }
+  initFieldValidation();
 
   /** „1.234,5" / „1234,50" / „1234.5" → 1234.5 ; anything else → NaN */
   function amountFromText(txt) {

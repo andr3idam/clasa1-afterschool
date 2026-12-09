@@ -28,14 +28,14 @@
     <a class="sageata" href="<%= bp %>/azi?data=<%= next %>" aria-label="Ziua următoare">›</a>
   </header>
 
-  <div id="banner" class="banner ascuns"></div>
+  <div id="banner" class="banner ascuns" aria-live="polite" aria-atomic="true"></div>
 
   <% if (isMonthClosed) { %>
-    <div class="banner rosu">Luna e închisă — ziua nu poate fi modificată. <a href="<%= bp %>/facturi?luna=<%= date.slice(0, 7) %>">Vezi facturile</a></div>
+    <div class="banner rosu" role="alert">Luna e închisă — ziua nu poate fi modificată. <a href="<%= bp %>/facturi?luna=<%= date.slice(0, 7) %>">Vezi facturile</a></div>
   <% } %>
 
   <% if (noSchool && !isMonthClosed) { %>
-    <div class="banner <%= day.blocked ? 'galben' : '' %>">
+    <div class="banner <%= day.blocked ? 'galben' : '' %>" role="status">
       <% if (day.description) { %><strong><%= day.description %></strong> — <% } %>
       <%= day.weekend ? 'weekend' : 'zi fără program' %>; nu se taxează.
       <div class="mic">Dacă totuși ați ținut program, pornește ziua și notează prezența.</div>

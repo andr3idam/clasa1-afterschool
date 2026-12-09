@@ -649,3 +649,116 @@ html[data-tema="clasic"] .oameni li, html[data-tema="clasic"] .tabel, html[data-
 /* the steps list in "Cum se folosește" */
 .lista-ajutor { margin: .3rem 0 0; padding-left: 1.1rem; font-size: .92rem; line-height: 1.5; }
 .lista-ajutor li { margin-bottom: .35rem; }
+
+/* ======================================================================
+   Legibility & feedback pass (driven by Modern Web Guidance)
+   ====================================================================== */
+
+/* --- 1. Scrollbars follow the palette (scrollbar-color, thumb >= 3:1 on track) --- */
+html {
+  --scrollbar-thumb: var(--accent);
+  --scrollbar-track: var(--bg);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+.navlinkuri { scrollbar-width: thin; }
+@supports not (scrollbar-color: auto) {
+  /* legacy WebKit/Blink fallback; the variables cascade into the pseudo-elements */
+  html ::-webkit-scrollbar { width: 10px; height: 10px; }
+  html ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 6px; }
+  html ::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+}
+
+/* --- 2. Text wrapping: balanced headings, pretty paragraphs --- */
+h1, h2, h3, .data, .zititlu .data, .marca-titlu, .lunahead .data { text-wrap: balance; }
+p, li, .banner, .mic, .dlg-detaliu, .ajutor p { text-wrap: pretty; }
+
+/* --- 3. Per-field validation with :user-invalid (error only after interaction) --- */
+.camp-eroare { display: none; color: var(--rosu); font-size: .82rem; margin-top: .2rem; }
+input:user-invalid,
+select:user-invalid {
+  border-color: var(--rosu);
+  background: var(--rosu-bg);
+}
+/* the message sits directly after its field, so no :has() is needed */
+input:user-invalid + .camp-eroare,
+select:user-invalid + .camp-eroare { display: block; }
+/* an invalid field keeps the error styling while focused, so it is not mistaken for a success */
+input:user-invalid:focus, select:user-invalid:focus { outline-color: var(--rosu); }
+
+/* --- 4. The status banner is a live region (see banner() in app.js) --- */
+.banner { margin-block: .6rem; }
+.banner[role="alert"] { border-inline-start: 4px solid var(--rosu); }
+.banner[role="status"] { border-inline-start: 4px solid var(--miere-inchis); }
+
+/* --- 5. Dialogs animate into and out of the top layer --- */
+dialog.dialog-suma {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity .15s ease,
+    transform .15s ease,
+    display .15s allow-discrete,
+    overlay .15s allow-discrete;
+}
+dialog.dialog-suma:not([open]) {
+  opacity: 0;
+  transform: translateY(6px) scale(.98);
+}
+@starting-style {
+  dialog.dialog-suma[open] {
+    opacity: 0;
+    transform: translateY(6px) scale(.98);
+  }
+}
+dialog.dialog-suma::backdrop {
+  opacity: 1;
+  transition:
+    opacity .15s ease,
+    display .15s allow-discrete,
+    overlay .15s allow-discrete;
+}
+@starting-style {
+  dialog.dialog-suma[open]::backdrop { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.dialog-suma,
+  dialog.dialog-suma::backdrop { transition: none; }
+}
+
+/* --- 6. Invoice table: scroll region with sticky headers, container-query columns --- */
+.tabel-wrap {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(480px, 75vh);
+  container-type: inline-size;
+  border-radius: var(--raza);
+}
+.tabel-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tabel-caption {
+  caption-side: top; text-align: left;
+  font-size: .78rem; color: var(--muted); padding: .2rem .5rem .4rem;
+}
+.tabel-wrap .tabel thead th {
+  position: sticky; top: 0; z-index: 1;
+  background: var(--card);
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+/* the same collapse as the @media below, but keyed on the table's own width */
+@container (width < 600px) {
+  .tabel .col-det { display: none; }
+  .tabel .det-mobil { display: block; }
+  .tabel th, .tabel td { padding: .5rem .35rem; font-size: .85rem; }
+}
+
+/* --- 7. Plăți: the screen was shouting. Money stays bold, everything around it steps down --- */
+main.plati .data { font-size: 1.05rem; }
+main.plati .plata-nume { font-size: 1rem; }
+main.plati .pr-et span { font-size: .875rem; }
+main.plati .pr-suma strong { font-size: 1rem; font-variant-numeric: tabular-nums; }
+main.plati .pr-inv .pr-suma strong { font-size: 1.0625rem; }
+main.plati .incasare-suma strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+main.plati .banner { font-size: .84rem; padding: .5rem .65rem; }
+main.plati .pr-act .btn { min-height: 40px; font-size: .875rem; }
+main.plati .filtre button { font-size: .82rem; min-height: 42px; }
+main.plati .plata { padding: .6rem .7rem .5rem .9rem; }
+

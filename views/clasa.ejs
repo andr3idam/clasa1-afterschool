@@ -92,7 +92,7 @@
     <a class="btn sec" href="<%= bp %>/clasa/print?luna=<%= state.month %>">Printează</a>
     <button class="btn sec" type="button" data-rezumat data-luna="<%= state.month %>">Trimite rezumatul pe WhatsApp</button>
   </div>
-  <div id="banner" class="banner ascuns"></div>
+  <div id="banner" class="banner ascuns" aria-live="polite" aria-atomic="true"></div>
 </main>
 <script nonce="<%= cspNonce %>">
 (function () {
