@@ -200,6 +200,10 @@ code, and the teacher approves the account. The teacher can create accounts dire
 
 ### How to publish a change
 
+`main` is protected by a repository ruleset: **a direct `git push` is refused** ("changes must be made through
+a pull request"). Push a branch, open a PR, and let the CI gate (`check` + `docker`, see the CI/CD plan) run
+before merging — that gate is what stands between a commit and production.
+
 ```bash
 cd ~/clasa1
 npm test                                   # the whole suite, not only the new test
