@@ -116,8 +116,12 @@
   function askSync() {
     if (!('serviceWorker' in navigator) || !('SyncManager' in window)) return;
     navigator.serviceWorker.ready
-      .then(function (reg) { return reg.sync.register('c1-coada'); })
-      .catch(function () { /* unsupported or denied: the listeners above still retry */ });
+      .then(function (reg) {
+        return reg.sync.register('c1-coada');
+      })
+      .catch(function () {
+        /* unsupported or denied: the listeners above still retry */
+      });
   }
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('message', function (ev) {
