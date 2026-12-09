@@ -1,6 +1,6 @@
 <%- include('partial/head') %>
 <%- include('partial/nav') %>
-<main class="ecran">
+<main class="ecran plati">
   <header class="lunahead">
     <a class="sageata" href="<%= bp %>/plati?luna=<%= neighbor.past %>">‹</a>
     <div class="zititlu">
@@ -11,7 +11,7 @@
   </header>
 
   <% if (!state.closed) { %>
-    <div class="banner galben">
+    <div class="banner galben" role="status">
       Se poate încasa și în timpul lunii. Totalurile se recalculează la fiecare notare;
       când luna e gata, închide-o din <a href="<%= bp %>/facturi?luna=<%= state.month %>">Facturi</a> și rămân înghețate. Masa se plătește prin transfer la părintele colector.
     </div>
@@ -96,14 +96,18 @@
     </div>
   </div>
 
-  <div id="banner" class="banner ascuns"></div>
+  <div id="banner" class="banner ascuns" aria-live="polite" aria-atomic="true"></div>
 </main>
 <script nonce="<%= cspNonce %>">
 (function () {
   const bp = document.body.dataset.bp || '';
   const csrf = document.body.dataset.csrf || '';
   const banner = document.getElementById('banner');
-  function say(txt, type) { banner.textContent = txt; banner.className = 'banner ' + (type || ''); }
+  function say(txt, type) {
+    banner.textContent = txt;
+    banner.className = 'banner ' + (type || '');
+    banner.setAttribute('role', type === 'rosu' ? 'alert' : 'status');
+  }
   async function payment(payload) {
     const r = await fetch(bp + '/api/plata', { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify(payload) });
     const j = await r.json().catch(() => ({ ok: false, error: 'răspuns invalid' }));

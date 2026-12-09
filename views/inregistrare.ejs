@@ -4,16 +4,17 @@
   <h1 class="marca intrare-titlu">Cont nou de părinte</h1>
 
   <% if (ok) { %>
-    <div class="banner verde">
+    <div class="banner verde" role="status">
       Cererea a fost trimisă. Învățătoarea trebuie să o confirme, apoi te poți conecta cu numele de utilizator și parola alese.
     </div>
     <p class="jos"><a href="<%= bp %>/login">Mergi la intrare</a></p>
   <% } else { %>
-    <% if (error) { %><div class="banner rosu"><%= error %></div><% } %>
+    <% if (error) { %><div class="banner rosu" role="alert"><%= error %></div><% } %>
     <% if (step === 'cod') { %>
     <form method="post" action="<%= bp %>/inregistrare" class="card">
       <label>Codul clasei
-        <input type="text" name="classroomCode" required autocapitalize="characters" autocomplete="off" placeholder="de la învățătoare" autofocus>
+        <input type="text" name="classroomCode" required autocapitalize="characters" autocomplete="off" placeholder="de la învățătoare" autofocus data-error="eroare-cod">
+        <span class="camp-eroare" id="eroare-cod">Scrie codul clasei.</span>
       </label>
       <button class="btn mare" type="submit">Continuă</button>
     </form>
@@ -22,22 +23,26 @@
     <form method="post" action="<%= bp %>/inregistrare" class="card">
       <input type="hidden" name="classroomCode" value="<%= code %>">
       <label>Copilul meu
-        <select name="child_id" id="copil" required>
+        <select name="child_id" id="copil" required data-error="eroare-copil">
           <option value="">— alege —</option>
           <% children.filter(function (c) { return c.active && c.busy < 2; }).forEach(function (c) { %>
             <option value="<%= c.id %>" data-familie="<%= c.name.trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, '') %>"><%= c.name %></option>
           <% }) %>
         </select>
+        <span class="camp-eroare" id="eroare-copil">Alege copilul.</span>
       </label>
       <label>Nume de utilizator (numele de familie al copilului)
-        <input type="text" name="username" id="utilizator" required minlength="3" maxlength="20"
-               autocapitalize="none" autocomplete="off" placeholder="ex. popescu">
+        <input type="text" name="username" id="utilizator" required minlength="3" maxlength="20" pattern="[A-Za-z0-9._\-]+"
+               autocapitalize="none" autocomplete="off" placeholder="ex. popescu" data-error="eroare-utilizator">
+        <span class="camp-eroare" id="eroare-utilizator">3–20 caractere: litere, cifre, punct, _ sau -.</span>
       </label>
       <label>Numele meu
-        <input type="text" name="name" required maxlength="80" placeholder="ex. Maria Popescu">
+        <input type="text" name="name" required maxlength="80" placeholder="ex. Maria Popescu" data-error="eroare-nume">
+        <span class="camp-eroare" id="eroare-nume">Scrie numele tău.</span>
       </label>
       <label>Parolă (minim 8 caractere)
-        <input type="password" name="password" required minlength="8" autocomplete="new-password">
+        <input type="password" name="password" required minlength="8" autocomplete="new-password" data-error="eroare-parola">
+        <span class="camp-eroare" id="eroare-parola">Parola trebuie să aibă minim 8 caractere.</span>
       </label>
       <button class="btn mare" type="submit">Trimite cererea</button>
     </form>

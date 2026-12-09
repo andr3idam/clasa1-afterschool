@@ -2,14 +2,16 @@
 <main class="ecran ingust">
   <%- include('partial/marca') %>
 
-  <% if (error) { %><div class="banner rosu"><%= error %></div><% } %>
+  <% if (error) { %><div class="banner rosu" role="alert"><%= error %></div><% } %>
 
   <form method="post" action="<%= bp %>/login" class="card">
     <label>Nume de utilizator
-      <input type="text" name="username" autocapitalize="none" autocomplete="username" required autofocus>
+      <input type="text" name="username" autocapitalize="none" autocomplete="username" required autofocus data-error="eroare-utilizator">
+      <span class="camp-eroare" id="eroare-utilizator">Scrie numele de utilizator.</span>
     </label>
     <label>Parolă
-      <input type="password" name="password" autocomplete="current-password" required>
+      <input type="password" name="password" autocomplete="current-password" required data-error="eroare-parola">
+      <span class="camp-eroare" id="eroare-parola">Scrie parola.</span>
     </label>
     <button class="btn mare" type="submit">Intră</button>
   </form>

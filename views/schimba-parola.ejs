@@ -2,15 +2,18 @@
 <%- include('partial/nav') %>
 <main class="ecran ingust">
   <h1 class="marca">Schimbă parola</h1>
-  <% if (error) { %><div class="banner rosu"><%= error %></div><% } %>
-  <% if (user && user.temporary_password) { %><div class="banner galben">Ai o parolă temporară. Alege-ți una nouă.</div><% } %>
+  <% if (error) { %><div class="banner rosu" role="alert"><%= error %></div><% } %>
+  <% if (user && user.temporary_password) { %><div class="banner galben" role="status">Ai o parolă temporară. Alege-ți una nouă.</div><% } %>
   <form method="post" action="<%= bp %>/schimba-parola" class="card">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <label>Parolă nouă
-      <input type="password" name="password" minlength="8" required autocomplete="new-password">
+      <input type="password" name="password" id="parola-noua" minlength="8" required autocomplete="new-password" data-error="eroare-parola-noua">
+      <span class="camp-eroare" id="eroare-parola-noua">Parola trebuie să aibă minim 8 caractere.</span>
     </label>
     <label>Repetă parola
-      <input type="password" name="password2" minlength="8" required autocomplete="new-password">
+      <input type="password" name="password2" minlength="8" required autocomplete="new-password"
+             data-equal-to="parola-noua" data-error="eroare-parola-repetata">
+      <span class="camp-eroare" id="eroare-parola-repetata">Parolele nu coincid.</span>
     </label>
     <button class="btn mare" type="submit">Salvează</button>
   </form>
