@@ -47,10 +47,12 @@
     const bPresent = form.querySelector('[data-camp=present]');
     const bMeal = form.querySelector('[data-camp=meal_order]');
     bPresent.dataset.activ = present ? '1' : '0';
-    bPresent.className = 'tap stare ' + (present ? 'prezent' : 'absent');
+    bPresent.className = 'tick ' + (present ? 'tick-on' : 'tick-off');
+    bPresent.setAttribute('aria-pressed', String(!!present));
     bPresent.textContent = present ? 'Prezent' : 'Absent';
     bMeal.dataset.activ = meal_order ? '1' : '0';
-    bMeal.className = 'tap masa ' + (meal_order && present ? 'are' : '');
+    bMeal.className = 'mealChip ' + (meal_order && present ? 'chip-on' : 'chip-off');
+    bMeal.setAttribute('aria-pressed', String(!!(meal_order && present)));
     bMeal.textContent = meal_order && present ? '🍽 Masă' : 'Fără masă';
     bMeal.disabled = !present;
   }
