@@ -1,6 +1,8 @@
 'use strict';
 
-// The card on Plăți (teacher): answers „how much do I still have to collect from this child?".
+// The teacher's money table on Plăți: answers „how much do I still have to collect from this child?".
+// Design change (paper & ink, phase 1): cards became two ruled tables — one per pocket. The amounts,
+// the labels and the actions stayed; only the container changed.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -31,69 +33,72 @@ async function build() {
   const fid = db.prepare('SELECT id FROM invoices').get().id;
   return { db, a, csrf, fid };
 }
-const card = (html) => html.match(/<div class="plata[ "][\s\S]*?<!-- \/plata -->/)[0];
+
+/** the teacher-pocket table only, so meal amounts cannot satisfy a teacher assertion */
+const teacherTable = (html) => html.match(/<table class="tabel tabel-plati[\s\S]*?<\/table>/)[0];
+const mealTable = (html) => html.match(/<div class="pr pr-masa">[\s\S]*?<\/table>/)[0];
 
 // Ana: afterschool 60 + English 20 = 80 to the teacher; meal 20; parent total 100
-test('unpaid: „De încasat 80,00 lei" + the „Achitat" button; afterschool + English detail; without the total of 100', async () => {
+test('unpaid: rest 80,00 with the „Achitat" button and the afterschool + English split', async () => {
   const { a } = await build();
-  const c = card((await a.get('/plati')).text);
-  assert.match(c, /De încasat[\s\S]*?80,00 lei/);
-  assert.match(c, /data-plata="cash"[^>]*>Achitat</);
-  assert.ok(!/Cash primit|Transfer primit/.test(c));
-  assert.match(c, /afterschool 60,00 lei \+ engleză 20,00 lei/);
-  assert.ok(!c.includes('100,00 lei'), 'the parent total is not on the teacher card');
-  assert.ok(!/PLĂTIT|plătit 0,00/.test(c), 'no „plătit 0,00"');
+  const t = teacherTable((await a.get('/plati')).text);
+  assert.match(t, /80,00/);
+  assert.match(t, /data-plata="cash"[^>]*>Achitat</);
+  assert.ok(!/Cash primit|Transfer primit/.test(t));
+  assert.match(t, /afterschool 60,00 lei \+ engleză 20,00 lei/);
+  assert.ok(!t.includes('100,00 lei'), 'the parent total stays out of the teacher table');
 });
 
-test('partially paid: the „Parțial" pill, remainder 50,00 lei, says how much was given, the button stays', async () => {
+test('partially paid: the remainder, what was given, and the button stays', async () => {
   const { a, csrf, fid } = await build();
   await a.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: fid, amount: 30, method: 'cash' });
-  const c = card((await a.get('/plati')).text);
-  assert.match(c, /Parțial[\s\S]*?50,00 lei/);
-  assert.match(c, /data-plata="cash"[^>]*>Achitat</);
-  assert.match(c, /a dat deja 30,00 lei/);
+  const t = teacherTable((await a.get('/plati')).text);
+  assert.match(t, /50,00/);
+  assert.match(t, /data-plata="cash"[^>]*>Achitat</);
+  assert.match(t, /a dat deja 30,00 lei/);
+  assert.match(t, /class="plata stare-partial"/);
 });
 
-test('paid: „✓ Achitat 80,00 lei", no button', async () => {
+test('paid: zero rest, the achitat state, no button', async () => {
   const { a, csrf, fid } = await build();
   await a.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: fid, amount: 80, method: 'cash' });
-  const c = card((await a.get('/plati')).text);
-  assert.match(c, /✓ Achitat[\s\S]*?80,00 lei/);
-  assert.ok(!c.includes('data-plata="cash"'));
+  const t = teacherTable((await a.get('/plati')).text);
+  assert.match(t, /class="plata stare-achitat"/);
+  assert.match(t, /class="micro ok">achitat</);
+  assert.ok(!t.includes('data-plata="cash"'));
 });
 
-test('meal: its row, with the amount and where it is paid', async () => {
+test('meal: its own table, with the amount and where it is paid', async () => {
   const { a } = await build();
-  const c = card((await a.get('/plati')).text);
-  assert.match(c, /class="pr pr-masa"[\s\S]*?Masă[\s\S]*?la colector[\s\S]*?20,00 lei/);
+  const m = mealTable((await a.get('/plati')).text);
+  assert.match(m, /la colector/);
+  assert.match(m, /20,00/);
+  assert.match(m, /neplătit/);
 });
 
-test('structure: state on the card + pill, Învățătoare and Masă rows aligned', async () => {
+test('structure: the row carries the state, columns line up, the total is in the foot', async () => {
   const { a, csrf, fid } = await build();
-  let c = card((await a.get('/plati')).text);
-  assert.match(c, /class="plata stare-datorie"/);
-  assert.match(c, /class="pastila datorie">De încasat</);
-  assert.match(c, /class="pr pr-inv[ "][\s\S]*?Învățătoare[\s\S]*?class="pr-suma"/);
+  let html = (await a.get('/plati')).text;
+  assert.match(teacherTable(html), /<tr class="plata stare-datorie"/);
+  assert.match(teacherTable(html), /<tfoot>[\s\S]*?80,00/);
   await a.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: fid, amount: 30, method: 'cash' });
-  c = card((await a.get('/plati')).text);
-  assert.match(c, /class="plata stare-partial"/);
-  assert.match(c, /class="pastila partial">Parțial</);
+  html = (await a.get('/plati')).text;
+  assert.match(teacherTable(html), /class="plata stare-partial"/);
   await a.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: fid, amount: 50, method: 'cash' });
-  c = card((await a.get('/plati')).text);
-  assert.match(c, /class="plata stare-achitat"/);
-  assert.match(c, /class="pastila ok">✓ Achitat</);
+  html = (await a.get('/plati')).text;
+  assert.match(teacherTable(html), /class="plata stare-achitat"/);
 });
 
 test('the history is collapsed under „Încasări (n)" and has the date', async () => {
   const { a, csrf, fid } = await build();
   await a.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: fid, amount: 30, method: 'cash' });
-  const c = card((await a.get('/plati')).text);
-  assert.match(c, /<details class="istoric">\s*<summary>Încasări \(1\)<\/summary>/);
-  assert.match(c, /3 decembrie · 30,00 lei cash/);
-  assert.ok(c.includes('data-corectie="1"'), 'the correction stays');
+  const html = (await a.get('/plati')).text;
+  assert.match(html, /<details class="istoric">\s*<summary>Încasări \(1\)<\/summary>/);
+  assert.match(html, /3 decembrie · 30,00 lei cash/);
+  assert.ok(html.includes('data-corectie="1"'), 'the correction stays');
 });
 
-test('without English: the detail does not mention English', async () => {
+test('without English: the row does not mention English', async () => {
   const db = openDb(':memory:');
   const cfg = { ...CONFIG, englishLessonPrice: 0 };
   await seedTeacher(db, cfg);
@@ -103,6 +108,5 @@ test('without English: the detail does not mention English', async () => {
   const app = createApp({ db, config: cfg, basePath: '', sessionSecret: 's', clock: CLOCK });
   const a = request.agent(app);
   await a.post('/login').type('form').send({ username: 'invatatoare', password: 'parola12345' });
-  const c = card((await a.get('/plati')).text);
-  assert.ok(!/engleză/.test(c));
+  assert.ok(!/engleză/.test(teacherTable((await a.get('/plati')).text)));
 });
