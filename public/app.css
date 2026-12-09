@@ -516,7 +516,7 @@ body { background: var(--paper); }
   background: var(--card); color: var(--muted); font: inherit; font-weight: 700; font-size: .9rem;
 }
 .filtre button[aria-pressed="true"] { background: var(--miere); border-color: var(--miere-inchis); color: var(--pe-miere); }
-.plata.ascunsa { display: none; }
+[data-de-incasat].ascunsa { display: none; }
 /* the pocket the current role does not collect: informational only, on one line */
 .buzunar.info {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .6rem;
@@ -536,25 +536,6 @@ body { background: var(--paper); }
 .dlg-scrie { font-size: 1.2rem; text-align: center; letter-spacing: .05em; }
 
 @media print { body { background: #fff; } .nav .stup { display: none; } .nav .cine { display: none; } }
-
-/* ======================================================================
-   Tema „Clasic" (cea dinainte de Albinuțe): gri + albastru, fără faguri.
-   Se alege din subsolul oricărei pagini (cookie c1tema). Păstrează aranjarea nouă, doar culorile vechi.
-   ====================================================================== */
-  --bg: #f5f6f8; --card: #ffffff; --text: #14181f; --muted: #6b7381; --line: #e2e5ea;
-  --accent: #1f6feb; --miere: #1f6feb; --miere-inchis: #1a5fd0; --miere-bg: #e8f0fe; --pe-miere: #ffffff;
-  --verde: #17864a; --verde-bg: #e6f5ec; --rosu: #b42318; --rosu-bg: #fdecea;
-  --galben-bg: #fff6dd; --portocaliu: #b45309; --portocaliu-bg: #fdf0dd;
-  --masa: #b45309; --masa-bg: #fdf0dd;
-  --raza: 12px;
-  --font-titlu: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-}
-
-/* the theme switcher in the footer */
-.comutator-tema { text-align: center; font-size: .82rem; color: var(--muted); margin: 1.5rem 0 7rem; }
-.comutator-tema a { display: inline-block; padding: .6rem .5rem; color: var(--muted); }
-.comutator-tema a.activ { color: var(--text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-@media print { .comutator-tema { display: none; } }
 
 /* ======================================================================
    Navigație pe telefon: trebuie să încapă și taburile, și numele logat,
@@ -765,17 +746,23 @@ main.plati .plata { padding: .6rem .7rem .5rem .9rem; }
 .tabel .amount { font-weight: 700; font-size: 13px; }
 .tabel tr.plata { padding: 0; background: none; border: 0; border-radius: 0; cursor: pointer; }
 /* the old card drew a state bar with ::before; a table row must not */
-/* no card chrome on a row: the state lives in the Rest column and the action label */
+/* the collector and parent screens still render cards; phase 2 restyles them */
+div.plata { position: relative; overflow: hidden; background: var(--card); border: 1px solid var(--rule); border-radius: var(--raza); padding: .65rem .8rem; }
+div.plata::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--rule); }
+div.plata.stare-datorie::before { background: var(--accent); }
+div.plata.stare-partial::before { background: var(--warn); }
+div.plata.stare-achitat::before { background: var(--accent); }
 .tabel tr.plata td { vertical-align: top; padding-top: 9px; padding-bottom: 9px; }
 .tabel tr.plata:hover td { background: color-mix(in srgb, var(--accent) 7%, var(--paper)); }
 .tabel tr.plata:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .micro.ok { color: var(--accent); }
 .pay {
-  min-height: 36px; padding: 7px 9px; border: 1.5px solid var(--ink); border-radius: 5px;
+  min-height: 44px; padding: 7px 9px; border: 1.5px solid var(--ink); border-radius: 5px;
   background: none; color: var(--ink); font: inherit; font-size: 10.5px; font-weight: 700;
   cursor: pointer; white-space: nowrap;
 }
 .pay:hover { background: var(--ink); color: var(--paper); }
 .istoric-rind > td { background: color-mix(in srgb, var(--ink) 3%, var(--paper)); }
+.pr.pr-masa { display: block; }
 .bar-plati { display: flex; justify-content: flex-end; margin: 4px 0 12px; }
 .bar-plati .btn { min-height: 44px; }

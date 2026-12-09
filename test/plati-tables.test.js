@@ -29,7 +29,7 @@ async function teacherWithInvoice() {
   const csrf = /data-csrf="([^"]+)"/.exec(page.text)[1];
   await agent.post('/api/azi').set('x-csrf-token', csrf).send({ date: '2026-12-09', childId: 1, field: 'meal_order', value: 1 });
   await agent.post('/api/inchide-luna').set('x-csrf-token', csrf).send({ month: '2026-12', confirmRemainingDays: 1 });
-  return { agent, app, csrf };
+  return { agent, app, csrf, db };
 }
 
 test('Plati is two ruled tables, one per pocket', async () => {
@@ -53,4 +53,22 @@ test('a button click cannot double-fire: the row handler ignores buttons', async
   const page = await agent.get('/plati?luna=2026-12');
   assert.match(page.text, /if \(ev\.target\.closest\('button'\)\) return;/, 'guard is present');
   assert.strictEqual((page.text.match(/tr\[data-plata-row\]/g) || []).length, 1, 'one delegated binding');
+});
+test('the filter hides a child history row with its own row', async () => {
+  const { agent, csrf, db } = await teacherWithInvoice();
+  const fid = db.prepare('SELECT id FROM invoices').get().id;
+  await agent.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: fid, amount: 10, method: 'cash' });
+  const page = await agent.get('/plati?luna=2026-12');
+  const hist = /<tr class="istoric-rind"[^>]*>/.exec(page.text)[0];
+  assert.match(hist, /data-de-incasat="(0|1)"/, 'the history row travels with its parent state');
+  const js = (await agent.get('/app.js')).text;
+  assert.match(js, /querySelectorAll\('\[data-de-incasat\]'\)/, 'the filter targets every row that carries the state');
+});
+
+test('the stylesheet keeps the untouched card chrome for /clasa and clears the table layout', async () => {
+  const { app } = await teacherWithInvoice();
+  const css = (await request(app).get('/app.css')).text;
+  assert.match(css, /div\.plata\s*\{[^}]*background:\s*var\(--card\)/, 'the collector screen still gets cards');
+  assert.match(css, /\.pr\.pr-masa\s*\{\s*display:\s*block/, 'the meal table is not squeezed into a grid cell');
+  assert.match(css, /\.pay\s*\{[^}]*min-height:\s*44px/, 'the action button meets the 44px target');
 });

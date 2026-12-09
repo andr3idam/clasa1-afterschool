@@ -59,7 +59,7 @@
         </td>
       </tr>
       <% if (r.payments.length) { %>
-      <tr class="istoric-rind" data-factura="<%= r.id %>" data-nume="<%= r.name %>">
+      <tr class="istoric-rind" data-de-incasat="<%= r.teacherBalance > 0 ? 1 : 0 %>" data-factura="<%= r.id %>" data-nume="<%= r.name %>">
         <td colspan="4">
           <details class="istoric">
             <summary>Încasări (<%= r.payments.length %>)</summary>
@@ -171,6 +171,7 @@
       collect(row, null);
     });
     row.addEventListener('keydown', function (ev) {
+      if (ev.target.closest('button')) return;
       if (ev.key === 'Enter' || ev.key === ' ') {
         ev.preventDefault();
         collect(row, null);

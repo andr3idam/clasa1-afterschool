@@ -36,13 +36,15 @@ async function build() {
 
 /** the teacher-pocket table only, so meal amounts cannot satisfy a teacher assertion */
 const teacherTable = (html) => html.match(/<table class="tabel tabel-plati[\s\S]*?<\/table>/)[0];
+/** the child's own row, so the Total column or tfoot cannot satisfy a Rest assertion */
+const row = (html) => html.match(/<tr class="plata[^]*?<\/tr>/)[0];
 const mealTable = (html) => html.match(/<div class="pr pr-masa">[\s\S]*?<\/table>/)[0];
 
 // Ana: afterschool 60 + English 20 = 80 to the teacher; meal 20; parent total 100
 test('unpaid: rest 80,00 with the „Achitat" button and the afterschool + English split', async () => {
   const { a } = await build();
   const t = teacherTable((await a.get('/plati')).text);
-  assert.match(t, /80,00/);
+  assert.match(row(t), /class="r num amount">80,00 lei</);
   assert.match(t, /data-plata="cash"[^>]*>Achitat</);
   assert.ok(!/Cash primit|Transfer primit/.test(t));
   assert.match(t, /afterschool 60,00 lei \+ engleză 20,00 lei/);
@@ -53,7 +55,7 @@ test('partially paid: the remainder, what was given, and the button stays', asyn
   const { a, csrf, fid } = await build();
   await a.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: fid, amount: 30, method: 'cash' });
   const t = teacherTable((await a.get('/plati')).text);
-  assert.match(t, /50,00/);
+  assert.match(row(t), /class="r num amount">50,00 lei</);
   assert.match(t, /data-plata="cash"[^>]*>Achitat</);
   assert.match(t, /a dat deja 30,00 lei/);
   assert.match(t, /class="plata stare-partial"/);
@@ -64,7 +66,8 @@ test('paid: zero rest, the achitat state, no button', async () => {
   await a.post('/api/plata').set('x-csrf-token', csrf).send({ invoiceId: fid, amount: 80, method: 'cash' });
   const t = teacherTable((await a.get('/plati')).text);
   assert.match(t, /class="plata stare-achitat"/);
-  assert.match(t, /class="micro ok">achitat</);
+  assert.match(row(t), /class="micro ok">achitat</);
+  assert.match(row(t), /class="r num amount">0,00 lei</, 'the paid row shows zero, not the total');
   assert.ok(!t.includes('data-plata="cash"'));
 });
 
