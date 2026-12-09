@@ -57,9 +57,9 @@ test('GET with a broken cookie answers 200, not 500 (the phone does not stay stu
   assert.match(r.text, /Intrare/);
 });
 
-test('a valid theme cookie is still read', async () => {
+test('an unknown theme cookie cannot change the identity', async () => {
   const a = app();
   const r = await request(a).get('/login').set('Cookie', 'c1tema=clasic');
   assert.strictEqual(r.status, 200);
-  assert.match(r.text, /data-tema="clasic"/);
+  assert.match(r.text, /data-tema="paper"/);
 });

@@ -63,9 +63,7 @@ test('the link is only in the menu under the name, not in the footer', async () 
   assert.ok(menu, 'the user menu exists in the markup');
   assert.match(menu[0], /Cum se folosește/, 'the menu has the „Cum se folosește" entry');
   assert.match(menu[0], /\/ajutor/, 'the menu leads to /ajutor');
-  const footer = /<p class="comutator-tema">[\s\S]*?<\/p>/.exec(page.text);
-  assert.ok(footer, 'the theme switcher is still in the footer');
-  assert.ok(!/Cum se folosește/.test(footer[0]), 'the footer no longer has the link');
+  assert.ok(!/comutator-tema/.test(page.text), 'the footer no longer offers a theme switch');
   // regression: the menu must not be rebuilt in JS again
   const js = await request(app).get('/app.js');
   assert.ok(!/meniu-user/.test(js.text), 'the menu is markup, not JS');
