@@ -755,3 +755,13 @@ main.plati .plata { padding: .6rem .7rem .5rem .9rem; }
 .tick-on::before { background: var(--ink); border-color: var(--ink); }
 .mealChip.chip-on { background: var(--accent); border-color: var(--accent); color: var(--paper); font-weight: 600; }
 .tick:disabled, .mealChip:disabled { opacity: .4; cursor: default; }
+/* ---------- ledger opening (Facturi, Plăți) + ruled tables ---------- */
+.ledger { margin: 14px 0 10px; padding: 10px 0; border-top: 1.5px solid var(--rule-strong); border-bottom: 1.5px solid var(--rule-strong); }
+.ledger big { display: block; font-size: 30px; font-weight: 700; line-height: 1.05; margin: 3px 0 5px; }
+.ledger .caption { display: block; }
+.tabel { border-radius: 0; background: none; }
+.tabel th { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+  font-weight: 700; padding: 6px 4px; border-bottom: 1.5px solid var(--rule-strong); }
+.tabel td { padding: 9px 4px; border-bottom: 1px dotted var(--rule); font-size: 12.5px; }
+.tabel tfoot td { border-bottom: 0; border-top: 1.5px solid var(--rule-strong); font-weight: 700; padding-top: 8px; }
+.tabel .col-total { color: var(--muted); font-weight: 500; }
