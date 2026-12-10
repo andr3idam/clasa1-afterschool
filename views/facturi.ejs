@@ -24,10 +24,22 @@
     <div><span class="eticheta">Engleză</span><strong><%= state.totals.englishLessons || 0 %></strong></div>
   </div>
 
-  <div class="ledger">
-    <span class="micro">Total lună · pentru părinți</span>
-    <big class="num"><%= h.money(state.totals.total) %></big>
-    <span class="caption num">învățătoare <%= h.money(state.totals.teacherTotal) %> (afterschool + engleză) · masă <%= h.money(state.totals.mealTotal) %> (catering)</span>
+  <div class="totaluri card">
+    <div>
+      <span class="eticheta">Învățătoare</span>
+      <strong><%= h.money(state.totals.teacherTotal) %></strong>
+      <span class="mic">afterschool + engleză</span>
+    </div>
+    <div>
+      <span class="eticheta">Masă</span>
+      <strong><%= h.money(state.totals.mealTotal) %></strong>
+      <span class="mic">catering</span>
+    </div>
+    <div class="secundar">
+      <span class="eticheta">Total lună</span>
+      <strong><%= h.money(state.totals.total) %></strong>
+      <span class="mic">pentru părinți</span>
+    </div>
   </div>
 
   <div class="tabel-wrap" role="region" tabindex="0" aria-labelledby="titlu-tabel-facturi">
