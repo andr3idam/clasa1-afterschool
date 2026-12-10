@@ -61,13 +61,11 @@
       <input type="hidden" name="childId" value="<%= r.child.id %>">
       <span class="nume"><%= r.child.name %></span>
       <button type="submit" name="a" value="present"
-              class="tick <%= r.present ? 'tick-on' : 'tick-off' %>"
-              aria-pressed="<%= r.present ? 'true' : 'false' %>"
+              class="tap stare <%= r.present ? 'prezent' : 'absent' %>"
               data-camp="present" data-activ="<%= r.present ? 1 : 0 %>"
               <%= blocked ? 'disabled' : '' %>><%= r.present ? 'Prezent' : 'Absent' %></button>
       <button type="submit" name="a" value="meal_order"
-              class="mealChip <%= r.meal_order && r.present ? 'chip-on' : 'chip-off' %>"
-              aria-pressed="<%= r.meal_order && r.present ? 'true' : 'false' %>"
+              class="tap masa <%= r.meal_order && r.present ? 'are' : '' %>"
               data-camp="meal_order" data-activ="<%= r.meal_order ? 1 : 0 %>"
               <%= blocked || !r.present ? 'disabled' : '' %>><%= r.meal_order && r.present ? '🍽 Masă' : 'Fără masă' %></button>
     </form>

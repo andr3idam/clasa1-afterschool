@@ -1,7 +1,6 @@
 'use strict';
 
-// One identity: paper & ink. The `clasic` theme and its cookie route are gone; dark mode comes from the
-// system (colour-scheme), not from a switch.
+// Two themes: „albinute" (default) and „clasic" (the old, blue one). The choice is kept in a cookie.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -18,18 +17,40 @@ async function app() {
   return createApp({ db, config: CONFIG, basePath: '/clasa1', sessionSecret: 's' });
 }
 
-test('one identity: every page is paper', async () => {
+test('implicit: tema albinute', async () => {
   const r = await request(await app()).get('/clasa1/login');
-  assert.match(r.text, /<html lang="ro" data-tema="paper">/);
+  assert.match(r.text, /<html lang="ro" data-tema="albinute">/);
 });
 
-test('the old theme route is gone', async () => {
-  const r = await request(await app()).get('/clasa1/tema/clasic');
-  assert.strictEqual(r.status, 404);
+test('/tema/clasic sets the cookie and returns to the page it came from', async () => {
+  const a = request.agent(await app());
+  const r = await a.get('/clasa1/tema/clasic?inapoi=/clasa1/inregistrare');
+  assert.strictEqual(r.status, 302);
+  assert.strictEqual(r.headers.location, '/clasa1/inregistrare');
+  assert.match(r.headers['set-cookie'].join(';'), /c1tema=clasic/);
+  const p = await a.get('/clasa1/login');
+  assert.match(p.text, /data-tema="clasic"/);
 });
 
-test('no theme switcher in the footer', async () => {
+test('an unknown theme is ignored', async () => {
+  const r = await request(await app())
+    .get('/clasa1/login')
+    .set('Cookie', 'c1tema=<script>');
+  assert.match(r.text, /data-tema="albinute"/);
+  const t = await request(await app()).get('/clasa1/tema/hacker');
+  assert.strictEqual(t.status, 404);
+});
+
+test('the return cannot lead outside the app', async () => {
+  const a = await app();
+  for (const bad of ['https://rau.example/', '//rau.example/x', '/altceva', '/clasa1//rau.example']) {
+    const r = await request(a).get('/clasa1/tema/clasic?inapoi=' + encodeURIComponent(bad));
+    assert.strictEqual(r.headers.location, '/clasa1/', bad);
+  }
+});
+
+test('every page has the theme switcher', async () => {
   const r = await request(await app()).get('/clasa1/login');
-  assert.ok(!/comutator-tema/.test(r.text));
-  assert.ok(!/\/tema\//.test(r.text));
+  assert.ok(r.text.includes('/clasa1/tema/clasic'));
+  assert.ok(r.text.includes('/clasa1/tema/albinute'));
 });
