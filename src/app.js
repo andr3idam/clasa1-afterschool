@@ -55,8 +55,6 @@ function staticVersion({ fresh = false } = {}) {
   return _version;
 }
 
-const THEMES = ['albinute', 'clasic'];
-
 const BRAND = { title: 'After School', classroom: '1C', name: 'Albinuțe' };
 
 /** The development value that sat in the repo for years: if it reaches production, anyone who has read the code can forge a session. */
@@ -199,7 +197,6 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
     res.locals.title = '';
     res.locals.clock = clock;
     res.locals.v = staticVersion();
-    res.locals.theme = THEMES.includes(cookies.c1tema) ? cookies.c1tema : THEMES[0];
     res.locals.currentUrl = req.originalUrl;
     res.locals.brand = BRAND;
     next();
@@ -238,15 +235,6 @@ function createApp({ db, config, basePath = '', sessionSecret, clock = () => new
 
   /** The month can have invoices (provisional, closing, payments): between `firstMonth` from the config and the current month. */
   ctx.billableMonth = (month) => h.isMonth(month) && month >= config.firstMonth && month <= h.currentMonth(clock());
-
-  // the theme is cosmetic only: a GET that sets a cookie and redirects back (inside the app only, no open redirect)
-  r.get('/tema/:nume', (req, res) => {
-    if (!THEMES.includes(req.params.nume)) return res.status(404).send('Temă necunoscută.');
-    res.cookie('c1tema', req.params.nume, { maxAge: 365 * 24 * 3600 * 1000, sameSite: 'lax', path: '/', httpOnly: true });
-    const back = String(req.query.inapoi || '');
-    const safe = back.startsWith((bp || '') + '/') && !back.startsWith((bp || '') + '//') && !/[\\\r\n]/.test(back);
-    res.redirect(safe ? back : (bp || '') + '/');
-  });
 
   require('./routes/auth')(r, ctx);
   require('./routes/today')(r, ctx);

@@ -58,13 +58,13 @@ test('/facturi on the phone: the detail shows afterschool, English and meal', as
   assert.match(t, /class="det-mobil"[^]*?afterschool 60,00 lei · engleză 20,00 lei · masă 20,00 lei/);
 });
 
-test('/facturi: the top card — Învățătoare, Masă and the month total marked „pentru părinți"', async () => {
+test('/facturi: the month total is a ledger opening, with both pockets in its caption', async () => {
   const t = await page('/facturi');
-  const card = t.match(/<div class="totaluri card">\s*<div>\s*<span class="eticheta">Învățătoare[\s\S]*?<\/div>\s*<\/div>/)[0];
-  assert.ok(card.includes('80,00 lei'));
-  assert.ok(card.includes('afterschool + engleză'));
-  assert.ok(card.includes('100,00 lei'));
-  assert.ok(card.includes('pentru părinți'));
+  const ledger = t.match(/<div class="ledger">[\s\S]*?<\/div>/)[0];
+  assert.ok(ledger.includes('pentru părinți'));
+  assert.ok(ledger.includes('afterschool + engleză'));
+  assert.ok(ledger.includes('catering'));
+  assert.match(ledger, /\d+,\d{2} lei/, 'money keeps its unit');
 });
 
 test('/facturi/print: the „Total general" row is back, with the explanation', async () => {

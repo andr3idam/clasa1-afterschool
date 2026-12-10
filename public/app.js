@@ -355,7 +355,7 @@ window.c1 = (function () {
     buttons.forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.filtru === f));
     });
-    document.querySelectorAll('.plata[data-de-incasat]').forEach(function (el) {
+    document.querySelectorAll('[data-de-incasat]').forEach(function (el) {
       el.classList.toggle('ascunsa', f === 'rest' && el.dataset.deIncasat !== '1');
     });
     try {

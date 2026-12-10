@@ -1,11 +1,11 @@
 {
-  "name": "After School 1C Albinuțe",
-  "short_name": "Albinuțe 1C",
+  "name": "Albinuțe 1C",
+  "short_name": "Albinuțe",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#fffaf0",
-  "theme_color": "#f6b500",
+  "background_color": "#f7f5ef",
+  "theme_color": "#0f5c42",
   "lang": "ro",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
