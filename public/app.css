@@ -470,28 +470,24 @@ body { background: var(--paper); }
 .marca-albina { width: 76px; height: 76px; }
 .marca-text { display: flex; flex-direction: column; align-items: center; gap: .3rem; }
 .marca-titlu {
-  font-family: var(--font-titlu); font-weight: 900; font-size: 2.2rem; line-height: 1; letter-spacing: -.02em;
-  color: var(--text);
-  background: linear-gradient(transparent 62%, color-mix(in srgb, var(--miere) 55%, transparent) 62%);
+  font-family: var(--font-titlu); font-weight: 400; font-size: 2.1rem; line-height: 1.1; letter-spacing: -.015em;
+  color: var(--ink);
   padding: 0 .15em;
 }
 .marca-sub {
   display: inline-flex; align-items: center; gap: .45rem;
-  font-family: var(--font-titlu); font-weight: 800; font-size: 1.25rem; color: var(--portocaliu);
+  font-family: var(--font-titlu); font-weight: 700; font-size: 1.25rem; color: var(--ink);
 }
 .marca-clasa {
   display: inline-grid; place-items: center; min-width: 2.4em; height: 1.75em; padding: 0 .35em;
-  background: var(--pe-miere); color: var(--miere); font-weight: 900; font-size: .95em;
-  clip-path: polygon(14% 0, 86% 0, 100% 50%, 86% 100%, 14% 100%, 0 50%);  /* honeycomb hexagon */
+  background: var(--ink); color: var(--paper); font-weight: 700; font-size: .95em;
+  border-radius: 6px;
 }
 .marca-bloc.mic { margin: .8rem 0 .4rem; }
 .marca-bloc.mic .marca-albina { width: 52px; height: 52px; }
 .marca-bloc.mic .marca-titlu { font-size: 1.6rem; }
 .marca-bloc.mic .marca-sub { font-size: 1.05rem; }
-@media (prefers-color-scheme: dark) {
-  .marca-titlu { color: var(--miere); background: none; }
-  .marca-clasa { background: var(--miere); color: #1a1408; }
-}
+
 
 /* the "Azi" list: names on two lines instead of "Constantinescu …" */
 .rind .nume { white-space: normal; line-height: 1.2; overflow-wrap: anywhere; }

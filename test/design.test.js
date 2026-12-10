@@ -43,3 +43,8 @@ test('components express their colours through tokens, so dark mode follows', as
   assert.match(css, /\.mealChip\.chip-on\s*\{[^}]*color:\s*var\(--paper\)/);
   assert.doesNotMatch(css, /#fffaf0|#f6b500/i, 'no hard-coded light palette');
 });
+test('the wordmark carries no underline trick and no honeycomb clip', async () => {
+  const css = (await request(await app()).get('/app.css')).text;
+  assert.doesNotMatch(css, /linear-gradient\(transparent 62%/, 'the old honey underline became a strikethrough');
+  assert.doesNotMatch(css, /polygon\(14% 0/, 'the honeycomb hexagon is gone');
+});
