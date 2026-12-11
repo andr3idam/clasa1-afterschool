@@ -774,6 +774,18 @@ main.plati .tabel td.act { width: 1%; white-space: nowrap; }
 main.plati .tabel td.act .btn { min-height: 40px; font-size: .875rem; }
 main.plati .tabel tr.detalii > td { background: var(--bg); padding-top: 0; font-size: .82rem; }
 main.plati .tabel tfoot th, main.plati .tabel tfoot td { position: sticky; bottom: 0; background: var(--card); box-shadow: inset 0 1px 0 var(--line); }
+/* .tabel{overflow:hidden} (rounding the corners) makes itself the scrollport, so the sticky
+   thead never sticks while .tabel-wrap scrolls. Rounding comes from the wrap anyway. */
+main.plati .tabel { overflow: visible; }
+.stare-mobil { display: none; }
+@container (width < 600px) {
+  /* four columns is the most a phone row can hold: the pill moves under the name */
+  main.plati .tabel th.stare, main.plati .tabel td.stare { display: none; }
+  main.plati .tabel .stare-mobil { display: inline-block; margin-left: .35rem; vertical-align: 2px; }
+  main.plati .tabel td.act { padding-inline: .25rem; }
+  main.plati .tabel td.act .btn { padding-inline: .55rem; font-size: .8rem; }
+  main.plati .tabel .pastila { font-size: .66rem; padding: .12rem .38rem; }
+}
 
 main.plati .pr-act .btn { min-height: 40px; font-size: .875rem; }
 main.plati .filtre button { font-size: .82rem; min-height: 42px; }
