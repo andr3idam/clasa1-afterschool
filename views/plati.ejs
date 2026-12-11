@@ -27,7 +27,7 @@
   <table class="tabel tabel-plati">
     <caption class="tabel-caption" id="titlu-tabel-plati">Plăți pe copil — <%= monthName %></caption>
     <thead>
-      <tr><th>Copil</th><th class="r col-det">Afterschool</th><th class="r col-det">Masă</th><th class="r col-det">Încasat</th><th class="r">Rest</th><th>Stare</th><th></th></tr>
+      <tr><th>Copil</th><th class="r col-det">Afterschool</th><th class="r col-det">Masă</th><th class="r col-det">Încasat</th><th class="r">Rest</th><th class="stare">Stare</th><th></th></tr>
     </thead>
     <tbody>
     <% state.rows.forEach(function (r) { %>
@@ -42,6 +42,12 @@
       <tr class="plata stare-<%= cardState %>" data-de-incasat="<%= r.teacherBalance > 0 ? 1 : 0 %>" data-factura="<%= r.id %>" data-nume="<%= r.name %>" data-rest="<%= r.teacherBalance %>">
         <td>
           <strong class="plata-nume"><%= r.name %></strong>
+          <span class="stare-mobil">
+            <% if (paid) { %><span class="pastila ok">✓ Achitat</span>
+            <% } else if (partial) { %><span class="pastila partial">Parțial</span>
+            <% } else if (!nimic) { %><span class="pastila datorie">De încasat</span>
+            <% } else { %><span class="pastila gol">Fără sume</span><% } %>
+          </span>
           <span class="det-mobil">afterschool <%= h.money(afterschoolOnly) %><% if (r.totalEnglish) { %> · engleză <%= h.money(r.totalEnglish) %><% } %> · masă <%= h.money(r.totalFood) %> · încasat <%= h.money(r.teacherPaid) %></span>
         </td>
         <td class="r col-det afterschool">
@@ -91,7 +97,7 @@
         <td class="r col-det"><strong><%= h.money(state.totals.mealTotal) %></strong></td>
         <td class="r col-det"><strong><%= h.money(state.totals.teacherPaid) %></strong></td>
         <td class="r"><strong><%= h.money(state.totals.teacherBalance) %></strong></td>
-        <td colspan="2" class="mic">din <%= h.money(state.totals.teacherTotal) %> afterschool<%= state.totals.totalEnglish ? ' + ' + h.money(state.totals.totalEnglish) + ' engleză' : '' %> · masă la colector: <%= h.money(state.totals.mealPaid) %>/<%= h.money(state.totals.mealTotal) %> · pentru părinți <%= h.money(state.totals.total) %></td>
+        <td colspan="2" class="mic col-det">din <%= h.money(state.totals.teacherTotal) %> afterschool<%= state.totals.totalEnglish ? ' + ' + h.money(state.totals.totalEnglish) + ' engleză' : '' %> · masă la colector: <%= h.money(state.totals.mealPaid) %>/<%= h.money(state.totals.mealTotal) %> · pentru părinți <%= h.money(state.totals.total) %></td>
       </tr>
     </tfoot>
   </table>
