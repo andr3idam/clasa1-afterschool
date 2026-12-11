@@ -99,6 +99,11 @@ test('the detail row keeps colspan="7" on every viewport and the history is coll
   const c = rand((await a.get('/plati')).text);
   assert.ok(/<tr class="detalii">\s*<td colspan="7">/.test(c), 'detail row spans all 7 columns');
   assert.match(c, /<details class="istoric">\s*<summary>Încasări \(1\)<\/summary>/);
+  const page2 = (await a.get('/plati')).text;
+  assert.ok(
+    /<tr class="plata[^"]*"[^>]*>[\s\S]*?<\/tr>\s*<tr class="detalii">/.test(page2),
+    'the detail row is always the immediate sibling of its data row (the filter hides it by adjacency)'
+  );
   assert.match(c, /3 decembrie · 30,00 lei cash/);
   assert.ok(c.includes('data-corectie="1"'), 'the correction stays');
   assert.ok(!/colspan="4"|colspan="5"|colspan="6"/.test(c), 'no mobile-conditional colspan');
