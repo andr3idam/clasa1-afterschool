@@ -460,7 +460,7 @@ test('the teacher payments screen: cash only on afterschool, the meal is by tran
   // a single collect button (afterschool), none on the meal
   assert.strictEqual((page.text.match(/data-plata=/g) || []).length, 1);
   assert.ok(!page.text.includes('Cash masă'));
-  assert.ok(/class="pr pr-masa"[\s\S]*?la colector/.test(page.text), 'meal sent to the collector');
+  assert.ok(/<td class="r col-det masa">[\s\S]*?la colector/.test(page.text), 'meal sent to the collector');
   // the custom dialog is available, not the native prompt()
   assert.ok(!/prompt\(/.test(page.text));
   assert.ok(page.text.includes('app.js'));
