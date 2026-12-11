@@ -207,16 +207,23 @@ before merging — that gate is what stands between a commit and production.
 ```bash
 cd ~/clasa1
 npm test                                   # the whole suite, not only the new test
-H=$(git rev-parse --short HEAD)
-ssh <admin-user>@<app01> "sudo docker tag clasa1:1 clasa1:pre-$H"   # the old image, for rollback
-tar czf - src views public scripts package.json package-lock.json Dockerfile \
-  | ssh <admin-user>@<app01> 'sudo tar xzf - -C /opt/clasa1/app'
-ssh <admin-user>@<app01> 'sudo docker build -q -t clasa1:1 /opt/clasa1/app'
-# restart through the stack's compose (do not edit the deployment's compose.yaml at random)
-ssh <admin-user>@<app01> 'docker run --rm -v dockhand_data:/app/data -v /var/run/docker.sock:/var/run/docker.sock \
-  -w /app/data/stacks/clasa1 docker:27-cli sh -c "docker compose --env-file .env up -d --force-recreate"'
-ssh <admin-user>@<app01> 'docker ps --filter name=clasa1 --format "{{.Status}}"'   # expected: Up (... healthy)
+git push && gh pr merge && git pull        # CI builds ghcr.io/andr3idam/clasa1:<sha> on main
+SHA=$(git rev-parse HEAD)
+docker manifest inspect ghcr.io/andr3idam/clasa1:$SHA >/dev/null && echo ready   # colon form; CI is done when it is
+ssh <admin-user>@<app01> 'sudo install -D -m 755 /dev/stdin /opt/clasa1/bin/clasa1-deploy' < deploy/bin/clasa1-deploy
+ssh <admin-user>@<app01> 'sudo install -D -m 600 /dev/stdin /opt/clasa1/deploy.env' < deploy/deploy.env.example
+ssh <admin-user>@<app01> "sudo /opt/clasa1/bin/clasa1-deploy deploy $SHA"
+ssh <admin-user>@<app01> 'sudo /opt/clasa1/bin/clasa1-deploy status'   # current + previous + health
 ```
+
+**`jq` is a hard dependency of `clasa1-deploy`** (`provenance_ok` parses the GitHub API with it) — it
+was missing on a fresh app01, and its absence surfaces as a misleading "not on main". Check `command -v
+jq` on the host before the first deploy (`apt install jq`). `clasa1-deploy status` right after the first
+deploy is also the proof the install worked; if `state/previous_sha` is empty, seed it with the tag-safe
+sentinel `unknown` (`printf 'unknown\n' > /opt/clasa1/state/previous_sha`) so a manual `rollback` does
+not exit 7 and the next `deploy` does not build an invalid `pre-…` tag. Rollback is
+`clasa1-deploy rollback` (retags `clasa1:previous` onto `clasa1:2`; a schema-migration step additionally
+restores the pre-deploy DB copy).
 
 After publishing, check: `curl -s https://albinute.labflix.cfd/healthz` → `{"ok":true,"app":"clasa1"}`.
 
