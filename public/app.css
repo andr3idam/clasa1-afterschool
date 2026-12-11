@@ -773,6 +773,8 @@ main.plati .tabel td.afterschool small, main.plati .tabel td.masa small { displa
 main.plati .tabel td.act { width: 1%; white-space: nowrap; }
 main.plati .tabel td.act .btn { min-height: 40px; font-size: .875rem; }
 main.plati .tabel tr.detalii > td { background: var(--bg); padding-top: 0; font-size: .82rem; }
+/* the filter (app.js) only toggles .ascunsa on the .plata row — the history row always follows it, so hide it by adjacency */
+main.plati .tabel tr.plata.ascunsa + tr.detalii { display: none; }
 main.plati .tabel tfoot th, main.plati .tabel tfoot td { position: sticky; bottom: 0; background: var(--card); box-shadow: inset 0 1px 0 var(--line); }
 /* .tabel{overflow:hidden} (rounding the corners) makes itself the scrollport, so the sticky
    thead never sticks while .tabel-wrap scrolls. Rounding comes from the wrap anyway. */
