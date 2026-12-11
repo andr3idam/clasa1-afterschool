@@ -31,7 +31,7 @@ async function build() {
   const fid = db.prepare('SELECT id FROM invoices').get().id;
   return { db, a, csrf, fid };
 }
-const rand = (html) => html.match(/<tr class="plata[ \"][\s\S]*?<!-- \/rand -->/)[0];
+const rand = (html) => html.match(/<tr class="plata[ "][\s\S]*?<!-- \/rand -->/)[0];
 
 // Ana: afterschool 60 + English 20 = 80 to the teacher; meal 20; parent total 100
 test('unpaid: rest 80,00 lei + the „Achitat" button; afterschool + English detail; without the total of 100', async () => {
