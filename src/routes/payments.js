@@ -11,6 +11,10 @@ module.exports = function (r, ctx) {
     const month = h.isMonth(req.query.luna) ? req.query.luna : h.currentMonth(ctx.clock());
     if (ctx.billableMonth(month)) d.ensureProvisionalInvoices(db, config, month, ctx.clock());
     const state = d.monthState(db, config, month, ctx.clock());
+    // O copie sortată rest-desc (doar banii învățătoarei), nume ca tiebreak — /clasa, portalul
+    // părinților și rezumatul WhatsApp primesc monthState nesortat, ca înainte.
+    state.rows = state.rows.slice().sort((a, b) =>
+      (b.teacherBalance - a.teacherBalance) || a.name.localeCompare(b.name, 'ro'));
     const collectors = db.prepare("SELECT id, name FROM users WHERE collector = 1 AND state = 'active'").all();
     res.render('plati', {
       title: 'Plăți',
