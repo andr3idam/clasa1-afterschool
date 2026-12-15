@@ -55,7 +55,7 @@ for (const filePath of ['/facturi', '/facturi/print']) {
 
 test('/facturi on the phone: the detail shows afterschool, English and meal', async () => {
   const t = await page('/facturi');
-  assert.match(t, /class="det-mobil"[^]*?afterschool 60,00 lei · engleză 20,00 lei · masă 20,00 lei/);
+  assert.match(t, /class="det-mobil"[^]*?afterschool 60,00 · engleză 20,00 · masă 20,00 lei/);
 });
 
 test('/facturi: the top card — Învățătoare, Masă and the month total marked „pentru părinți"', async () => {

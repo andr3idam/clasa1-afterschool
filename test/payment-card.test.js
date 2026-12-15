@@ -42,7 +42,7 @@ test('unpaid: rest 80,00 lei + the „Achitat" button; afterschool + English det
   assert.match(c, /class="pastila datorie">De încasat</);
   assert.match(c, /data-plata="cash"[^>]*>Achitat</);
   assert.ok(!/Cash primit|Transfer primit/.test(c));
-  assert.match(c, /afterschool 60,00 lei[\s\S]*?incl\. engleză 20,00 lei/);
+  assert.match(c, /afterschool 60,00[\s\S]*?incl\. engleză 20,00 lei/);
   assert.ok(!c.includes('100,00 lei'), 'the parent total is not on the teacher row');
   assert.ok(!/PLĂTIT|plătit 0,00/.test(c), 'no „plătit 0,00"');
 });

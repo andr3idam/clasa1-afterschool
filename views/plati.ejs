@@ -48,7 +48,7 @@
             <% } else if (!nimic) { %><span class="pastila datorie">De încasat</span>
             <% } else { %><span class="pastila gol">Fără sume</span><% } %>
           </span>
-          <span class="det-mobil">afterschool <%= h.money(afterschoolOnly) %><% if (r.totalEnglish) { %> · engleză <%= h.money(r.totalEnglish) %><% } %> · masă <%= h.money(r.totalFood) %> · încasat <%= h.money(r.teacherPaid) %></span>
+          <span class="det-mobil">afterschool <%= h.money(afterschoolOnly).replace(' lei', '') %><% if (r.totalEnglish) { %> · engleză <%= h.money(r.totalEnglish).replace(' lei', '') %><% } %> · masă <%= h.money(r.totalFood).replace(' lei', '') %> lei<% if (r.teacherPaid > 0) { %> · achitat <%= h.money(r.teacherPaid) %><% } %></span>
         </td>
         <td class="r col-det afterschool">
           <% if (nimic) { %>—<% } else { %><%= h.money(afterschoolOnly) %><% if (r.totalEnglish) { %><small>incl. engleză <%= h.money(r.totalEnglish) %></small><% } %><% } %>
