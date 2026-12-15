@@ -98,11 +98,10 @@ window.c1 = (function () {
   }
 
   function lei(n) {
-    return (
-      Number(n || 0)
-        .toFixed(2)
-        .replace('.', ',') + ' lei'
-    );
+    const [int, dec] = Number(n || 0)
+      .toFixed(2)
+      .split('.');
+    return int.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + dec + ' lei';
   }
 
   /**
