@@ -546,7 +546,7 @@ body { background: var(--bg) var(--fagure); background-attachment: fixed; }
 .dlg-scrie-l { margin-top: .6rem; }
 .dlg-scrie { font-size: 1.2rem; text-align: center; letter-spacing: .05em; }
 
-@media print { body { background: #fff; } .nav .stup { display: none; } .nav .cine { display: none; } }
+@media print { body { background: #fff; } .nav { display: none; } }
 
 /* ======================================================================
    Tema „Clasic" (cea dinainte de Albinuțe): gri + albastru, fără faguri.
