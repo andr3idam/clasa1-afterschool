@@ -271,12 +271,12 @@ details.istoric li { display: flex; justify-content: space-between; align-items:
 .contor { text-align: center; font-size: .9rem; color: var(--muted); margin-top: .35rem; }
 .contor span { font-weight: 700; color: var(--text); }
 
-.zihead .legatura-libera { margin-top: .1rem; }
+.zihead .legatura-libera { margin-top: .35rem; }
+/* the one control that turns a school day into a day off: a real target, not a footnote */
 .legatura {
-  background: none; border: 0; cursor: pointer; font: inherit;
-  min-height: 28px; padding: .1rem .2rem;
-  font-size: .72rem; color: var(--muted);
-  text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 999px; cursor: pointer;
+  min-height: 44px; padding: 0 .9rem; font: inherit;
+  font-size: .82rem; color: var(--muted);
 }
 .legatura:active { color: var(--text); }
 
@@ -422,6 +422,15 @@ dialog.dialog-suma [hidden] { display: none !important; }
 .oameni .butoane { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: .3rem; flex-wrap: wrap; justify-content: flex-end; }
 .eticheta-verde { font-size: .7rem; background: var(--verde-bg); color: var(--verde); padding: .1rem .4rem; border-radius: 6px; font-weight: 700; }
 .eticheta-gri { font-size: .7rem; background: var(--bg); color: var(--muted); padding: .1rem .4rem; border-radius: 6px; }
+/* row actions: delete sits one tap in, behind a menu, instead of shouting in red on every row */
+.meniu-rand { display: inline-block; position: relative; }
+.meniu-rand > summary { list-style: none; cursor: pointer; min-height: 40px; display: inline-flex; align-items: center; }
+.meniu-rand > summary::-webkit-details-marker { display: none; }
+.meniu-rand-lista { position: absolute; right: 0; top: 100%; z-index: 5; background: var(--card); border: 1px solid var(--line); border-radius: var(--raza); padding: .3rem; box-shadow: 0 4px 14px rgba(0, 0, 0, .12); }
+.meniu-rand-lista .btn { min-height: 40px; white-space: nowrap; }
+
+/* the yellow banner: one sentence, the rest behind a disclosure */
+.detalii-banner > summary { display: inline; cursor: pointer; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 
 /* ---------- parent ---------- */
 .copilhead { margin: .6rem 0 .8rem; }
