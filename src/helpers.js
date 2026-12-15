@@ -72,7 +72,9 @@ function monthName(month) {
 
 function money(n) {
   const v = Number(n || 0);
-  return v.toFixed(2).replace('.', ',') + ' lei';
+  const [int, dec] = v.toFixed(2).split('.');
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); // 1064 -> 1.064 (ro-RO grouping)
+  return grouped + ',' + dec + ' lei';
 }
 
 /**
