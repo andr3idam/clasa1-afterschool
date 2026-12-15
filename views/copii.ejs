@@ -52,12 +52,14 @@
     <p class="mic">Îți dăm o parolă temporară pe care i-o dai părintelui; o schimbă la prima intrare.</p>
     <form id="form-cont" class="inline">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="vizual-fara" for="cont-copil">Copilul căruia îi faci cont</label>
       <select name="childId" id="cont-copil" required>
         <option value="">— copil —</option>
         <% children.filter(function (c) { return c.active; }).forEach(function (c) { %>
           <option value="<%= c.id %>" data-familie="<%= c.name.trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, '') %>"><%= c.name %></option>
         <% }) %>
       </select>
+      <label class="vizual-fara" for="cont-utilizator">Numele de utilizator al părintelui</label>
       <input type="text" name="username" id="cont-utilizator" placeholder="nume utilizator" minlength="3" maxlength="20" autocapitalize="none" required>
       <button class="btn mic" type="submit">Creează</button>
     </form>
