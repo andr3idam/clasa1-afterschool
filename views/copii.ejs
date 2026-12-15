@@ -38,8 +38,13 @@
         <span class="mic"><%= c.parents === 1 ? '1 cont' : c.parents + ' conturi' %><%= c.requests ? ', ' + c.requests + ' în așteptare' : '' %><%= c.payments ? (c.payments === 1 ? ', 1 plată' : ', ' + c.payments + ' plăți') : '' %></span>
         <span class="butoane">
           <button class="btn ghost mic" data-activ-copil="<%= c.id %>" data-activ="<%= c.active ? 0 : 1 %>"><%= c.active ? 'Dezactivează' : 'Reactivează' %></button>
-          <button class="btn ghost mic periculos" data-sterge-copil="<%= c.id %>"
-                  data-nume="<%= c.name %>" data-plati="<%= c.payments %>" data-suma="<%= h.money(c.amount) %>" data-conturi="<%= c.accounts %>">Șterge</button>
+          <details class="meniu-rand">
+            <summary class="btn ghost mic" aria-label="Alte acțiuni pentru <%= c.name %>">⋯</summary>
+            <span class="meniu-rand-lista">
+              <button class="btn ghost mic periculos" data-sterge-copil="<%= c.id %>"
+                      data-nume="<%= c.name %>" data-plati="<%= c.payments %>" data-suma="<%= h.money(c.amount) %>" data-conturi="<%= c.accounts %>">Șterge</button>
+            </span>
+          </details>
         </span>
       </li>
     <% }) %>

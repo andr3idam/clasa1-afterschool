@@ -12,8 +12,11 @@
 
   <% if (!state.closed) { %>
     <div class="banner galben" role="status">
-      Se poate încasa și în timpul lunii. Totalurile se recalculează la fiecare notare;
-      când luna e gata, închide-o din <a href="<%= bp %>/facturi?luna=<%= state.month %>">Facturi</a> și rămân înghețate. Masa se plătește prin transfer la părintele colector.
+      Se poate încasa și în timpul lunii — totalurile se recalculează la fiecare notare.
+      <details class="detalii-banner">
+        <summary>cum se închide luna</summary>
+        Când luna e gata, închide-o din <a href="<%= bp %>/facturi?luna=<%= state.month %>">Facturi</a> și totalurile rămân înghețate. Masa se plătește prin transfer la părintele colector.
+      </details>
     </div>
   <% } %>
 
