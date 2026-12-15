@@ -72,6 +72,8 @@ h1, h2 { margin: 0 0 .4rem; line-height: 1.2; }
 .marca { font-size: 1.4rem; margin-top: .6rem; }
 .sub { color: var(--muted); margin-top: 0; }
 .mic { color: var(--muted); font-size: .82rem; }
+/* accessible name for a field whose visible hint is only the placeholder */
+.vizual-fara { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .gol { color: var(--muted); text-align: center; padding: 1.2rem; }
 
 .ecran { max-width: 760px; margin: 0 auto; padding: 0 .7rem 6rem; }
@@ -348,6 +350,7 @@ dialog.dialog-suma [hidden] { display: none !important; }
 .legend { font-size: .78rem; color: var(--muted); }
 .ch { display: inline-block; width: .7rem; height: .7rem; border-radius: 3px; border: 1px solid var(--line); background: var(--card); vertical-align: -1px; }
 .ch.libera { border-style: dashed; background: none; }
+.ch.notata { background: var(--verde-bg); border-color: var(--verde); }
 .ch.viitoare { opacity: .5; }
 
 /* ---------- tabele ---------- */

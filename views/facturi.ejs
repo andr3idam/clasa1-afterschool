@@ -51,7 +51,7 @@
     <tbody>
     <% state.rows.forEach(function (r) { %>
       <tr>
-        <td><%= r.name %><span class="det-mobil"><%= r.daysPresent %> zile · <%= r.portions %> porții<% if (r.englishLessons) { %> · <%= r.englishLessons %> engleză<% } %><br>afterschool <%= h.money(r.totalAfterschool - (r.totalEnglish || 0)) %><% if (r.totalEnglish) { %> · engleză <%= h.money(r.totalEnglish) %><% } %> · masă <%= h.money(r.totalFood) %></span><% if (r.active === 0) { %> <span class="mic">(inactiv)</span><% } %></td>
+        <td><%= r.name %><span class="det-mobil"><%= r.daysPresent %> zile · <%= r.portions %> porții<% if (r.englishLessons) { %> · <%= r.englishLessons %> engleză<% } %><br>afterschool <%= h.money(r.totalAfterschool - (r.totalEnglish || 0)).replace(' lei', '') %><% if (r.totalEnglish) { %> · engleză <%= h.money(r.totalEnglish).replace(' lei', '') %><% } %> · masă <%= h.money(r.totalFood).replace(' lei', '') %> lei</span><% if (r.active === 0) { %> <span class="mic">(inactiv)</span><% } %></td>
         <td class="r col-det"><%= r.daysPresent %></td>
         <td class="r col-det"><%= r.portions %></td>
         <td class="r col-det"><%= h.money(r.totalAfterschool - (r.totalEnglish || 0)) %></td>
