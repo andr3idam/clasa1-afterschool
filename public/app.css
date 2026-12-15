@@ -623,31 +623,6 @@ html[data-tema="clasic"] .oameni li, html[data-tema="clasic"] .tabel, html[data-
   .nav .cine-nume { max-width: 4.4rem; }
 }
 
-/* --- Bottom tab bar on phones: the five tabs + user chip in the thumb zone.
-   Azi keeps the top nav — its own fixed .baralipita owns the bottom edge there.
-   Markup unchanged; :has() keys off the screen body. --- */
-@media (max-width: 700px) {
-  body:not(:has(main.azi)) .nav {
-    position: fixed; top: auto; bottom: 0; left: 0; right: 0; z-index: 40;
-    background: color-mix(in srgb, var(--card) 94%, transparent);
-    backdrop-filter: blur(8px);
-    border-top: 1px solid var(--line);
-    padding: .2rem .5rem calc(.2rem + env(safe-area-inset-bottom));
-    gap: .25rem;
-  }
-  body:not(:has(main.azi)) .nav .stup { display: none; }
-  body:not(:has(main.azi)) .navlinkuri { flex: 1; justify-content: space-around; }
-  body:not(:has(main.azi)) .nav a:not(.stup) {
-    flex: 1; text-align: center; padding: .55rem .2rem;
-    font-size: .8rem; font-weight: 600; white-space: nowrap;
-    border-radius: .35rem;
-  }
-  body:not(:has(main.azi)) .nav a.activ { box-shadow: inset 0 3px 0 var(--miere); }
-  body:not(:has(main.azi)) .nav .iesire button.cine { padding: .55rem .4rem; }
-  /* room for the bar: Azi's own bar needs the same on its screen */
-  main.ecran { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
-}
-
 /* The menu under the user's name (top right): a native popover, so light dismiss,
    Esc and the focus order come from the platform instead of hand-written listeners.
    It is anchored to the button where anchor positioning exists (Chrome, Safari,
