@@ -1,6 +1,6 @@
 'use strict';
 
-// Two themes: „albinute" (default) and „clasic" (the old, blue one). The choice is kept in a cookie.
+// Three themes: „teracota" (default), „albinute" (honey) and „clasic" (the old, blue one). The choice is kept in a cookie.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -17,9 +17,9 @@ async function app() {
   return createApp({ db, config: CONFIG, basePath: '/clasa1', sessionSecret: 's' });
 }
 
-test('implicit: tema albinute', async () => {
+test('implicit: tema teracota', async () => {
   const r = await request(await app()).get('/clasa1/login');
-  assert.match(r.text, /<html lang="ro" data-tema="albinute">/);
+  assert.match(r.text, /<html lang="ro" data-tema="teracota">/);
 });
 
 test('/tema/clasic sets the cookie and returns to the page it came from', async () => {
@@ -36,7 +36,7 @@ test('an unknown theme is ignored', async () => {
   const r = await request(await app())
     .get('/clasa1/login')
     .set('Cookie', 'c1tema=<script>');
-  assert.match(r.text, /data-tema="albinute"/);
+  assert.match(r.text, /data-tema="teracota"/);
   const t = await request(await app()).get('/clasa1/tema/hacker');
   assert.strictEqual(t.status, 404);
 });
@@ -49,8 +49,17 @@ test('the return cannot lead outside the app', async () => {
   }
 });
 
-test('every page has the theme switcher', async () => {
+test('every page has the theme switcher with all three themes', async () => {
   const r = await request(await app()).get('/clasa1/login');
+  assert.ok(r.text.includes('/clasa1/tema/teracota'));
   assert.ok(r.text.includes('/clasa1/tema/clasic'));
   assert.ok(r.text.includes('/clasa1/tema/albinute'));
+});
+
+test('the honey theme is still reachable and keeps its cookie', async () => {
+  const a = request.agent(await app());
+  const r = await a.get('/clasa1/tema/albinute?inapoi=/clasa1/login');
+  assert.strictEqual(r.status, 302);
+  const p = await a.get('/clasa1/login');
+  assert.match(p.text, /data-tema="albinute"/);
 });

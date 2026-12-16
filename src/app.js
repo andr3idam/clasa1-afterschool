@@ -55,7 +55,8 @@ function staticVersion({ fresh = false } = {}) {
   return _version;
 }
 
-const THEMES = ['albinute', 'clasic'];
+// first = default. "teracota" is the warm cream/terracotta look; honey and clasic stay available.
+const THEMES = ['teracota', 'albinute', 'clasic'];
 
 const BRAND = { title: 'After School', classroom: '1C', name: 'Albinuțe' };
 

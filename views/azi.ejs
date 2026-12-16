@@ -50,24 +50,57 @@
 
   <% if (!noSchool) { %>
 
-  <div class="lista" id="lista">
+  <div class="sinteza">
+    <div class="total">
+      <span class="eticheta">Total zi</span>
+      <strong id="c-total"><%= h.money(dayTotal) %></strong>
+    </div>
+    <div class="cap">
+      <span class="eticheta">Prezenți</span>
+      <strong id="c-prezenti"><%= dayCounter.presentCount %></strong>
+    </div>
+    <div class="cap">
+      <span class="eticheta">Mese</span>
+      <strong id="c-portii"><%= dayCounter.portions %></strong>
+    </div>
+    <span id="stare-salvare" class="stare-salvare" data-stare="salvat" aria-live="polite">Salvat ✓</span>
+  </div>
+
+  <div class="lista" id="lista" data-afterschool="<%= prices.afterschool %>" data-masa="<%= prices.meal %>" data-engleza="<%= prices.english %>">
   <% if (!rows.length) { %>
     <p class="gol">Nu ai încă niciun copil. Adaugă copii din <a href="<%= bp %>/copii">Copii</a>.</p>
   <% } %>
   <% rows.forEach(function (r) { %>
-    <form class="rind" method="post" action="<%= bp %>/azi/toggle" data-copil="<%= r.child.id %>">
+    <form class="rind" method="post" action="<%= bp %>/azi/set" data-copil="<%= r.child.id %>">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <input type="hidden" name="date" value="<%= date %>">
       <input type="hidden" name="childId" value="<%= r.child.id %>">
-      <span class="nume"><%= r.child.name %></span>
-      <button type="submit" name="a" value="present"
-              class="tap stare <%= r.present ? 'prezent' : 'absent' %>"
-              data-camp="present" data-activ="<%= r.present ? 1 : 0 %>"
-              <%= blocked ? 'disabled' : '' %>><%= r.present ? 'Prezent' : 'Absent' %></button>
-      <button type="submit" name="a" value="meal_order"
-              class="tap masa <%= r.meal_order && r.present ? 'are' : '' %>"
-              data-camp="meal_order" data-activ="<%= r.meal_order ? 1 : 0 %>"
-              <%= blocked || !r.present ? 'disabled' : '' %>><%= r.meal_order && r.present ? '🍽 Masă' : 'Fără masă' %></button>
+      <div class="sus">
+        <span class="nume"><%= r.child.name %></span>
+        <span class="cost" data-cost><%= r.cost ? h.money(r.cost) : '—' %></span>
+      </div>
+      <div class="grupuri">
+        <div class="grup" role="group" aria-label="Prezență <%= r.child.name %>">
+          <button type="submit" name="set" value="present"
+                  class="seg prezent" data-camp="present" data-val="1"
+                  aria-pressed="<%= r.present ? 'true' : 'false' %>"
+                  <%= blocked ? 'disabled' : '' %>>Prezent</button>
+          <button type="submit" name="set" value="absent"
+                  class="seg absent" data-camp="present" data-val="0"
+                  aria-pressed="<%= r.present ? 'false' : 'true' %>"
+                  <%= blocked ? 'disabled' : '' %>>Absent</button>
+        </div>
+        <div class="grup" role="group" aria-label="Masă <%= r.child.name %>">
+          <button type="submit" name="set" value="meal"
+                  class="seg masa" data-camp="meal_order" data-val="1"
+                  aria-pressed="<%= r.present && r.meal_order ? 'true' : 'false' %>"
+                  <%= blocked || !r.present ? 'disabled' : '' %>>🍽 Masă</button>
+          <button type="submit" name="set" value="no_meal"
+                  class="seg acasa" data-camp="meal_order" data-val="0"
+                  aria-pressed="<%= r.present && !r.meal_order ? 'true' : 'false' %>"
+                  <%= blocked || !r.present ? 'disabled' : '' %>>🏠 De acasă</button>
+        </div>
+      </div>
     </form>
   <% }) %>
   </div>
@@ -99,9 +132,17 @@
         <button class="btn sec compact" aria-label="Fără masă pentru toți" <%= blocked ? 'disabled' : '' %>>Fără masă</button>
       </form>
     </div>
-    <div class="contor"><span id="c-prezenti"><%= dayCounter.presentCount %></span> prezenți · <span id="c-portii"><%= dayCounter.portions %></span> porții
-      · <span id="stare-salvare" class="stare-salvare" data-stare="salvat" aria-live="polite">Salvat ✓</span></div>
   </div>
+
+  <details class="explicatie">
+    <summary>Cum se calculează?</summary>
+    <p>
+      O zi în care copilul e prezent costă <%= h.money(prices.afterschool) %>.
+      Dacă are și masă comandată, se adaugă <%= h.money(prices.meal) %>.
+      <% if (prices.english) { %>Azi e zi de engleză, deci se adaugă <%= h.money(prices.english) %> pentru lecție.<% } %>
+      „De acasă” nu adaugă nimic pentru masă; zilele nemarcate nu se taxează.
+    </p>
+  </details>
   <% } %>
 </main>
 <%- include('partial/foot', { pageScripts: ['coada.js', 'azi.js'] }) %>

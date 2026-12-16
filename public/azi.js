@@ -35,24 +35,54 @@
   }
   queue.listen(showState);
 
+  function prices() {
+    const l = document.getElementById('lista');
+    return {
+      afterschool: Number(l && l.dataset.afterschool) || 0,
+      meal: Number(l && l.dataset.masa) || 0,
+      english: Number(l && l.dataset.engleza) || 0,
+    };
+  }
+
+  function lei(n) {
+    const [int, dec] = Number(n).toFixed(2).split('.');
+    return int.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + dec + ' lei';
+  }
+
   function counter(c) {
     if (!c) return;
     const a = document.getElementById('c-prezenti');
     const b = document.getElementById('c-portii');
     if (a) a.textContent = c.presentCount;
     if (b) b.textContent = c.portions;
+    const t = document.getElementById('c-total');
+    if (t) {
+      const p = prices();
+      t.textContent = lei(c.presentCount * (p.afterschool + p.english) + c.portions * p.meal);
+    }
+  }
+
+  function isOn(form, camp) {
+    const b = form.querySelector('[data-camp="' + camp + '"][data-val="1"]');
+    return !!b && b.getAttribute('aria-pressed') === 'true';
   }
 
   function paint(form, present, meal_order) {
-    const bPresent = form.querySelector('[data-camp=present]');
-    const bMeal = form.querySelector('[data-camp=meal_order]');
-    bPresent.dataset.activ = present ? '1' : '0';
-    bPresent.className = 'tap stare ' + (present ? 'prezent' : 'absent');
-    bPresent.textContent = present ? 'Prezent' : 'Absent';
-    bMeal.dataset.activ = meal_order ? '1' : '0';
-    bMeal.className = 'tap masa ' + (meal_order && present ? 'are' : '');
-    bMeal.textContent = meal_order && present ? '🍽 Masă' : 'Fără masă';
-    bMeal.disabled = !present;
+    form.querySelectorAll('[data-camp="present"]').forEach(function (b) {
+      b.setAttribute('aria-pressed', (b.dataset.val === '1') === !!present ? 'true' : 'false');
+    });
+    form.querySelectorAll('[data-camp="meal_order"]').forEach(function (b) {
+      b.setAttribute('aria-pressed', (b.dataset.val === '1') === !!meal_order ? 'true' : 'false');
+      b.disabled = !present;
+    });
+    const cost = form.querySelector('[data-cost]');
+    if (cost) {
+      if (!present) cost.textContent = '—';
+      else {
+        const p = prices();
+        cost.textContent = lei(p.afterschool + p.english + (meal_order ? p.meal : 0));
+      }
+    }
   }
 
   // changes left unsaved last time (another tab / the phone was closed): show them on screen
@@ -60,10 +90,8 @@
     for (const m of queue.all()) {
       const form = document.querySelector('.rind[data-copil="' + m.childId + '"]');
       if (!form || form.querySelector('[name=date]').value !== m.date) continue;
-      const bPresent = form.querySelector('[data-camp=present]');
-      const bMeal = form.querySelector('[data-camp=meal_order]');
-      const p = m.field === 'present' ? !!m.value : bPresent.dataset.activ === '1';
-      const c = m.field === 'meal_order' ? !!m.value : bMeal.dataset.activ === '1';
+      const p = m.field === 'present' ? !!m.value : isOn(form, 'present');
+      const c = m.field === 'meal_order' ? !!m.value : isOn(form, 'meal_order');
       paint(form, p, c);
     }
   }
@@ -77,10 +105,9 @@
       const date = form.querySelector('[name=date]').value;
       const childId = Number(form.dataset.copil);
       const field = button.dataset.camp;
-      const fresh = button.dataset.activ !== '1' ? 1 : 0;
-      const bPresent = form.querySelector('[data-camp=present]');
-      const bMeal = form.querySelector('[data-camp=meal_order]');
-      const before = { present: bPresent.dataset.activ === '1', meal_order: bMeal.dataset.activ === '1' };
+      const fresh = button.dataset.val === '1' ? 1 : 0;
+      if (button.getAttribute('aria-pressed') === 'true') return; // already the chosen value
+      const before = { present: isOn(form, 'present'), meal_order: isOn(form, 'meal_order') };
       const after = { ...before, [field]: !!fresh };
       paint(form, after.present, after.meal_order); // optimistic
 

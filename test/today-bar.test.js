@@ -2,7 +2,8 @@
 
 // The bottom bar on Azi keeps only the four "everyone" actions, on a single row with short
 // labels; "zi liberă" moved into the day header as a small link under the date, with a
-// confirmation in the browser (public/azi.js).
+// confirmation in the browser (public/azi.js). The live counter and the save state moved
+// into the day summary strip at the top.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -30,7 +31,8 @@ async function build() {
 test('bara de jos: patru acțiuni „pentru toți", pe un singur rând, cu etichete scurte', async () => {
   const { a } = await build();
   const t = (await a.get('/azi?data=2026-12-03')).text;
-  const bar = t.match(/<div class="baralipita">[\s\S]*?<div class="contor">/)[0];
+  const bar = t.slice(t.indexOf('<div class="baralipita">'), t.indexOf('</main>'));
+  assert.ok(!/class="contor"/.test(bar), 'the counter is no longer in the bar');
   assert.strictEqual((bar.match(/class="rand-butoane bara-4"/g) || []).length, 1, 'un singur rând, clasa bara-4');
   const fields = [...bar.matchAll(/name="(present|meal_order)" value="(\d)"/g)].map((m) => m[1] + '=' + m[2]);
   assert.deepStrictEqual(fields, ['present=1', 'present=0', 'meal_order=1', 'meal_order=0']);

@@ -21,6 +21,28 @@ function neighbors(date) {
   return { previous: a.toISOString().slice(0, 10), next: b.toISOString().slice(0, 10) };
 }
 
+/**
+ * What one day costs: a present child pays the afterschool rate, plus the meal if ordered,
+ * plus the English lesson on the lesson's weekday - the same rules as the monthly invoice
+ * (`calc.calculateInvoice`). `english` is 0 on the other weekdays.
+ */
+function pricesFor(config, date) {
+  const englishDay = Number(config.englishDay);
+  const lessonPrice = Number(config.englishLessonPrice) || 0;
+  const isEnglish = Number.isFinite(englishDay) && new Date(date + 'T12:00:00Z').getUTCDay() === englishDay;
+  return {
+    afterschool: Number(config.afterschoolDayRate) || 0,
+    meal: Number(config.mealPriceDay) || 0,
+    english: isEnglish ? lessonPrice : 0,
+  };
+}
+
+function dayCost(row, prices, school) {
+  if (!school) return 0;
+  if (!row.present) return 0;
+  return prices.afterschool + (row.meal_order ? prices.meal : 0) + prices.english;
+}
+
 function counter(db, date) {
   const children = d.listChildren(db);
   const attMap = d.attendanceMap(db, date);
@@ -73,11 +95,16 @@ module.exports = function (r, ctx) {
     });
     const c = counter(db, date);
     const v = neighbors(date);
+    const prices = pricesFor(ctx.config, date);
+    for (const row of rows) row.cost = dayCost(row, prices, day.school);
+    const dayTotal = rows.reduce((sum, row) => sum + row.cost, 0);
     res.render('azi', {
       title: 'Azi',
       date,
       day,
       rows,
+      dayTotal,
+      prices,
       dayCounter: c,
       isToday: date === today,
       isMonthClosed: isMonthClosed(db, date),
@@ -199,6 +226,30 @@ module.exports = function (r, ctx) {
     const current = d.readDay(db, child.id, date);
     if (a === 'meal_order') current.meal_order = current.meal_order ? 0 : 1;
     else current.present = current.present ? 0 : 1;
+    d.writeDay(db, child.id, date, current);
+    res.redirect(bp + '/azi?data=' + encodeURIComponent(date));
+  });
+
+  // The segmented controls on Azi post an explicit value (present / absent / meal / no_meal).
+  // /azi/toggle stays for bookmarks and older clients.
+  const SET_VALUES = {
+    present: ['present', 1],
+    absent: ['present', 0],
+    meal: ['meal_order', 1],
+    no_meal: ['meal_order', 0],
+  };
+  r.post('/azi/set', ctx.requireTeacher, (req, res) => {
+    const { date, childId, set } = req.body || {};
+    if (!h.isDate(date)) return res.status(400).send('dată invalidă');
+    if (!SET_VALUES[set]) return res.status(400).send('Acțiune necunoscută.');
+    if (isMonthClosed(db, date)) return res.status(409).send('Luna e închisă. Redeschide luna din Facturi.');
+    if (isDayBlocked(db, date))
+      return res.status(409).send('Zi liberă în calendarul școlar. Deblocheaz-o din ecranul „Azi" dacă totuși ați ținut program.');
+    const child = db.prepare('SELECT * FROM children WHERE id = ? AND active = 1').get(Number(childId));
+    if (!child) return res.status(404).send('copil inexistent');
+    const current = d.readDay(db, child.id, date);
+    const [field, value] = SET_VALUES[set];
+    current[field] = value;
     d.writeDay(db, child.id, date, current);
     res.redirect(bp + '/azi?data=' + encodeURIComponent(date));
   });
