@@ -227,27 +227,53 @@ details.istoric li { display: flex; justify-content: space-between; align-items:
 .stare-salvare[data-stare="se-salveaza"] { color: var(--muted); }
 .stare-salvare[data-stare="nesalvat"] { color: var(--rosu); background: var(--rosu-bg); padding: .1rem .4rem; border-radius: 6px; }
 
-/* ---------- lista copiilor ---------- */
-.lista { display: flex; flex-direction: column; gap: .4rem; }
+/* ---------- Azi: day summary, child cards, segmented controls ---------- */
+.sinteza {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem 1.1rem;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--raza);
+  padding: .7rem .85rem; margin: .4rem 0 .7rem;
+}
+.sinteza .total, .sinteza .cap { display: flex; flex-direction: column; }
+.sinteza .eticheta { font-size: .66rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; color: var(--muted); }
+.sinteza .total strong { font-size: 1.65rem; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.sinteza .cap strong { font-size: 1.15rem; font-weight: 800; line-height: 1.2; }
+.sinteza .stare-salvare { margin-left: auto; align-self: center; font-size: .82rem; }
+
+.lista { display: flex; flex-direction: column; gap: .5rem; }
 
 .rind {
-  display: grid; grid-template-columns: 1fr auto auto; align-items: center;
-  gap: .4rem; background: var(--card); border: 1px solid var(--line);
-  border-radius: var(--raza); padding: .35rem .4rem .35rem .8rem;
-  margin: 0;
+  display: flex; flex-direction: column; gap: .5rem;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--raza);
+  padding: .55rem .65rem .65rem .8rem; margin: 0;
 }
-.rind .nume { font-weight: 600; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rind .sus { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; }
+.rind .nume { font-weight: 700; font-size: 1rem; line-height: 1.2; overflow-wrap: anywhere; }
+.rind .cost { font-size: .8rem; font-weight: 700; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-.tap {
-  min-width: 96px; min-height: 50px; border-radius: 10px; border: 1px solid var(--line);
-  background: var(--bg); color: var(--muted); font-size: .9rem; font-weight: 700;
-  font-family: inherit; touch-action: manipulation; cursor: pointer;
+.grupuri { display: flex; gap: .45rem; }
+.grup {
+  display: flex; flex: 1; gap: .15rem; padding: 3px; border-radius: 12px;
+  background: color-mix(in srgb, var(--line) 45%, var(--bg));
 }
-.tap.stare.prezent { background: var(--verde-bg); color: var(--verde); border-color: transparent; }
-.tap.stare.absent { background: var(--rosu-bg); color: var(--rosu); border-color: transparent; }
-.tap.masa { border-style: dashed; font-weight: 600; }
-.tap.masa.are { background: var(--masa-bg); color: var(--masa); border: 1px solid transparent; font-weight: 700; }
-.tap:disabled { opacity: .35; }
+.seg {
+  flex: 1; min-height: 44px; min-width: 0; padding: 0 .3rem; border-radius: 9px;
+  border: 1px solid transparent; background: transparent; color: var(--muted);
+  font: inherit; font-size: .78rem; font-weight: 700; white-space: nowrap;
+  touch-action: manipulation; cursor: pointer;
+}
+.seg[aria-pressed="true"] { color: var(--text); }
+.seg.prezent[aria-pressed="true"] { background: var(--verde-bg); color: var(--verde); }
+.seg.absent[aria-pressed="true"] { background: var(--rosu-bg); color: var(--rosu); }
+.seg.masa[aria-pressed="true"] { background: var(--masa-bg); color: var(--masa); }
+.seg.acasa[aria-pressed="true"] { background: var(--card); color: var(--text); border-color: var(--line); }
+.seg:disabled { opacity: .34; cursor: not-allowed; }
+
+.explicatie {
+  margin: 1rem 0 .5rem; background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--raza); padding: .3rem .8rem; font-size: .88rem; color: var(--muted);
+}
+.explicatie summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--text); cursor: pointer; }
+.explicatie p { margin: 0 0 .6rem; }
 
 /* ---------- the sticky bar ---------- */
 .baralipita {
@@ -268,8 +294,6 @@ details.istoric li { display: flex; justify-content: space-between; align-items:
   font-size: .84rem; font-weight: 700; line-height: 1.15; white-space: nowrap;
 }
 .bara-4 .masa-toti { color: var(--masa); }
-.contor { text-align: center; font-size: .9rem; color: var(--muted); margin-top: .35rem; }
-.contor span { font-weight: 700; color: var(--text); }
 
 .zihead .legatura-libera { margin-top: .35rem; }
 /* the one control that turns a school day into a day off: a real target, not a footnote */
@@ -504,13 +528,8 @@ body { background: var(--bg) var(--fagure); background-attachment: fixed; }
   .marca-clasa { background: var(--miere); color: #1a1408; }
 }
 
-/* the "Azi" list: names on two lines instead of "Constantinescu …" */
-.rind .nume { white-space: normal; line-height: 1.2; overflow-wrap: anywhere; }
-.tap { min-width: 92px; }
-
 /* the bottom bar on honey */
 .baralipita { border-top: 2px solid var(--miere); }
-.contor span { color: var(--text); }
 
 /* Children: dangerous actions small, requests on top */
 .oameni li > .btn.ghost.mic {
@@ -591,10 +610,61 @@ html[data-tema="clasic"] .baralipita { border-top-width: 1px; border-top-color: 
 html[data-tema="clasic"] .marca-titlu { background: none; color: var(--text); font-weight: 800; }
 html[data-tema="clasic"] .marca-sub { color: var(--muted); }
 html[data-tema="clasic"] .marca-clasa { clip-path: none; border-radius: 8px; background: var(--accent); color: #fff; }
-html[data-tema="clasic"] .tap.stare.absent { background: transparent; color: var(--muted); border-color: var(--line); }
-html[data-tema="clasic"] .tap.masa { border-style: solid; }
+html[data-tema="clasic"] .seg.absent[aria-pressed="true"] { background: transparent; color: var(--muted); }
 html[data-tema="clasic"] .card, html[data-tema="clasic"] .plata, html[data-tema="clasic"] .rind,
 html[data-tema="clasic"] .oameni li, html[data-tema="clasic"] .tabel, html[data-tema="clasic"] .zi { box-shadow: none; }
+
+
+/* ======================================================================
+   Tema „Teracotă" (implicită): crem cald + teracotă + verde, carduri moi.
+   Aceeași structură ca Albinuțe; se schimbă doar paleta și fără faguri.
+   ====================================================================== */
+html[data-tema="teracota"] {
+  --bg: #f7f4ec; --card: #fffdf8; --text: #22251f; --muted: #6d6a60; --line: #e7e0d2;
+  --miere: #c2551d; --miere-inchis: #a84c18; --miere-bg: #fbeadf; --pe-miere: #ffffff;
+  --accent: #b64e1a; --verde: #1d6b4c; --verde-bg: #e5f2ea; --rosu: #a12a1c; --rosu-bg: #fbe7e4;
+  --galben-bg: #fdf1dc; --portocaliu: #8a4a12; --portocaliu-bg: #fbeadf;
+  --masa: #a84c18; --masa-bg: #fbeadf;
+  --raza: 16px;
+  --font-titlu: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fagure: none;
+}
+/* same palette via light-dark(); the plain values above are the fallback */
+html[data-tema="teracota"] {
+  --bg: light-dark(#f7f4ec, #15170f);
+  --card: light-dark(#fffdf8, #1d2018);
+  --text: light-dark(#22251f, #f1efe4);
+  --muted: light-dark(#6d6a60, #a5a390);
+  --line: light-dark(#e7e0d2, #32362b);
+  --miere: light-dark(#c2551d, #ff8a54);
+  --miere-inchis: light-dark(#a84c18, #ffab80);
+  --miere-bg: light-dark(#fbeadf, #3a2618);
+  --pe-miere: light-dark(#ffffff, #1a0f08);
+  --accent: light-dark(#b64e1a, #ffab80);
+  --verde: light-dark(#1d6b4c, #7fd6a8);
+  --verde-bg: light-dark(#e5f2ea, #1f3529);
+  --rosu: light-dark(#a12a1c, #ffb3a6);
+  --rosu-bg: light-dark(#fbe7e4, #3b211d);
+  --galben-bg: light-dark(#fdf1dc, #3a2c08);
+  --portocaliu: light-dark(#8a4a12, #ffab80);
+  --portocaliu-bg: light-dark(#fbeadf, #3a2618);
+  --masa: light-dark(#a84c18, #ffab80);
+  --masa-bg: light-dark(#fbeadf, #3a2618);
+}
+html[data-tema="teracota"] body { background-image: none; }
+html[data-tema="teracota"] .nav .stup { background: var(--miere); color: var(--pe-miere); font-weight: 800; font-size: .8rem; }
+html[data-tema="teracota"] .nav .stup img { display: none; }
+html[data-tema="teracota"] .nav .stup::after { content: "1C"; }
+html[data-tema="teracota"] .nav a.activ { box-shadow: inset 0 -3px 0 var(--miere); background: var(--miere-bg); }
+html[data-tema="teracota"] .baralipita { border-top-color: var(--line); }
+html[data-tema="teracota"] .marca-titlu { background: none; font-weight: 800; letter-spacing: -.03em; color: var(--text); }
+html[data-tema="teracota"] .marca-sub { color: var(--muted); font-weight: 700; }
+html[data-tema="teracota"] .marca-albina { display: none; }
+html[data-tema="teracota"] .marca-clasa { clip-path: none; border-radius: 8px; background: var(--miere); color: var(--pe-miere); }
+html[data-tema="teracota"] .rind, html[data-tema="teracota"] .sinteza, html[data-tema="teracota"] .card,
+html[data-tema="teracota"] .tabel, html[data-tema="teracota"] .plata { box-shadow: 0 1px 2px rgba(30, 25, 15, .04), 0 6px 18px rgba(30, 25, 15, .05); }
+html[data-tema="teracota"] .btn.miere { color: var(--pe-miere); }
+html[data-tema="teracota"] .seg.acasa[aria-pressed="true"] { background: var(--bg); }
 
 /* the theme switcher in the footer */
 .comutator-tema { text-align: center; font-size: .82rem; color: var(--muted); margin: 1.5rem 0 7rem; }
@@ -804,4 +874,7 @@ main.plati .tabel { overflow: visible; }
 main.plati .pr-act .btn { min-height: 40px; font-size: .875rem; }
 main.plati .filtre button { font-size: .82rem; min-height: 42px; }
 main.plati .plata { padding: .6rem .7rem .5rem .9rem; }
-
+@media (max-width: 370px) {
+  .seg { font-size: .72rem; padding: 0 .15rem; }
+  .grupuri { gap: .3rem; }
+}

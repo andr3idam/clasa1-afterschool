@@ -339,7 +339,7 @@ test('„Toți absenți" from the bottom bar (form, text value "0") really makes
   );
 
   const page = await agent.get('/azi?data=' + date);
-  assert.ok(page.text.includes('0 prezenți') || /<span id="c-prezenti">0<\/span>/.test(page.text));
+  assert.ok(page.text.includes('0 prezenți') || /id="c-prezenti">0</.test(page.text));
 
   // and the reverse: "Toți prezenți"
   await agent.post('/azi/bulk').type('form').send({ _csrf: csrf, date, present: '1' });
